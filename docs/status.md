@@ -69,21 +69,19 @@ Other:
 
 ## Not verified
 
-- Nothing after commit ef4352f has run on the TV. The last device run used
-  an older sideload (no build stamp yet). Emulator-only so far: player
-  overlay focus and auto-hide, KScene focus release before focusing an
-  ancestor, Back restoring focus memory, the modal focus guard,
-  `handlesOptions` and collections passing `*` up (`handlesContext`),
-  KSlider / KMenuDialog key capture, `uiScale`, the language switch, the
-  Library backdrop, Discover, Search, Settings, and the contentId deep link.
-  Next: owner runs `npm run sideload`, then `device:check --no-install`
-  (the build stamp check confirms the TV runs `out/`).
+- `device:check` is green on the Hisense TV (1080p UI) for build d891d7c:
+  shell focus, Back and exit, series and streams, player overlay keys, the
+  Discover filter menu, and quick actions plus the Settings scale slider.
+  Not covered by a scenario yet: the language switch, Library and Calendar
+  signed in, Search.
+- 720p (HD UI) is not verified: it needs a Roku player with Display type set
+  to 720p; the emulator cannot show Roku's FHD-to-HD scaling.
 - `player-overlay-keys` streams Apple's public HLS sample, so it needs the TV
   to reach devstreaming-cdn.apple.com.
 - Five translations lack accents (inherited from the old app's strings).
 - On device: generated 9-patch shapes and Inter fonts look right to the
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
-  UI scaling (D3), and memory with many shelves are not measured.
+  scaling (see above), and memory with many shelves are not measured.
 - Shelf cards are created lazily but never recycled.
 - `ROKU_PASS` is not set in the agent environment, so device:check runs with
   `--no-install` after the owner sideloads.

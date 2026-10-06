@@ -40,6 +40,12 @@ if (install) {
     }
 }
 
+// The UI resolution says which layout case a run covers: 1080p, or 720p where
+// Roku scales the FHD scene down (D3). The emulator cannot model the latter.
+const info = await (await fetch(`http://${host}:8060/query/device-info`)).text();
+const field = (name) => info.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1] ?? '?';
+console.log(`device: ${field('friendly-model-name')} ${field('model-name')}, OS ${field('software-version')}, UI ${field('ui-resolution')}`);
+
 const { scenarios } = JSON.parse(fs.readFileSync(path.join('tests', 'device', 'scenarios.json'), 'utf8'));
 let failed = 0;
 for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) {

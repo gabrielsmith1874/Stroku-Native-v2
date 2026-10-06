@@ -156,6 +156,56 @@
         "sleep:600",
         "expect:focused=KGrid"
       ]
+    },
+    {
+      "name": "quick-actions-and-settings",
+      "$comment": "Back on the slider reverts, so the saved UI scale is unchanged.",
+      "params": {
+        "debug": "focus"
+      },
+      "steps": [
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:options",
+        "sleep:800",
+        "expect:focused=KList#list",
+        "key:back",
+        "sleep:700",
+        "expect:focused=KButton#watch",
+        "key:left",
+        "sleep:600",
+        "key:down",
+        "key:down",
+        "key:down",
+        "key:down",
+        "key:down",
+        "key:down",
+        "sleep:500",
+        "key:ok",
+        "wait:settings",
+        "sleep:800",
+        "key:ok",
+        "sleep:800",
+        "expect:focused=KList#list",
+        "key:up",
+        "sleep:500",
+        "expect:focused=KTabs",
+        "key:right",
+        "sleep:700",
+        "key:down",
+        "sleep:500",
+        "key:down",
+        "sleep:500",
+        "key:ok",
+        "sleep:600",
+        "expect:focused=KSlider#slider",
+        "key:left",
+        "sleep:400",
+        "key:back",
+        "sleep:600",
+        "expect:focused=KList#list"
+      ]
     }
   ]
 }

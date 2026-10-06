@@ -184,3 +184,10 @@ cause, fix.
   opened a dialog and was then focused by the shell lost the dialog's focus.
   KScene now turns focus requests outside the open modal into the modal's
   return target.
+- **The emulator cannot show the 720p (HD) case.** `node tools/emu.mjs --mode
+  720p` sets the device's display mode, so HD code paths and
+  `roDeviceInfo` run, but the scene still renders at the manifest's FHD
+  size. How Roku scales an FHD-only app on an HD device (D3), including
+  9-patch corners and text, is only visible on hardware: a Roku player with
+  Display type set to 720p. Roku TVs cannot switch, so the Hisense only
+  covers 1080p. `device:check` prints the UI resolution it ran on.
