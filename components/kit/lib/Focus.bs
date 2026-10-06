@@ -31,6 +31,15 @@ sub kitToast(text as string, opts = {} as object)
 end sub
 
 ' Prints the marker tools/emu.mjs waits on. Call once a state has settled.
+' Tells Roku the first screen is usable (AppLaunchComplete, which channel
+' certification measures). Only the first call counts.
+sub kitLaunchComplete()
+    if not m.global.hasField("kitLaunched") then m.global.addField("kitLaunched", "boolean", false)
+    if m.global.kitLaunched then return
+    m.global.kitLaunched = true
+    kitScene().signalBeacon("AppLaunchComplete")
+end sub
+
 sub kitReady(marker = "ready" as string)
     print "[emu] " + marker
 end sub
