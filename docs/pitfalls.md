@@ -213,3 +213,7 @@ cause, fix.
   now grouped in add-on install order. A device scenario that plays "the
   first stream" also meets owner data (a Resume dialog); `when:focused=`
   handles prompts that may or may not appear.
+- **A refused stream ends as `finished` at 0 s, not `error`.** Seen on the TV
+  with a Real-Debrid link played twice back to back. The player used to save
+  it as watched; a finish under 3 s is now a playback error. The
+  `addon-playback` check can still fail this way on the owner's content.
