@@ -20,8 +20,12 @@
   count, no-streams state), subtitle lookup, resume dialog, and the player
   (overlay, scrubber, speed/audio/subtitle menus with sync, custom SRT and
   native captions, progress sync, next episode, stop dialog).
+- Add-ons tab (Installed / All with built-ins and the api.strem.io
+  collection, detail panel, install, share with private-URL protection,
+  uninstall, local search, reload), KKeyboard + KInputDialog for text
+  entry, and the phone setup server on port 8324 in Main.
 - Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
-  Srt, Addons, Library, Catalogs, Series, Player. 59 unit tests.
+  Srt, Addons, Library, Catalogs, Series, Player, SetupHttp. 63 unit tests.
 - Localization: six languages imported from the old app (`design/i18n`),
   `kitTr`/`kitTrFormat`/`kitTrOption`.
 - Gate: `npm run verify` green (gen check, format, lint, build with bslint,
@@ -39,7 +43,9 @@ keys or playback):
    Scenario `open-series-and-streams` exists; playback has no scripted
    check yet.
 2. Fixtures and stories for signed-in states (api.strem.io, link.stremio.com).
-3. Add-ons tab, add by URL, phone setup server on port 8324.
+3. Device-check the phone setup server (POST from a phone to
+   http://<roku-ip>:8324) and keyboard entry with the Roku mobile app
+   (literal keys).
 5. Account link flow, Library, progress sync, Calendar.
 6. Discover, Search (custom keyboard), Settings, subtitle settings, UI
    scale, support panel, exit/stop dialogs, deep link.

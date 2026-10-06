@@ -1,0 +1,50 @@
+[
+  {
+    "transportUrl": "https://addon.stroku.test/manifest.json",
+    "manifest": {
+      "id": "test.stroku.addon",
+      "name": "Stroku Test",
+      "version": "1.0.0",
+      "types": [
+        "movie",
+        "series"
+      ],
+      "description": "Fixture add-on with direct streams and subtitles.",
+      "resources": [
+        "stream",
+        "subtitles"
+      ]
+    }
+  },
+  {
+    "transportUrl": "https://subs.stroku.test/manifest.json",
+    "manifest": {
+      "id": "test.stroku.subs",
+      "name": "Fixture Subtitles",
+      "version": "2.3.1",
+      "types": [
+        "movie",
+        "series"
+      ],
+      "description": "Subtitles in many languages.",
+      "resources": [
+        "subtitles"
+      ]
+    }
+  },
+  {
+    "transportUrl": "https://catalog.stroku.test/manifest.json",
+    "manifest": {
+      "id": "test.stroku.catalog",
+      "name": "Fixture Catalogs",
+      "version": "0.9.0",
+      "types": [
+        "movie"
+      ],
+      "description": "Catalogs only; Stroku cannot install this.",
+      "resources": [
+        "catalog"
+      ]
+    }
+  }
+]

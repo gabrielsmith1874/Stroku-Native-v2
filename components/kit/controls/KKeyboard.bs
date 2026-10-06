@@ -1,0 +1,197 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.keysGroup = m.top.findNode("keys")
+    m.mode = "lower"
+    m.row = 0
+    m.col = 0
+    m.hasFocus = false
+    m.cells = []
+    m.top.observeField("focusedChild", "onFocusChange")
+    build()
+end sub
+
+' Each row is a list of keys; a key is a character or a {id, label, icon, span}.
+function layoutRows() as object
+    special = [
+        { id: "shift", icon: "chevronDown", span: 2 },
+        { id: "symbols", label: "#+=", span: 2 },
+        { id: "space", icon: "space", span: 5 },
+        { id: "delete", icon: "delete", span: 2 },
+        { id: "clear", icon: "close", span: 2 }
+    ]
+    if m.mode = "symbols"
+        rows = [kbChars("!@#$%^&*()=+?"), kbChars("/:;'" + Chr(34) + ",<>[]{}|"), kbChars("1234567890.-_")]
+    else
+        letters = [kbChars("abcdefghijklm"), kbChars("nopqrstuvwxyz"), kbChars("1234567890.-_")]
+        if m.mode = "upper"
+            for each r in letters
+                for i = 0 to r.count() - 1
+                    r[i] = UCase(r[i])
+                end for
+            end for
+        end if
+        rows = letters
+    end if
+    rows.push(special)
+    return rows
+end function
+
+function kbChars(chars as string) as object
+    out = []
+    for i = 1 to Len(chars)
+        out.push(Mid(chars, i, 1))
+    end for
+    return out
+end function
+
+sub build()
+    m.keysGroup.removeChildren(m.keysGroup.getChildren(-1, 0))
+    m.cells = []
+    unit = 76
+    gap = 8
+    rows = layoutRows()
+    for r = 0 to rows.count() - 1
+        x = 0
+        rowCells = []
+        for each k in rows[r]
+            if type(k) = "roAssociativeArray" then key = k else key = { id: "char", label: k, span: 1 }
+            w = key.span * unit + (key.span - 1) * gap
+            bg = m.keysGroup.createChild("KBox")
+            bg.width = w
+            bg.height = 64
+            bg.radius = 12
+            bg.translation = [x, r * (64 + gap)]
+            if key.icon <> invalid
+                ic = m.keysGroup.createChild("KIcon")
+                ic.icon = key.icon
+                ic.size = 28
+                ic.translation = [x + (w - 28) / 2, r * (64 + gap) + 18]
+                key.node = ic
+            else
+                t = m.keysGroup.createChild("KText")
+                t.text = key.label
+                t.variant = "bodyStrong"
+                t.width = w
+                t.height = 64
+                t.horizAlign = "center"
+                t.vertAlign = "center"
+                t.translation = [x, r * (64 + gap)]
+                key.node = t
+            end if
+            key.bg = bg
+            key.x = x
+            key.w = w
+            rowCells.push(key)
+            x += w + gap
+        end for
+        m.cells.push(rowCells)
+    end for
+    paint()
+end sub
+
+sub paint()
+    for r = 0 to m.cells.count() - 1
+        for c = 0 to m.cells[r].count() - 1
+            key = m.cells[r][c]
+            focused = m.hasFocus and r = m.row and c = m.col
+            active = (key.id = "shift" and m.mode = "upper") or (key.id = "symbols" and m.mode = "symbols")
+            if focused
+                key.bg.color = "focus"
+                key.node.tone = "textInverse"
+            else if active
+                key.bg.color = "accentSoft"
+                key.node.tone = "text"
+            else
+                key.bg.color = "surfaceHover"
+                key.node.tone = "text"
+            end if
+        end for
+    end for
+end sub
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.hasFocus then return
+    m.hasFocus = focused
+    paint()
+end sub
+
+function focusRect(_args as object) as object
+    return m.cells[m.row][m.col].bg.sceneBoundingRect()
+end function
+
+sub focusEnter(args as object)
+    if args.direction = "up" then m.row = m.cells.count() - 1 else m.row = 0
+    m.col = nearestColumn(m.row, args.rect.x + args.rect.width / 2 - m.top.sceneBoundingRect().x)
+end sub
+
+function nearestColumn(row as integer, x as float) as integer
+    best = 0
+    bestDist = -1
+    for c = 0 to m.cells[row].count() - 1
+        k = m.cells[row][c]
+        d = Abs(k.x + k.w / 2 - x)
+        if bestDist < 0 or d < bestDist
+            best = c
+            bestDist = d
+        end if
+    end for
+    return best
+end function
+
+sub pressKey(key as object)
+    t = m.top.text
+    if key.id = "char"
+        m.top.text = t + key.label
+        if m.mode = "upper"
+            m.mode = "lower"
+            build()
+        end if
+    else if key.id = "space"
+        m.top.text = t + " "
+    else if key.id = "delete"
+        if Len(t) > 0 then m.top.text = Left(t, Len(t) - 1)
+    else if key.id = "clear"
+        m.top.text = ""
+    else if key.id = "shift"
+        if m.mode = "upper" then m.mode = "lower" else m.mode = "upper"
+        build()
+    else if key.id = "symbols"
+        if m.mode = "symbols" then m.mode = "lower" else m.mode = "symbols"
+        build()
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    ' Characters typed in the Roku mobile app arrive as Lit_<char>.
+    if Left(key, 4) = "Lit_"
+        m.top.text = m.top.text + Mid(key, 5)
+        return true
+    end if
+    row = m.cells[m.row]
+    if key = "left" and m.col > 0
+        m.col -= 1
+    else if key = "right" and m.col < row.count() - 1
+        m.col += 1
+    else if key = "up" and m.row > 0
+        x = row[m.col].x + row[m.col].w / 2
+        m.row -= 1
+        m.col = nearestColumn(m.row, x)
+    else if key = "down" and m.row < m.cells.count() - 1
+        x = row[m.col].x + row[m.col].w / 2
+        m.row += 1
+        m.col = nearestColumn(m.row, x)
+    else if key = "OK"
+        pressKey(row[m.col])
+    else if key = "play"
+        m.top.submitted = true
+    else if key = "replay"
+        pressKey({ id: "delete" })
+    else
+        return false
+    end if
+    paint()
+    return true
+end function

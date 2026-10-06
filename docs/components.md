@@ -3,7 +3,7 @@
 
 - **cards**: KPosterCard
 - **collections**: KGrid, KList, KScrollView, KShelf
-- **controls**: KButton, KChip, KDialog, KListItem, KRail, KRailItem, KSpinner, KStatus, KSwitch, KTabs, KToast
+- **controls**: KButton, KChip, KDialog, KInputDialog, KKeyboard, KListItem, KRail, KRailItem, KSpinner, KStatus, KSwitch, KTabs, KToast
 - **core**: KFetch, KScene, KScreen, KStoryHost
 - **primitives**: KBox, KFocusRing, KGradient, KIcon, KImage, KText
 
@@ -161,6 +161,37 @@ Extends `Group`. Story: `KDialogStory`.
 | `bodyHeight` | float | `0` | Height reserved for `body` in px. |
 | `result` | string |  | The chosen action id, or "back". |
 | `initialFocus` | string | `` | Modals trap focus; KScene only searches the top overlay. |
+
+### KInputDialog
+
+Modal text entry: title, message, a text field, the kit keyboard, and Done/Cancel. Show with kitShowModal(dialog); it closes itself and sets `result` to {action: "done" | "cancel", text}. Play on the remote also submits.
+
+Extends `Group`. Story: `KInputDialogStory`.
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | string | `` |  |
+| `message` | string | `` | Help text under the title. |
+| `text` | string | `` | Initial and current text. |
+| `placeholder` | string | `` | Shown in the field while it is empty. |
+| `doneText` | string | `` | Label of the confirm button. |
+| `result` | assocarray |  | {action, text} when the dialog closes. |
+| `initialFocus` | string | `keyboard` | KScene focuses the keyboard first. |
+
+### KKeyboard
+
+On-screen keyboard (composite) with letter and symbol layouts suited to URLs and search, plus Shift, Space, Delete, and Clear. Edits `text` directly; also accepts literal keys typed from the Roku mobile app. Up from the top row and Down from the bottom row leave the keyboard.
+
+Extends `Group`. Story: `KInputDialogStory`.
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `navigable` | boolean | `true` |  |
+| `composite` | boolean | `true` |  |
+| `text` | string | `` | The text being edited. |
+| `submitted` | boolean |  | Fires when the user presses Done on the keyboard (OK on the done key). |
+
+Functions: `focusRect()`, `focusEnter()`
 
 ### KListItem
 

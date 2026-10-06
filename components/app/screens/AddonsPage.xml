@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Add-ons tab (parity section 2.6): Installed / All views with a detail panel, add by URL (keyboard or phone), local search, reload, install, share (private URLs hidden), and uninstall. -->
+<component name="AddonsPage" extends="KScreen">
+    <children>
+        <KText id="heading" variant="h1" translation="[176, 72]" />
+        <Group id="toolbar" translation="[176, 160]">
+            <KChip id="installed" icon="check" />
+            <KChip id="all" icon="globe" />
+            <KChip id="add" icon="plus" />
+            <KChip id="search" icon="search" />
+            <KChip id="reload" icon="refresh" />
+        </Group>
+        <KList id="list" translation="[176, 244]" width="1000" rowHeight="120" gap="12" viewportHeight="790" itemComponent="AddonRow" />
+        <Group id="detail" translation="[1236, 244]">
+            <KBox width="588" height="600" radius="24" color="surface" />
+            <KText id="detailEyebrow" variant="overline" tone="textSubtle" translation="[32, 32]" />
+            <KText id="detailName" variant="h2" translation="[32, 64]" width="524" wrap="true" maxLines="2" />
+            <KText id="detailMeta" variant="label" tone="textMuted" translation="[32, 170]" width="524" maxLines="1" />
+            <KText id="detailDescription" variant="body" tone="textMuted" translation="[32, 216]" width="524" wrap="true" maxLines="7" lineSpacing="4" />
+            <KText id="detailHost" variant="caption" tone="textSubtle" translation="[32, 500]" width="524" maxLines="1" />
+            <KText id="detailHint" variant="captionStrong" tone="accentHover" translation="[32, 540]" width="524" maxLines="1" />
+        </Group>
+        <Group id="phone" translation="[1236, 880]">
+            <KIcon icon="phone" size="28" tone="textMuted" />
+            <KText id="phoneText" variant="caption" tone="textMuted" translation="[40, 2]" width="560" wrap="true" maxLines="2" />
+        </Group>
+    </children>
+</component>

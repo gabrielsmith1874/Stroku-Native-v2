@@ -12,6 +12,8 @@
         <field id="collectionState" type="string" value="idle" />
         <!-- User-facing result {text, tone: info | success | danger}. -->
         <field id="notice" type="assocarray" alwaysNotify="true" />
+        <!-- Set by the phone setup server (Main thread) to install a manifest URL. -->
+        <field id="installRequest" type="string" alwaysNotify="true" onChange="onInstallRequest" />
         <function name="load" />
         <!-- install({url}) verifies the manifest, then saves it. -->
         <function name="install" />

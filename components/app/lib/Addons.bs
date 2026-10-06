@@ -121,3 +121,33 @@ function addonMatchesQuery(manifest as object, query as string) as boolean
     hay = LCase(addonText(manifest, "name") + " " + types + " " + addonText(manifest, "description"))
     return Instr(1, hay, q) > 0
 end function
+
+' The built-in entries the All view lists first (parity section 2.6).
+function addonBuiltins() as object
+    return [
+        { url: "https://v3-cinemeta.strem.io/manifest.json", manifest: { id: "com.linvo.cinemeta", name: "Cinemeta", version: "3.0.14", types: ["movie", "series"], description: "The official add-on for movie and series catalogs" } },
+        { url: "https://v3-channels.strem.io/manifest.json", manifest: { id: "org.stremio.youtube", name: "YouTube", version: "1.30.7", types: ["channel"], description: "Watch YouTube channels" } },
+        { url: "https://watchhub.strem.io/manifest.json", manifest: { id: "org.stremio.watchhub", name: "WatchHub", version: "1.15.0", types: ["movie", "series"], description: "Find where to stream your favourite movies and shows" } },
+        { url: "https://caching.stremio.net/publicdomainmovies.now.sh/manifest.json", manifest: { id: "org.stremio.pdm", name: "Public Domain Movies", version: "1.0.0", types: ["movie"], description: "Public domain movies" } },
+        { url: "https://opensubtitles-v3.strem.io/manifest.json", manifest: { id: "org.stremio.opensubtitlesv3", name: "OpenSubtitles v3", version: "1.0.0", types: ["movie", "series"], description: "OpenSubtitles v3 subtitles" } },
+        { url: "", manifest: { id: "org.stremio.local", name: "Local Files", version: "1.10.0", types: ["movie", "series"], description: "Local files on this device (not available on Roku)" } }
+    ]
+end function
+
+' Row data for an add-on entry.
+function addonRowItem(entry as object, installedIds as object) as object
+    mf = entry.manifest
+    types = ""
+    if type(mf.types) = "roArray" then types = mf.types.join(" & ")
+    installed = installedIds.DoesExist(addonText(mf, "id"))
+    return {
+        name: addonText(mf, "name"),
+        version: addonText(mf, "version"),
+        types: types,
+        description: addonText(mf, "description").Replace(Chr(10), " "),
+        logo: addonText(mf, "logo"),
+        installed: installed,
+        url: entry.url,
+        id: addonText(mf, "id")
+    }
+end function

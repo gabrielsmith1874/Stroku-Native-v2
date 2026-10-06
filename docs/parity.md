@@ -382,7 +382,7 @@ real streams still need `device:check` on the TV (see docs/status.md).
 
 Launch and shell
 - [ ] Deep link `contentId` http(s) plays as External stream
-- [ ] Phone setup server on 8324 with form, POST install, error pages; address shown
+- [x] Phone setup server on 8324 with form, POST install, error pages; address shown
 - [x] Rail: Search, Board, Discover, Library, Calendar, Addons, Support, Settings; account avatar
 - [x] Rail/content focus rules; refreshes do not steal rail focus
 - [x] Back: tab to Board; Board asks to exit
@@ -408,13 +408,13 @@ Library and calendar
 - [ ] Calendar upcoming/recent with detail panel; OK opens series
 
 Addons
-- [ ] Toolbar (Installed, All, Add, Search, Reload)
-- [ ] Add-on cards and detail panel
-- [ ] Built-ins + remote collection
-- [ ] Install / Share (private URL protection) / Uninstall
-- [ ] Local search filter
-- [ ] Add by URL with validation, verification, de-duplication
-- [ ] Persisted URLs reloaded at start-up
+- [x] Toolbar (Installed, All, Add, Search, Reload)
+- [x] Add-on cards and detail panel
+- [x] Built-ins + remote collection
+- [x] Install / Share (private URL protection) / Uninstall
+- [x] Local search filter
+- [x] Add by URL with validation, verification, de-duplication
+- [x] Persisted URLs reloaded at start-up
 
 Settings
 - [ ] Tabs, headers, detail panel

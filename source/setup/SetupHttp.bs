@@ -1,0 +1,97 @@
+' Pure HTTP helpers for the phone setup server (parity section 7). Tested in
+' tests/unit/SetupHttp.test.brs.
+
+function setupCrlf() as string
+    return Chr(13) + Chr(10)
+end function
+
+' True once headers and Content-Length bytes of body have arrived.
+function setupIsComplete(request as string) as boolean
+    sep = setupCrlf() + setupCrlf()
+    headerEnd = Instr(1, request, sep)
+    if headerEnd = 0 then return false
+    length = setupContentLength(Left(request, headerEnd - 1))
+    bodyLength = Len(request) - (headerEnd + Len(sep)) + 1
+    return bodyLength >= length
+end function
+
+function setupContentLength(headers as string) as integer
+    for each line in headers.Tokenize(setupCrlf())
+        if Left(LCase(line), 15) = "content-length:" then return Int(Val(Mid(line, 16).Trim()))
+    end for
+    return 0
+end function
+
+' URL-decoded value of `key` in an application/x-www-form-urlencoded body.
+function setupFormValue(body as string, key as string) as string
+    for each pair in body.Tokenize("&")
+        eq = Instr(1, pair, "=")
+        if eq > 0 and Left(pair, eq - 1) = key then return setupUnescape(Mid(pair, eq + 1).Replace("+", " "))
+    end for
+    return ""
+end function
+
+' Percent-decoding that also handles multi-byte UTF-8 (roUrlTransfer.Unescape
+' is not available in every runtime the tests use).
+function setupUnescape(text as string) as string
+    hex = ""
+    i = 1
+    n = Len(text)
+    while i <= n
+        c = Mid(text, i, 1)
+        if c = "%" and i + 2 <= n
+            hex += Mid(text, i + 1, 2)
+            i += 3
+        else
+            b = CreateObject("roByteArray")
+            b.FromAsciiString(c)
+            hex += b.ToHexString()
+            i += 1
+        end if
+    end while
+    out = CreateObject("roByteArray")
+    out.FromHexString(hex)
+    return out.ToAsciiString()
+end function
+
+' -> {status, page, manifest}: what to answer, and the URL to install when
+' the request is a valid POST.
+function setupRoute(request as string) as object
+    lineEnd = Instr(1, request, setupCrlf())
+    if lineEnd = 0 then return { status: 400, page: setupErrorPage("Invalid request."), manifest: "" }
+    first = Left(request, lineEnd - 1)
+    if Left(first, 4) = "GET " then return { status: 200, page: setupFormPage(), manifest: "" }
+    if Left(first, 5) <> "POST " then return { status: 405, page: setupErrorPage("Use the setup form to submit the URL."), manifest: "" }
+    sep = setupCrlf() + setupCrlf()
+    body = Mid(request, Instr(1, request, sep) + Len(sep))
+    url = setupFormValue(body, "manifest").Trim()
+    if url = "" then return { status: 400, page: setupErrorPage("A manifest URL is required."), manifest: "" }
+    lower = LCase(url)
+    if Left(lower, 8) <> "https://" or Right(lower, 14) <> "/manifest.json"
+        return { status: 400, page: setupErrorPage("Enter a complete HTTPS URL ending in /manifest.json."), manifest: "" }
+    end if
+    return { status: 200, page: setupSentPage(), manifest: url }
+end function
+
+function setupStatusText(status as integer) as string
+    if status = 200 then return "OK"
+    if status = 405 then return "Method Not Allowed"
+    return "Bad Request"
+end function
+
+function setupPage(title as string, body as string) as string
+    style = "body{margin:0;background:#0A0911;color:#F4F3F8;font:18px system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:40px 22px}h1{font-size:30px;margin:0 0 12px}p{line-height:1.6;color:#A6A2BA}label{display:block;margin:28px 0 10px;font-weight:600}textarea{box-sizing:border-box;width:100%;padding:14px;border:1px solid #FFFFFF3D;border-radius:12px;background:#13111C;color:#F4F3F8;font:16px ui-monospace,monospace}button{width:100%;margin-top:18px;padding:16px;border:0;border-radius:999px;background:#A259FF;color:#fff;font-size:18px;font-weight:600}a{color:#B57BFF}"
+    return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + title + "</title><style>" + style + "</style></head><body><main>" + body + "</main></body></html>"
+end function
+
+function setupFormPage() as string
+    return setupPage("Stroku setup", "<h1>Add a Stremio add-on</h1><p>Paste a complete HTTPS add-on manifest URL. It goes straight to your Roku over your local network.</p><form method='post' action='/configure'><label for='manifest'>Add-on manifest URL</label><textarea id='manifest' name='manifest' rows='6' required autofocus placeholder='https://.../manifest.json'></textarea><button type='submit'>Add to Roku</button></form>")
+end function
+
+function setupSentPage() as string
+    return setupPage("Sent to Roku", "<h1>Sent to Roku</h1><p>Stroku is verifying the add-on and will save it if the manifest is supported. Check the TV for the result.</p>")
+end function
+
+function setupErrorPage(message as string) as string
+    return setupPage("Could not save", "<h1>Could not save</h1><p>" + message + "</p><p><a href='/'>Return to setup</a></p>")
+end function

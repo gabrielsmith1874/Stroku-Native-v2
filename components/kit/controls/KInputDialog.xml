@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Modal text entry: title, message, a text field, the kit keyboard, and Done/Cancel. Show with kitShowModal(dialog); it closes itself and sets `result` to {action: "done" | "cancel", text}. Play on the remote also submits. -->
+<component name="KInputDialog" extends="Group">
+    <interface>
+        <field id="title" type="string" value="" onChange="layout" />
+        <!-- Help text under the title. -->
+        <field id="message" type="string" value="" onChange="layout" />
+        <!-- Initial and current text. -->
+        <field id="text" type="string" value="" onChange="onText" />
+        <!-- Shown in the field while it is empty. -->
+        <field id="placeholder" type="string" value="" onChange="onText" />
+        <!-- Label of the confirm button. -->
+        <field id="doneText" type="string" value="" onChange="layout" />
+        <!-- {action, text} when the dialog closes. -->
+        <field id="result" type="assocarray" alwaysNotify="true" />
+        <!-- KScene focuses the keyboard first. -->
+        <field id="initialFocus" type="string" value="keyboard" />
+    </interface>
+    <children>
+        <KBox width="1920" height="1080" radius="0" color="scrim" />
+        <KBox id="panel" width="1240" height="760" radius="24" color="surfaceRaised" borderColor="border" shadow="true" translation="[340, 160]" />
+        <KText id="titleText" variant="h2" translation="[388, 200]" width="1144" maxLines="1" />
+        <KText id="messageText" variant="body" tone="textMuted" translation="[388, 254]" width="1144" wrap="true" maxLines="2" />
+        <KBox id="field" width="1144" height="72" radius="16" color="surface" borderColor="borderStrong" translation="[388, 336]" />
+        <KText id="fieldText" variant="bodyStrong" translation="[412, 336]" width="1096" height="72" vertAlign="center" maxLines="1" />
+        <KKeyboard id="keyboard" translation="[388, 440]" />
+        <Group id="actions" translation="[388, 816]">
+            <KButton id="done" icon="check" variant="primary" />
+            <KButton id="cancel" />
+        </Group>
+    </children>
+</component>

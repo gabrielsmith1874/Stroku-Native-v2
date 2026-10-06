@@ -1,0 +1,6 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+sub init()
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+end sub

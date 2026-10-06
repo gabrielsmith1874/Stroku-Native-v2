@@ -1,7 +1,7 @@
 {
   "addon.genericLabel": "Extensao",
   "addon.unknownName": "Extensao desconhecida",
-  "addons.add": "+ Adicionar extensao",
+  "addons.add": "Adicionar extensao",
   "addons.empty": "Ainda nao ha extensoes instaladas. Usa + Adicionar extensao para instalar um URL de manifesto.",
   "addons.filter.all": "Todas",
   "addons.filter.installed": "Instaladas",

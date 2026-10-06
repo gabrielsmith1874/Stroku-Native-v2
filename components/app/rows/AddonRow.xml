@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Add-on row (KList item renderer): logo or initial tile, name, version and types, description, and an Installed/Install badge. Message rows (kind "info"/"nav") show only a title. -->
+<component name="AddonRow" extends="Group">
+    <interface>
+        <!-- addonRowItem() output, or {kind: "info" | "nav", title} for message rows. -->
+        <field id="item" type="assocarray" onChange="layout" />
+        <field id="width" type="float" value="1000" onChange="layout" />
+        <!-- Row height in px (set by KList). -->
+        <field id="rowHeight" type="float" value="120" onChange="layout" />
+        <field id="focused" type="boolean" value="false" onChange="paint" />
+    </interface>
+    <children>
+        <KBox id="bg" radius="16" color="surface" />
+        <KBox id="tile" width="80" height="80" radius="16" color="accentSoft" translation="[20, 20]" />
+        <KText id="initial" variant="h3" tone="accentHover" translation="[20, 20]" width="80" height="80" horizAlign="center" vertAlign="center" />
+        <KImage id="logo" width="80" height="80" radius="16" translation="[20, 20]" placeholder="" />
+        <KText id="name" variant="bodyStrong" maxLines="1" />
+        <KText id="meta" variant="caption" tone="textMuted" maxLines="1" />
+        <KText id="description" variant="caption" tone="textSubtle" maxLines="1" />
+        <KBox id="badgeBg" height="36" radius="18" />
+        <KText id="badge" variant="overline" height="36" vertAlign="center" horizAlign="center" />
+    </children>
+</component>

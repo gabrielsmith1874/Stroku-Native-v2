@@ -1,0 +1,91 @@
+' Phone setup server on port 8324 (parity section 7), run from Main's event
+' loop on the main thread. A valid POST sets m.global.addons.installRequest;
+' the add-on service verifies and saves it.
+
+function setupStart(port as object) as dynamic
+    ip = setupLanIp()
+    if ip = "" then return invalid
+    listener = CreateObject("roStreamSocket")
+    listener.SetMessagePort(port)
+    address = CreateObject("roSocketAddress")
+    address.SetPort(8324)
+    listener.SetAddress(address)
+    listener.NotifyReadable(true)
+    listener.Listen(4)
+    if not listener.EOK()
+        listener.Close()
+        return invalid
+    end if
+    return { listener: listener, connections: {}, port: port, url: "http://" + ip + ":8324" }
+end function
+
+function setupLanIp() as string
+    addresses = CreateObject("roDeviceInfo").GetIPAddrs()
+    for each name in addresses
+        a = addresses[name]
+        if a <> invalid and a <> "" and Left(a, 4) <> "127." and Instr(1, a, ":") = 0 then return a
+    end for
+    return ""
+end function
+
+sub setupHandle(event as object, server as object, globalNode as object)
+    id = event.GetSocketID()
+    if id = server.listener.GetID()
+        if not server.listener.IsReadable() then return
+        conn = server.listener.Accept()
+        if conn = invalid then return
+        conn.SetMessagePort(server.port)
+        conn.NotifyReadable(true)
+        server.connections[StrI(conn.GetID()).Trim()] = { socket: conn, request: "" }
+        return
+    end if
+    key = StrI(id).Trim()
+    state = server.connections[key]
+    if state = invalid then return
+    conn = state.socket
+    if conn.IsReadable()
+        buffer = CreateObject("roByteArray")
+        buffer[16383] = 0
+        received = conn.Receive(buffer, 0, 16384)
+        if received > 0
+            state.request += Left(buffer.ToAsciiString(), received)
+            if setupIsComplete(state.request)
+                route = setupRoute(state.request)
+                setupRespond(conn, route.status, route.page)
+                if route.manifest <> "" and globalNode.addons <> invalid then globalNode.addons.installRequest = route.manifest
+                setupDrop(server, key)
+                return
+            end if
+        else if received = 0
+            setupDrop(server, key)
+            return
+        end if
+    end if
+    if not conn.EOK() then setupDrop(server, key)
+end sub
+
+sub setupDrop(server as object, key as string)
+    server.connections[key].socket.Close()
+    server.connections.Delete(key)
+end sub
+
+sub setupRespond(conn as object, status as integer, body as string)
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(body)
+    crlf = setupCrlf()
+    head = "HTTP/1.1 " + StrI(status).Trim() + " " + setupStatusText(status) + crlf
+    head += "Content-Type: text/html; charset=utf-8" + crlf
+    head += "Content-Length: " + StrI(bytes.Count()).Trim() + crlf
+    head += "Cache-Control: no-store" + crlf + "Connection: close" + crlf + crlf
+    out = CreateObject("roByteArray")
+    out.FromAsciiString(head + body)
+    conn.Send(out, 0, out.Count())
+end sub
+
+sub setupClose(server as dynamic)
+    if server = invalid then return
+    for each key in server.connections
+        server.connections[key].socket.Close()
+    end for
+    server.listener.Close()
+end sub

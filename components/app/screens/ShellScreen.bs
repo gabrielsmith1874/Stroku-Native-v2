@@ -10,7 +10,7 @@ sub init()
         discover: "PlaceholderPage",
         library: "PlaceholderPage",
         calendar: "PlaceholderPage",
-        addons: "PlaceholderPage",
+        addons: "AddonsPage",
         settings: "PlaceholderPage"
     }
     m.rail.logoUri = "pkg:/images/brand/logo.png"

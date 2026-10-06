@@ -16,6 +16,7 @@ const LIBS = [
     ...walk(path.join('out', 'staging', 'components', 'kit', 'lib'), '.brs'),
     ...walk(path.join('out', 'staging', 'components', 'kit', 'gen'), '.brs'),
     ...walk(path.join('out', 'staging', 'components', 'app', 'lib'), '.brs'),
+    ...walk(path.join('out', 'staging', 'source', 'setup'), '.brs').filter((f) => f.endsWith('SetupHttp.brs')),
 ];
 const WORK = path.join('.emu', 'unit');
 
