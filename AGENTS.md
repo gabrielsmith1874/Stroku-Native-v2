@@ -49,6 +49,7 @@ since the last green run). Goldens still need the full `npm run verify`.
 | `npm run shots [-- Story ...]` | Compare stories with `tests/golden/`; `-- --update [Story]` accepts new output after you have looked at it |
 | `npm run test:unit` | BrightScript unit tests in `tests/unit/` (needs a build) |
 | `npm run device:check` | Build, sideload, and run `tests/device/scenarios.json` on the real Roku (`ROKU_HOST`; sideload needs `ROKU_PASS` from the owner's environment). `-- --no-install` skips the install |
+| `npm run package` | Owner only: signed Channel Store `.pkg` from a clean commit (`docs/release.md`); needs `ROKU_PASS` and `ROKU_SIGN_PASS` in the owner's environment |
 | `npm run device -- --params debug=focus --steps "launch,wait:board,key:down,expect:focused=KShelf"` | Drive the installed dev channel over ECP and read its console; no password needed |
 | `npm run sideload` | Build and install on the Roku (`ROKU_HOST`, `ROKU_PASS`) |
 | `npm run new -- component KName group` | Scaffold a kit component + story (also `story KName`, `screen NameScreen`) |

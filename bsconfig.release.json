@@ -1,0 +1,18 @@
+{
+  "extends": "bsconfig.json",
+  "files": [
+    "manifest",
+    "source/**/*",
+    "components/**/*",
+    "!components/stories/**/*",
+    "!components/kit/core/KStoryHost.*",
+    "fonts/**/*",
+    {
+      "src": "gen/**/*",
+      "dest": ""
+    },
+    "!gen/components/kit/gen/Stories.bs"
+  ],
+  "stagingDir": "out/release/staging",
+  "outFile": "out/release/stroku2.zip"
+}

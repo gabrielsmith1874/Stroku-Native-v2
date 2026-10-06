@@ -25,7 +25,9 @@ import fs from 'node:fs';
 const KEYS = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'Select', ok: 'Select', back: 'Back', info: 'Info', options: 'Info', play: 'Play', rev: 'Rev', fwd: 'Fwd', replay: 'InstantReplay', home: 'Home' };
 const ERROR_RE = /BRIGHTSCRIPT: ERROR|Runtime Error|Type Mismatch|Backtrace|Brightscript Debugger>|\[kit\] (unknown|navigate: unknown)/i;
 
-const BUILD_FILE = 'out/staging/build.txt';
+// The stamp of the build the TV should run: the dev build, or the release
+// build (npm run package) when release is set.
+const buildFile = (release) => (release ? 'out/release/staging/build.txt' : 'out/staging/build.txt');
 const sleep = (ms) =>new Promise((r) => setTimeout(r, ms));
 
 export async function focusedNode(host) {
@@ -37,7 +39,7 @@ export async function focusedNode(host) {
     return { type: last[1], id: attrs.match(/\sname="([^"]*)"/)?.[1] ?? '', bounds: attrs.match(/\sbounds="\{([^}]*)\}"/)?.[1] ?? '' };
 }
 
-export async function runDevice({ host, params = {}, steps = [], out = '.emu/device.log', echo = false, anyBuild = false }) {
+export async function runDevice({ host, params = {}, steps = [], out = '.emu/device.log', echo = false, anyBuild = false, release = false }) {
     let log = '';
     // The console replays recent history on connect; markers and errors count
     // only after launch.
@@ -64,7 +66,8 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
             // A sideload the owner just ran may still be installing, so a stale
             // build gets two more launches 10 s apart before it counts as an error.
             const q = new URLSearchParams(params).toString();
-            const local = fs.existsSync(BUILD_FILE) ? fs.readFileSync(BUILD_FILE, 'utf8').trim() : '';
+            const file = buildFile(release);
+            const local = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : '';
             let stamp = null;
             for (let attempt = 0; attempt < 3; attempt++) {
                 if (attempt > 0) await sleep(10000);
