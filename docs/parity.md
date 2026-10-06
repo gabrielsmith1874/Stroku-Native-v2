@@ -379,16 +379,16 @@ UI scale: manual 70 to 110% on top of the automatic fit.
 Launch and shell
 - [ ] Deep link `contentId` http(s) plays as External stream
 - [ ] Phone setup server on 8324 with form, POST install, error pages; address shown
-- [ ] Rail: Search, Board, Discover, Library, Calendar, Addons, Support, Settings; account avatar
-- [ ] Rail/content focus rules; refreshes do not steal rail focus
-- [ ] Back: tab to Board; Board asks to exit
-- [ ] Status/toast with optional spinner
+- [x] Rail: Search, Board, Discover, Library, Calendar, Addons, Support, Settings; account avatar
+- [x] Rail/content focus rules; refreshes do not steal rail focus
+- [x] Back: tab to Board; Board asks to exit
+- [x] Status/toast with optional spinner
 
 Board
-- [ ] Eight catalog rows with See All cards
-- [ ] Poster library badge and progress bar
-- [ ] Preview panel bound to focus (delayed backdrop, rating pill, genres, description, cast, `*` hint)
-- [ ] Missing details fetched once per title
+- [x] Eight catalog rows with See All cards
+- [x] Poster library badge and progress bar
+- [x] Preview panel bound to focus (delayed backdrop, rating pill, genres, description, cast, `*` hint)
+- [x] Missing details fetched once per title
 
 Discover and search
 - [ ] Type / Catalog / Genre filters with refetch

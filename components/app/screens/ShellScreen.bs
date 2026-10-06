@@ -1,0 +1,127 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.pages = m.top.findNode("pages")
+    m.rail = m.top.findNode("rail")
+    m.byId = {}
+    ' Tab id -> page component. Unbuilt tabs show PlaceholderPage.
+    m.components = {
+        board: "BoardPage",
+        discover: "PlaceholderPage",
+        library: "PlaceholderPage",
+        calendar: "PlaceholderPage",
+        addons: "PlaceholderPage",
+        settings: "PlaceholderPage"
+    }
+    m.rail.logoUri = "pkg:/images/brand/logo.png"
+    m.rail.items = [
+        { id: "search", icon: "search", label: kitTr("nav.search") },
+        { id: "board", icon: "home", label: kitTr("nav.board") },
+        { id: "discover", icon: "discover", label: kitTr("nav.discover") },
+        { id: "library", icon: "library", label: kitTr("nav.library") },
+        { id: "calendar", icon: "calendar", label: kitTr("nav.calendar") },
+        { id: "addons", icon: "addons", label: kitTr("nav.addons") },
+        { id: "support", icon: "star", label: kitTr("nav.support") },
+        { id: "settings", icon: "settings", label: kitTr("nav.settings") }
+    ]
+    m.rail.observeField("activated", "onRail")
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active then return
+    if m.top.tab = ""
+        for each name in ["addons", "account"]
+            service = m.global[name]
+            if service <> invalid then service.observeFieldScoped("notice", "onNotice")
+        end for
+        if m.global.account <> invalid
+            m.global.account.observeFieldScoped("avatar", "onAvatar")
+            onAvatar()
+        end if
+        ' Start in Board's content, not on the rail's first icon.
+        m.top.initialFocus = "watch"
+        showTab("board")
+    end if
+end sub
+
+sub onAvatar()
+    m.rail.avatarUri = m.global.account.avatar
+end sub
+
+sub onNotice(event as object)
+    n = event.getData()
+    if n = invalid or n.text = invalid then return
+    icon = "info"
+    if n.tone = "success" then icon = "check"
+    if n.tone = "danger" then icon = "alert"
+    kitToast(n.text, { tone: n.tone, icon: icon })
+end sub
+
+sub onRail(event as object)
+    id = event.getData()
+    if id = "search"
+        kitNavigate("SearchScreen")
+    else if id = "support"
+        kitNavigate("SupportScreen")
+    else if id = m.top.tab
+        kitFocusInto(m.byId[id])
+    else
+        ' Switching keeps focus on the rail (parity section 1).
+        showTab(id)
+    end if
+end sub
+
+sub openTab(args as object)
+    showTab(args.id)
+    page = m.byId[args.id]
+    if args.params <> invalid and page.hasField("params") then page.params = args.params
+    kitFocusInto(page)
+end sub
+
+sub showTab(id as string)
+    if m.top.tab <> ""
+        current = m.byId[m.top.tab]
+        current.visible = false
+        current.active = false
+    end if
+    page = m.byId[id]
+    if page = invalid
+        page = m.pages.createChild(m.components[id])
+        page.id = "page_" + id
+        if page.hasField("tabId") then page.tabId = id
+        if page.hasField("request") then page.observeFieldScoped("request", "onPageRequest")
+        m.byId[id] = page
+    end if
+    page.visible = true
+    page.active = true
+    m.top.tab = id
+    m.rail.activeId = id
+end sub
+
+sub onPageRequest(event as object)
+    r = event.getData()
+    if r.action = "discover" then openTab({ id: "discover", params: { filters: r.filters } })
+end sub
+
+function handleBack(_args as object) as boolean
+    if m.top.tab <> "board"
+        showTab("board")
+        kitFocusInto(m.byId["board"])
+        return true
+    end if
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = kitTr("dialog.exitApp.title")
+    d.message = kitTr("dialog.exitApp.message")
+    d.actions = [
+        { id: "exit", text: kitTr("dialog.exitApp.exit"), variant: "primary" },
+        { id: "stay", text: kitTr("dialog.exitApp.stay") }
+    ]
+    d.observeFieldScoped("result", "onExitResult")
+    kitShowModal(d)
+    return true
+end function
+
+sub onExitResult(event as object)
+    if event.getData() = "exit" then kitExitApp()
+end sub

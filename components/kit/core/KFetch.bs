@@ -2,6 +2,9 @@ sub init()
     m.top.functionName = "fetch"
 end sub
 
+' request: {url, method?: "GET" | "POST", body?: AA (sent as JSON), timeoutMs?}
+' response: {ok, status, json, error, url, tag}. `error` names only the host, never
+' the full URL, because add-on URLs can carry private debrid keys.
 sub fetch()
     req = m.top.request
     timeoutMs = 15000
@@ -9,30 +12,61 @@ sub fetch()
     port = CreateObject("roMessagePort")
     xfer = CreateObject("roUrlTransfer")
     xfer.SetMessagePort(port)
-    xfer.SetUrl(req.url)
+    ' Add-on paths may contain raw "|", which roUrlTransfer rejects.
+    xfer.SetUrl(req.url.Replace("|", "%7C"))
     xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
     xfer.InitClientCertificates()
     xfer.EnableEncodings(true)
     xfer.RetainBodyOnError(true)
-    res = { ok: false, status: 0, json: invalid, error: "", url: req.url }
-    if xfer.AsyncGetToString()
-        msg = wait(timeoutMs, port)
-        if msg = invalid
-            xfer.AsyncCancel()
-            res.error = "timeout"
-        else if type(msg) = "roUrlEvent"
-            res.status = msg.GetResponseCode()
-            body = msg.GetString()
-            if res.status >= 200 and res.status < 300
+    xfer.AddHeader("Accept", "application/json")
+    xfer.AddHeader("User-Agent", "Stroku/2.0 Roku")
+    host = fetchHost(req.url)
+    res = { ok: false, status: 0, json: invalid, error: "", url: req.url, tag: req.tag }
+
+    started = false
+    if req.method <> invalid and req.method = "POST"
+        xfer.AddHeader("Content-Type", "application/json")
+        body = "{}"
+        if req.body <> invalid then body = FormatJson(req.body)
+        started = xfer.AsyncPostFromString(body)
+    else
+        started = xfer.AsyncGetToString()
+    end if
+    if not started
+        res.error = "The request could not be started. (" + host + ")"
+        m.top.response = res
+        return
+    end if
+
+    msg = wait(timeoutMs, port)
+    if msg = invalid
+        xfer.AsyncCancel()
+        res.error = "The request timed out after " + StrI(Int(timeoutMs / 1000)).Trim() + " seconds. (" + host + ")"
+    else if type(msg) = "roUrlEvent"
+        res.status = msg.GetResponseCode()
+        body = msg.GetString()
+        if res.status >= 200 and res.status < 300
+            if body = ""
+                res.error = "Empty HTTP " + StrI(res.status).Trim() + " response. (" + host + ")"
+            else
                 res.json = ParseJson(body)
                 res.ok = res.json <> invalid
-                if not res.ok then res.error = "invalid json"
-            else
-                res.error = msg.GetFailureReason()
+                if not res.ok then res.error = "Invalid JSON with HTTP " + StrI(res.status).Trim() + ". (" + host + ")"
             end if
+        else if res.status > 0
+            res.error = "HTTP " + StrI(res.status).Trim() + " (" + host + ")"
+        else
+            res.error = msg.GetFailureReason() + " (" + host + ")"
         end if
-    else
-        res.error = "request not started"
     end if
     m.top.response = res
 end sub
+
+function fetchHost(url as string) as string
+    rest = url
+    scheme = Instr(1, rest, "://")
+    if scheme > 0 then rest = Mid(rest, scheme + 3)
+    slash = Instr(1, rest, "/")
+    if slash > 0 then rest = Left(rest, slash - 1)
+    return rest
+end function

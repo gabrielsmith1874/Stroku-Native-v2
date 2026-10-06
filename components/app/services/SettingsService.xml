@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc User preferences (m.global.settings). Reads the registry once; set() writes through and updates `prefs`, so screens observe one field. Changing interfaceLanguage also updates the global uiLanguage. -->
+<component name="SettingsService" extends="Node">
+    <interface>
+        <!-- Every preference key with its current string value (Prefs.bs keys). -->
+        <field id="prefs" type="assocarray" />
+        <!-- set({key, value}) -->
+        <function name="set" />
+    </interface>
+</component>

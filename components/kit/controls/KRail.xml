@@ -10,6 +10,8 @@
         <field id="activated" type="string" alwaysNotify="true" />
         <!-- App logo shown at the top of the rail. -->
         <field id="logoUri" type="string" value="" onChange="onLogo" />
+        <!-- Account picture shown under the logo; empty hides it. -->
+        <field id="avatarUri" type="string" value="" onChange="onAvatar" />
         <!-- The active tab; KScene lands here when focus enters the rail. -->
         <field id="focusEntry" type="node" />
     </interface>
@@ -17,6 +19,7 @@
         <KBox id="bg" color="bg" radius="0" />
         <KGradient id="edge" direction="toLeft" color="bg" />
         <Poster id="logo" width="64" height="64" />
+        <KImage id="avatar" width="48" height="48" radius="24" maskColor="bg" visible="false" />
         <Group id="list" />
     </children>
 </component>

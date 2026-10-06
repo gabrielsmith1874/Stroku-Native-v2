@@ -261,3 +261,22 @@ plugin for device-only runtime errors the emulator tolerates.
 Consequences: Device checks need the Roku on the LAN (`ROKU_HOST`) and, for
 installs, the owner's `ROKU_PASS` in their environment. Agents never type
 the password.
+
+## D20. Services on m.global, pages in a shell
+
+Status: Accepted
+Date: 2026-10-06
+Context: Several screens share add-ons, the Stremio account, and settings,
+and the old app kept all of it in one scene file.
+Decision: Non-visual service nodes (SettingsService, AddonService,
+AccountService) are created by KScene from the `services` map Main sets,
+and published on `m.global` (`settings`, `addons`, `account`). They expose
+state as fields and actions as interface functions, and report user-facing
+results through a `notice` field that the shell shows as toasts. Tabs are
+pages (KScreen subclasses) inside ShellScreen, created on first visit and
+kept; detail flows (series, streams, player, search) are pushed screens.
+The registry section and keys match the old app, so its add-ons and Stremio
+sign-in carry over.
+Consequences: Pages never define `onKeyEvent` so stories can extend them;
+row-level actions use kit events (`selected`, `contextAction`). Back on a
+tab is handled by ShellScreen through KScene's `handlesBack` hook.

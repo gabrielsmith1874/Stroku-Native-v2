@@ -1,0 +1,197 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
+
+sub init()
+    m.page = m.top.findNode("page")
+    m.shelves = m.top.findNode("shelves")
+    m.watch = m.top.findNode("watch")
+    m.save = m.top.findNode("save")
+    m.watch.observeField("pressed", "onWatch")
+    m.save.observeField("pressed", "onSave")
+    m.backdropDelay = m.top.findNode("backdropDelay")
+    m.backdropDelay.observeField("fire", "onBackdropDelay")
+    m.settle = m.top.findNode("settle")
+    m.settle.observeField("fire", "onSettled")
+    m.top.initialFocus = "watch"
+    m.rows = catalogBoardRows()
+    m.rawByUrl = {}
+    m.shelfByUrl = {}
+    m.metaFetched = {}
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active or m.started = true then return
+    m.started = true
+    m.watch.text = kitTr("board.watch")
+    account = m.global.account
+    if account <> invalid then account.observeFieldScoped("library", "onLibrary")
+    y = 0
+    for i = 0 to m.rows.count() - 1
+        row = m.rows[i]
+        shelf = m.shelves.createChild("KShelf")
+        shelf.title = kitTr(row.titleKey)
+        shelf.viewportWidth = 1920 - 176
+        shelf.translation = [0, y]
+        shelf.addField("row", "integer", false)
+        shelf.row = i
+        shelf.observeFieldScoped("selected", "onSelected")
+        shelf.observeFieldScoped("focusedItem", "onFocusedItem")
+        shelf.observeFieldScoped("contextAction", "onContextAction")
+        m.shelfByUrl[row.url] = shelf
+        y += 470
+        kitFetch(row.url, "onCatalog")
+    end for
+    m.page.callFunc("updateVisibility", {})
+    layoutActions()
+end sub
+
+sub onCatalog(event as object)
+    res = event.getData()
+    shelf = m.shelfByUrl[res.url]
+    if shelf = invalid then return
+    if not res.ok
+        kitToast(res.error, { tone: "danger", icon: "offline" })
+        return
+    end if
+    items = catalogItems(res.json)
+    ' The last card opens this catalog in Discover.
+    items.push({ id: "seeall:" + StrI(shelf.row).Trim(), type: "action", title: kitTr("board.seeAll"), icon: "chevronRight", poster: "" })
+    m.rawByUrl[res.url] = items
+    shelf.items = annotate(items)
+    m.page.callFunc("updateVisibility", {})
+    if m.hero = invalid and shelf.row = 0 and items.count() > 1
+        showHero(items[0])
+        m.settle.control = "start"
+    end if
+end sub
+
+' Library badge and progress per parity section 2.1.
+function annotate(items as object) as object
+    library = {}
+    if m.global.account <> invalid then library = m.global.account.library
+    out = []
+    for each it in items
+        copy = {}
+        copy.append(it)
+        doc = library[it.id]
+        if libraryIsSaved(doc) then copy.badge = "bookmark" else copy.badge = ""
+        copy.progress = libraryProgress(doc)
+        out.push(copy)
+    end for
+    return out
+end function
+
+sub onLibrary()
+    for each url in m.rawByUrl
+        m.shelfByUrl[url].callFunc("refreshItems", annotate(m.rawByUrl[url]))
+    end for
+    if m.hero <> invalid then updateSaveLabel()
+end sub
+
+' ---------------------------------------------------------------- preview
+
+sub onFocusedItem(event as object)
+    item = event.getData()
+    if item = invalid or item.type = "action" then return
+    showHero(item)
+end sub
+
+' Text updates at once; the backdrop waits for focus to rest (0.35 s) so fast
+' scrolling does not download every image.
+sub showHero(item as object)
+    m.hero = item
+    logo = m.top.findNode("logo")
+    title = m.top.findNode("heroTitle")
+    logo.uri = item.logo
+    logo.visible = item.logo <> ""
+    title.text = item.title
+    title.visible = item.logo = ""
+    meta = []
+    if item.year <> "" then meta.push(item.year)
+    if item.runtime <> "" then meta.push(item.runtime)
+    if item.genres <> "" then meta.push(item.genres)
+    hasRating = item.rating <> ""
+    m.top.findNode("imdb").visible = hasRating
+    m.top.findNode("imdbLabel").visible = hasRating
+    metaText = m.top.findNode("metaText")
+    if hasRating then meta.unshift(item.rating)
+    metaText.text = meta.join("   ·   ")
+    if hasRating then metaText.translation = [80, 2] else metaText.translation = [0, 2]
+    m.top.findNode("description").text = item.description
+    m.top.findNode("cast").text = item.cast
+    updateSaveLabel()
+    m.backdropDelay.control = "stop"
+    m.backdropDelay.control = "start"
+    ' Catalog entries often lack details; fetch the meta once per title.
+    if (item.description = "" or item.rating = "") and not m.metaFetched.DoesExist(item.id) and item.type <> "channel"
+        m.metaFetched[item.id] = true
+        kitFetch(catalogMetaUrl(item.type, item.id), "onHeroMeta", { tag: item.id })
+    end if
+end sub
+
+sub onBackdropDelay()
+    if m.hero <> invalid then m.top.findNode("backdrop").uri = m.hero.background
+end sub
+
+sub onHeroMeta(event as object)
+    res = event.getData()
+    if not res.ok or res.json.meta = invalid then return
+    if m.hero = invalid or m.hero.id <> res.tag then return
+    full = catalogItem(res.json.meta)
+    for each key in ["description", "rating", "cast", "runtime", "genres", "logo"]
+        if m.hero[key] = "" then m.hero[key] = full[key]
+    end for
+    showHero(m.hero)
+end sub
+
+sub updateSaveLabel()
+    doc = invalid
+    if m.global.account <> invalid then doc = m.global.account.library[m.hero.id]
+    if m.global.account = invalid or not m.global.account.signedIn
+        m.save.text = kitTr("library.action.connect")
+        m.save.icon = "user"
+    else if libraryIsSaved(doc)
+        m.save.text = kitTr("library.action.remove")
+        m.save.icon = "check"
+    else
+        m.save.text = kitTr("library.action.add")
+        m.save.icon = "plus"
+    end if
+    layoutActions()
+end sub
+
+sub layoutActions()
+    m.save.translation = [m.watch.width + kitTheme().space["4"], 0]
+end sub
+
+' ---------------------------------------------------------------- actions
+
+sub onWatch()
+    if m.hero <> invalid then appOpenTitle(m.hero)
+end sub
+
+sub onSave()
+    if m.hero <> invalid then m.global.account.callFunc("toggleLibrary", { item: m.hero })
+end sub
+
+sub onSelected(event as object)
+    shelf = event.getRoSGNode()
+    item = shelf.focusedItem
+    if item = invalid then return
+    if item.type = "action"
+        m.top.request = { action: "discover", filters: m.rows[shelf.row].see }
+    else
+        appOpenTitle(item)
+    end if
+end sub
+
+sub onContextAction(event as object)
+    item = event.getRoSGNode().focusedItem
+    if item <> invalid and item.type <> "action" then m.global.account.callFunc("toggleLibrary", { item: item })
+end sub
+
+sub onSettled()
+    kitReady("board")
+end sub

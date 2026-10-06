@@ -1,0 +1,69 @@
+' Registry-backed preferences (parity section 0). Section and keys match the
+' old app, so a user's add-ons, Stremio sign-in, and settings carry over when
+' Stroku 2 replaces it as the dev channel. Values are stored as strings in
+' canonical English.
+
+function prefsSection() as object
+    return CreateObject("roRegistrySection", "Stroku")
+end function
+
+function prefsDefaults() as object
+    return {
+        interfaceLanguage: "English",
+        uiScalePercent: "100",
+        blurUnwatchedEpisodes: "true",
+        defaultSubtitleLanguage: "English",
+        subtitleDefaultMode: "Default language",
+        lastSubtitleSelection: "off",
+        subtitleOutlineColor: "Black",
+        defaultAudioTrack: "English",
+        subtitleRenderMode: "Below video",
+        subtitleFont: "Default",
+        subtitleTextSize: "Medium",
+        subtitleTextColor: "White",
+        subtitleBackdropOpacity: "75%",
+        subtitlePosition: "Bottom bar",
+        subtitlesEnabledByDefault: "false"
+    }
+end function
+
+function prefGet(key as string) as string
+    section = prefsSection()
+    if section.Exists(key) then return section.Read(key)
+    value = prefsDefaults()[key]
+    if value = invalid then return ""
+    return value
+end function
+
+sub prefSet(key as string, value as string)
+    section = prefsSection()
+    section.Write(key, value)
+    section.Flush()
+end sub
+
+sub prefDelete(key as string)
+    section = prefsSection()
+    section.Delete(key)
+    section.Flush()
+end sub
+
+function prefGetJson(key as string, fallback as dynamic) as dynamic
+    section = prefsSection()
+    if not section.Exists(key) then return fallback
+    parsed = ParseJson(section.Read(key))
+    if parsed = invalid then return fallback
+    return parsed
+end function
+
+sub prefSetJson(key as string, value as dynamic)
+    prefSet(key, FormatJson(value))
+end sub
+
+' Every preference with its stored or default value.
+function prefsAll() as object
+    out = {}
+    for each key in prefsDefaults()
+        out[key] = prefGet(key)
+    end for
+    return out
+end function

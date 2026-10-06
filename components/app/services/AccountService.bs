@@ -1,0 +1,192 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Prefs.bs"
+
+sub init()
+    m.api = "https://api.strem.io/api/"
+    m.poll = m.top.findNode("poll")
+    m.poll.observeField("fire", "onPoll")
+    m.top.library = {}
+    m.top.link = { state: "idle", code: "", url: "" }
+    m.authKey = prefGet("stremioAuthKey")
+    if m.authKey <> ""
+        m.top.signedIn = true
+        refreshLibrary()
+        fetchUser()
+    end if
+end sub
+
+function nowIso() as string
+    return CreateObject("roDateTime").ToISOString()
+end function
+
+sub notice(text as string, tone as string)
+    m.top.notice = { text: text, tone: tone }
+end sub
+
+' ---------------------------------------------------------------- pairing
+
+sub startLink(_args = {} as object)
+    m.top.link = { state: "creating", code: "", url: "" }
+    kitFetch("https://link.stremio.com/api/v2/create?type=Create", "onLinkCreated")
+end sub
+
+sub onLinkCreated(event as object)
+    res = event.getData()
+    if m.top.link.state <> "creating" then return
+    if not res.ok
+        failLink(kitTrFormat("status.link.startFailed", [res.error]))
+        return
+    end if
+    r = res.json.result
+    if r = invalid or res.json.error <> invalid
+        failLink(kitTr("status.link.createFailed"))
+        return
+    end if
+    code = kitDefault(r.code, "")
+    url = kitDefault(r.link, "")
+    if code = "" or url = ""
+        failLink(kitTr("status.link.incomplete"))
+        return
+    end if
+    m.top.link = { state: "waiting", code: code, url: url }
+    m.poll.control = "start"
+end sub
+
+sub failLink(text as string)
+    m.top.link = { state: "failed", code: "", url: "" }
+    notice(text, "danger")
+end sub
+
+' Errors and empty answers while waiting are ignored; polling continues until
+' approval or cancel.
+sub onPoll()
+    link = m.top.link
+    if link.state <> "waiting"
+        m.poll.control = "stop"
+        return
+    end if
+    kitFetch("https://link.stremio.com/api/v2/read?type=Read&code=" + link.code.EncodeUriComponent(), "onLinkRead")
+end sub
+
+sub onLinkRead(event as object)
+    res = event.getData()
+    if m.top.link.state <> "waiting" or not res.ok or res.json.result = invalid then return
+    key = kitDefault(res.json.result.authKey, "")
+    if key = "" then return
+    m.poll.control = "stop"
+    m.authKey = key
+    prefSet("stremioAuthKey", key)
+    m.top.link = { state: "idle", code: "", url: "" }
+    m.top.signedIn = true
+    notice(kitTr("status.link.connected"), "success")
+    refreshLibrary()
+    fetchUser()
+end sub
+
+sub cancelLink(_args = {} as object)
+    m.poll.control = "stop"
+    m.top.link = { state: "idle", code: "", url: "" }
+end sub
+
+sub disconnect(_args = {} as object)
+    prefDelete("stremioAuthKey")
+    m.authKey = ""
+    m.top.signedIn = false
+    m.top.avatar = ""
+    m.top.library = {}
+    m.top.libraryState = "signedOut"
+    notice(kitTr("status.link.disconnected"), "info")
+end sub
+
+' ---------------------------------------------------------------- profile and library
+
+sub fetchUser()
+    kitFetch(m.api + "getUser", "onUser", { method: "POST", body: { authKey: m.authKey } })
+end sub
+
+sub onUser(event as object)
+    res = event.getData()
+    if res.ok and res.json.result <> invalid then m.top.avatar = kitDefault(res.json.result.avatar, "")
+end sub
+
+sub refreshLibrary(_args = {} as object)
+    if m.authKey = "" then return
+    m.top.libraryState = "loading"
+    body = { authKey: m.authKey, collection: "libraryItem", ids: [], all: true }
+    kitFetch(m.api + "datastoreGet", "onLibrary", { method: "POST", body: body })
+end sub
+
+sub onLibrary(event as object)
+    res = event.getData()
+    if not res.ok
+        m.top.libraryState = "failed"
+        notice(kitTrFormat("status.library.requestFailed", [res.error]), "danger")
+        return
+    end if
+    if res.json.error <> invalid or type(res.json.result) <> "roArray"
+        m.top.libraryState = "failed"
+        notice(kitTr("status.library.rejected"), "danger")
+        return
+    end if
+    byId = {}
+    for each item in res.json.result
+        if item <> invalid and item._id <> invalid then byId[item._id] = item
+    end for
+    m.top.library = byId
+    m.top.libraryState = "ready"
+end sub
+
+sub toggleLibrary(args as object)
+    if m.authKey = ""
+        startLink()
+        return
+    end if
+    item = args.item
+    library = m.top.library
+    t = libraryToggle(library[item.id], item, nowIso())
+    key = "status.library.adding"
+    if t.removing then key = "status.library.removing"
+    notice(kitTrFormat(key, [item.title]), "info")
+    library[item.id] = t.change
+    m.top.library = library
+    put(t.change, "onLibraryPut")
+end sub
+
+sub onLibraryPut(event as object)
+    res = event.getData()
+    if not res.ok or res.json.result = invalid
+        notice(kitTr("status.library.updateFailed"), "danger")
+        return
+    end if
+    notice(kitTr("status.library.updated"), "success")
+    refreshLibrary()
+end sub
+
+' Called by the player every 30 s, on stop, finish, and next episode. Titles
+' not in the library become temporary history entries.
+sub saveProgress(args as object)
+    if m.authKey = "" then return
+    key = args.item.id
+    library = m.top.library
+    doc = library[key]
+    now = nowIso()
+    if doc = invalid
+        doc = libraryNewItem(args.item, false, now)
+        doc.temp = true
+    end if
+    libraryApplyProgress(doc, args, now)
+    library[key] = doc
+    m.top.library = library
+    put(doc, "onProgressPut")
+end sub
+
+sub onProgressPut(event as object)
+    res = event.getData()
+    if not res.ok then print "[app] progress sync failed: " + res.error
+end sub
+
+sub put(doc as object, handler as string)
+    body = { authKey: m.authKey, collection: "libraryItem", changes: [doc] }
+    kitFetch(m.api + "datastorePut", handler, { method: "POST", body: body })
+end sub

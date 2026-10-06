@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Stremio account (m.global.account): link.stremio.com pairing, profile, library sync through datastoreGet/datastorePut, playback progress, and disconnect (parity section 6). The auth key lives only in the registry. -->
+<component name="AccountService" extends="Node">
+    <interface>
+        <!-- True when an auth key is stored. -->
+        <field id="signedIn" type="boolean" value="false" />
+        <!-- Avatar URL from getUser, or empty. -->
+        <field id="avatar" type="string" value="" />
+        <!-- Library documents keyed by _id. Replace the whole AA; never mutate a copy. -->
+        <field id="library" type="assocarray" />
+        <!-- signedOut | loading | ready | failed -->
+        <field id="libraryState" type="string" value="signedOut" />
+        <!-- Pairing state {state: idle | creating | waiting | failed, code, url}. -->
+        <field id="link" type="assocarray" />
+        <!-- User-facing result {text, tone}. -->
+        <field id="notice" type="assocarray" alwaysNotify="true" />
+        <function name="startLink" />
+        <function name="cancelLink" />
+        <function name="refreshLibrary" />
+        <!-- toggleLibrary({item}) adds or removes a catalog item. -->
+        <function name="toggleLibrary" />
+        <!-- saveProgress({item, contentId, type, seriesId, positionSec, durationSec, finished, videos}) -->
+        <function name="saveProgress" />
+        <function name="disconnect" />
+    </interface>
+    <children>
+        <Timer id="poll" duration="3" repeat="true" />
+    </children>
+</component>

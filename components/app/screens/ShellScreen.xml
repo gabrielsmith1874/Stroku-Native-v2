@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Root screen: the navigation rail and the tab pages (created on first visit and kept). Back on a tab returns to Board; Back on Board asks to exit. Shows service notices as toasts. -->
+<component name="ShellScreen" extends="KScreen">
+    <interface>
+        <!-- Id of the visible tab. -->
+        <field id="tab" type="string" value="" />
+        <!-- KScene asks the top screen first when Back is pressed. -->
+        <field id="handlesBack" type="boolean" value="true" />
+        <function name="handleBack" />
+        <!-- openTab({id, params?}) switches tab and focuses into it. -->
+        <function name="openTab" />
+    </interface>
+    <children>
+        <Group id="pages" />
+        <KRail id="rail" />
+    </children>
+</component>

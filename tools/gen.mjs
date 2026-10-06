@@ -95,6 +95,10 @@ function main() {
 // ---------------------------------------------------------------- raster helpers
 
 const SS = 4; // supersampling per axis for antialiasing
+// Width of a 9-patch's stretchable middle. A 2 px middle let bilinear
+// filtering blend in the transparent marker border, so large stretched boxes
+// faded toward one edge.
+const STRETCH = 8;
 
 function roundRectCoverage(px, py, w, h, r) {
     let hit = 0;
@@ -112,9 +116,9 @@ function roundRectCoverage(px, py, w, h, r) {
 }
 
 // A 9-patch whose fixed corners are `corner` px and whose stretchable middle is
-// 2px. White RGB everywhere so blendColor can tint it to any token.
+// STRETCH px. White RGB everywhere so blendColor can tint it to any token.
 function writePatch(file, corner, coverage) {
-    const inner = corner * 2 + 2;
+    const inner = corner * 2 + STRETCH;
     const png = new PNG({ width: inner + 2, height: inner + 2 });
     png.data.fill(0);
     for (let y = 0; y < inner; y++) {
@@ -123,7 +127,7 @@ function writePatch(file, corner, coverage) {
             setPx(png, x + 1, y + 1, 255, 255, 255, Math.round(a * 255));
         }
     }
-    markStretch(png, corner + 1, corner + 2);
+    markStretch(png, corner + 1, corner + STRETCH);
     fs.writeFileSync(file, PNG.sync.write(png));
 }
 
@@ -147,7 +151,7 @@ function setPx(png, x, y, r, g, b, a) {
 function writeShadow(file, r) {
     const { blur } = tokens.shadow;
     const corner = r + blur * 2;
-    const inner = corner * 2 + 2;
+    const inner = corner * 2 + STRETCH;
     const png = new PNG({ width: inner + 2, height: inner + 2 });
     png.data.fill(0);
     for (let y = 0; y < inner; y++) {
@@ -158,7 +162,7 @@ function writeShadow(file, r) {
             setPx(png, x + 1, y + 1, 255, 255, 255, Math.round(a * 255));
         }
     }
-    markStretch(png, corner + 1, corner + 2);
+    markStretch(png, corner + 1, corner + STRETCH);
     fs.writeFileSync(file, PNG.sync.write(png));
 }
 

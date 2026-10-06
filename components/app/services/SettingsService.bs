@@ -1,0 +1,20 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/Prefs.bs"
+
+sub init()
+    m.top.prefs = prefsAll()
+    applyLanguage()
+end sub
+
+sub set(args as object)
+    prefSet(args.key, args.value)
+    prefs = m.top.prefs
+    prefs[args.key] = args.value
+    m.top.prefs = prefs
+    if args.key = "interfaceLanguage" then applyLanguage()
+end sub
+
+sub applyLanguage()
+    if not m.global.hasField("uiLanguage") then m.global.addField("uiLanguage", "string", true)
+    m.global.uiLanguage = m.top.prefs.interfaceLanguage
+end sub

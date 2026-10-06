@@ -134,6 +134,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "up" and i >= cols
         m.top.focusIndex = i - cols
         return true
+    else if key = "options" and n > 0
+        m.top.contextAction = i
+        return true
     else if key = "OK" and n > 0
         m.top.selected = i
         return true

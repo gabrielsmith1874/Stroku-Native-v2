@@ -14,8 +14,15 @@ sub init()
     edge.height = h
     m.logo = m.top.findNode("logo")
     m.logo.translation = [(w - 64) / 2, theme.layout.safeY]
+    m.avatar = m.top.findNode("avatar")
+    m.avatar.translation = [(w - 48) / 2, theme.layout.safeY + 88]
     m.list.translation = [(w - 72) / 2, 240]
     m.itemNodes = []
+end sub
+
+sub onAvatar()
+    m.avatar.uri = m.top.avatarUri
+    m.avatar.visible = m.top.avatarUri <> ""
 end sub
 
 sub onLogo()

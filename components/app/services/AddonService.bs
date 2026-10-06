@@ -1,0 +1,119 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Prefs.bs"
+
+sub init()
+    m.urls = []
+    m.loaded = {}
+    m.top.addons = []
+    m.top.collection = []
+    load()
+end sub
+
+' Fetches every stored manifest. Failures are skipped for this session but
+' stay in the registry, as in the old app.
+sub load(_args = {} as object)
+    m.urls = prefGetJson("addonManifestUrls", [])
+    m.loaded = {}
+    m.top.addons = []
+    m.top.pending = m.urls.count()
+    for each url in m.urls
+        kitFetch(url, "onManifest", { tag: "load" })
+    end for
+end sub
+
+sub onManifest(event as object)
+    res = event.getData()
+    if res.ok and addonIsValidManifest(res.json) then m.loaded[res.url] = addonBuild(res.url, res.json)
+    m.top.pending = m.top.pending - 1
+    publish()
+end sub
+
+' Keeps registry order regardless of response order.
+sub publish()
+    list = []
+    for each url in m.urls
+        if m.loaded.DoesExist(url) then list.push(m.loaded[url])
+    end for
+    m.top.addons = list
+end sub
+
+sub install(args as object)
+    url = args.url.Trim()
+    if not addonIsManifestUrl(url)
+        notice(kitTr("dialog.manifest.invalidUrl"), "danger")
+        return
+    end if
+    notice(kitTr("status.verifyingAddon"), "info")
+    kitFetch(url, "onInstallManifest", { tag: "install" })
+end sub
+
+sub onInstallManifest(event as object)
+    res = event.getData()
+    if not res.ok
+        notice(kitTrFormat("status.addon.verifyFailed", [res.error]), "danger")
+        return
+    end if
+    if not addonIsValidManifest(res.json)
+        notice(kitTr("status.addon.unsupportedResource"), "danger")
+        return
+    end if
+    ' Adding an add-on again (same manifest id) replaces it.
+    id = res.json.id
+    urls = []
+    for each url in m.urls
+        existing = m.loaded[url]
+        if existing = invalid or existing.manifest.id <> id then urls.push(url)
+    end for
+    urls.push(res.url)
+    m.urls = urls
+    m.loaded[res.url] = addonBuild(res.url, res.json)
+    prefSetJson("addonManifestUrls", m.urls)
+    publish()
+    notice(kitTrFormat("status.addonAdded", [res.json.name]), "success")
+end sub
+
+sub uninstall(args as object)
+    urls = []
+    name = ""
+    for each url in m.urls
+        existing = m.loaded[url]
+        if existing <> invalid and existing.manifest.id = args.id
+            name = existing.manifest.name
+            m.loaded.Delete(url)
+        else
+            urls.push(url)
+        end if
+    end for
+    m.urls = urls
+    prefSetJson("addonManifestUrls", m.urls)
+    publish()
+    notice(kitTrFormat("status.addonRemoved", [name]), "info")
+end sub
+
+sub loadCollection(_args = {} as object)
+    if m.top.collectionState = "loading" then return
+    m.top.collectionState = "loading"
+    kitFetch("https://api.strem.io/addonscollection.json", "onCollection")
+end sub
+
+sub onCollection(event as object)
+    res = event.getData()
+    if not res.ok or type(res.json) <> "roArray"
+        m.top.collectionState = "failed"
+        notice(kitTrFormat("status.addon.collectionFailed", [res.error]), "danger")
+        return
+    end if
+    list = []
+    for each entry in res.json
+        if list.count() < 80 and entry <> invalid and entry.manifest <> invalid and entry.transportUrl <> invalid
+            list.push({ url: entry.transportUrl, manifest: entry.manifest })
+        end if
+    end for
+    m.top.collection = list
+    m.top.collectionState = "ready"
+end sub
+
+sub notice(text as string, tone as string)
+    m.top.notice = { text: text, tone: tone }
+end sub

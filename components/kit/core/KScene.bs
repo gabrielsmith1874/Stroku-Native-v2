@@ -19,11 +19,30 @@ sub onLaunchArgs()
     ' Story runs acknowledge every key so the harness never races a busy
     ' render thread (tools/emu.mjs waits for "[emu] key:<name>").
     m.ackKeys = args <> invalid and args.story <> invalid and args.story <> ""
+    createServices()
     if args <> invalid and args.story <> invalid and args.story <> ""
         navigate({ screen: "KStoryHost", params: { story: args.story } })
     else if m.top.initialScreen <> ""
         navigate({ screen: m.top.initialScreen, params: args })
     end if
+end sub
+
+sub createServices()
+    services = m.top.services
+    if services = invalid then return
+    for each name in services
+        node = CreateObject("roSGNode", services[name])
+        if node = invalid
+            print "[kit] unknown service " + services[name]
+        else
+            if not m.global.hasField(name) then m.global.addField(name, "node", false)
+            m.global.setField(name, node)
+        end if
+    end for
+end sub
+
+sub focusInto(node as object)
+    if node <> invalid then focusFirst(node)
 end sub
 
 ' ---------------------------------------------------------------- focus
@@ -234,8 +253,12 @@ function back(_args = {} as object) as boolean
         closeModal(modal)
         return true
     end if
-    if groups(m.screens).count() < 2 then return false
     top = topScreen()
+    ' A screen can claim Back first (the shell switches tabs or asks to exit).
+    if top <> invalid and kitIsTrue(top.handlesBack)
+        if top.callFunc("handleBack", {}) = true then return true
+    end if
+    if groups(m.screens).count() < 2 then return false
     top.active = false
     m.screens.removeChild(top)
     prev = topScreen()

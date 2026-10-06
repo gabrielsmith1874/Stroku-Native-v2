@@ -7,6 +7,9 @@ sub init()
     m.title = m.top.findNode("title")
     m.track = m.top.findNode("progressTrack")
     m.fill = m.top.findNode("progressFill")
+    m.actionIcon = m.top.findNode("actionIcon")
+    m.badgeBg = m.top.findNode("badgeBg")
+    m.badge = m.top.findNode("badge")
     layout()
 end sub
 
@@ -25,6 +28,7 @@ sub layout()
     m.track.height = 6
     m.fill.translation = [12, h - 20]
     m.fill.height = 6
+    m.actionIcon.translation = [(w - 64) / 2, (h - 64) / 2]
     onItem()
 end sub
 
@@ -36,6 +40,13 @@ sub onItem()
     m.track.visible = progress > 0
     m.fill.visible = progress > 0
     m.fill.width = (m.top.width - 24) * kitClamp(progress, 0, 1)
+    icon = kitDefault(item.icon, "")
+    m.actionIcon.visible = icon <> ""
+    m.actionIcon.icon = icon
+    badge = kitDefault(item.badge, "")
+    m.badge.visible = badge <> ""
+    m.badgeBg.visible = badge <> ""
+    m.badge.icon = badge
     if m.top.load then m.poster.uri = kitDefault(item.poster, "")
 end sub
 
