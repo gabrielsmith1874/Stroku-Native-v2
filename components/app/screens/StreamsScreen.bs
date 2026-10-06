@@ -1,0 +1,211 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
+
+sub init()
+    m.list = m.top.findNode("streams")
+    m.status = m.top.findNode("status")
+    m.list.observeField("selected", "onStreamSelected")
+    m.list.observeField("contextAction", "onContextAction")
+    m.status.observeField("action", "onStatusAction")
+    m.top.initialFocus = "streams"
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active or m.p <> invalid then return
+    m.p = m.top.params
+    m.top.findNode("backdrop").uri = kitDefault(m.p.item.background, "")
+    m.top.findNode("title").text = m.p.item.title
+    m.top.findNode("subtitle").text = kitDefault(m.p.episodeLabel, "")
+    addons = m.global.addons
+    if addons.pending > 0
+        showStatus("loading", kitTr("status.streams.loadingAddons"), "")
+        addons.observeFieldScoped("pending", "onAddonsPending")
+    else
+        lookup()
+    end if
+end sub
+
+sub onAddonsPending()
+    if m.global.addons.pending = 0 and m.lookupStarted <> true then lookup()
+end sub
+
+sub lookup()
+    m.lookupStarted = true
+    m.streams = []
+    m.torrentOnly = 0
+    m.lastError = ""
+    m.matching = []
+    for each a in m.global.addons.addons
+        if addonSupports(a.manifest, "stream", m.p.type, m.p.id) then m.matching.push(a)
+    end for
+    if m.matching.count() = 0
+        showNoStreams(kitTr("noStreams.noStreamAddon"))
+        return
+    end if
+    showStatus("loading", kitTrFormat("status.streams.finding", [m.matching.count()]), "")
+    m.remaining = m.matching.count()
+    for i = 0 to m.matching.count() - 1
+        url = addonResourceUrl(m.matching[i], "stream", m.p.type, m.p.id)
+        kitFetch(url, "onStreams", { tag: i, timeoutMs: 45000 })
+    end for
+end sub
+
+sub onStreams(event as object)
+    res = event.getData()
+    addon = m.matching[res.tag]
+    if res.ok and type(res.json.streams) = "roArray"
+        found = streamFilterPlayable(res.json.streams, addon.manifest.name)
+        m.streams.append(found.streams)
+        m.torrentOnly += found.torrentOnly
+    else if not res.ok
+        m.lastError = res.error
+    end if
+    m.remaining -= 1
+    if m.remaining > 0 then return
+    if m.streams.count() > 0
+        showList()
+    else if m.lastError <> "" and m.torrentOnly = 0
+        showNoStreams(kitTrFormat("noStreams.noDirectStream", [m.lastError]))
+    else
+        msg = kitTr("noStreams.noDirectStreams")
+        if m.torrentOnly > 0 then msg += " " + kitTrFormat("noStreams.torrentOnly", [m.torrentOnly])
+        showNoStreams(msg)
+    end if
+end sub
+
+sub showList()
+    items = []
+    for each s in m.streams
+        items.push(streamCard(s))
+    end for
+    m.top.findNode("title").text = kitTrFormat("streams.choose", [m.streams.count()]) + "  ·  " + m.p.item.title
+    m.status.visible = false
+    m.list.items = items
+    m.list.visible = true
+    kitFocus(m.list)
+    kitReady("streams")
+    ' Next episode from the player picks the same position automatically.
+    if m.p.autoPick <> invalid and m.autoPicked <> true
+        m.autoPicked = true
+        i = m.p.autoPick
+        if i >= m.streams.count() then i = m.streams.count() - 1
+        m.list.focusIndex = i
+        m.list.selected = i
+    end if
+end sub
+
+sub showNoStreams(message as string)
+    m.list.visible = false
+    m.status.icon = "alert"
+    m.status.loading = false
+    m.status.title = kitTr("noStreams.title")
+    m.status.message = message
+    m.status.actions = [
+        { id: "addons", text: kitTr("noStreams.action.configure"), icon: "addons", variant: "primary" },
+        { id: "back", text: kitTr("common.back"), icon: "back" }
+    ]
+    m.status.visible = true
+    kitFocusInto(m.status)
+    kitReady("nostreams")
+end sub
+
+sub showStatus(state as string, title as string, message as string)
+    m.list.visible = false
+    m.status.loading = state = "loading"
+    m.status.icon = ""
+    m.status.title = title
+    m.status.message = message
+    m.status.actions = []
+    m.status.visible = true
+end sub
+
+sub onStatusAction(event as object)
+    action = event.getData()
+    if action = "back"
+        kitBack()
+    else if action = "addons"
+        appOpenTab("addons")
+    end if
+end sub
+
+sub onContextAction()
+    m.global.account.callFunc("toggleLibrary", { item: m.p.item })
+end sub
+
+' ---------------------------------------------------------------- subtitles, resume, play
+
+sub onStreamSelected(event as object)
+    m.streamIndex = event.getData()
+    m.subtitles = []
+    m.subAddons = []
+    for each a in m.global.addons.addons
+        if addonSupports(a.manifest, "subtitles", m.p.type, m.p.id) then m.subAddons.push(a)
+    end for
+    if m.subAddons.count() = 0
+        offerResume()
+        return
+    end if
+    showStatus("loading", kitTrFormat("status.subtitles.finding", [m.subAddons.count()]), "")
+    m.subRemaining = m.subAddons.count()
+    for i = 0 to m.subAddons.count() - 1
+        url = addonResourceUrl(m.subAddons[i], "subtitles", m.p.type, m.p.id)
+        kitFetch(url, "onSubtitles", { tag: i })
+    end for
+end sub
+
+sub onSubtitles(event as object)
+    res = event.getData()
+    if res.ok and type(res.json.subtitles) = "roArray"
+        for each s in res.json.subtitles
+            if s <> invalid and s.url <> invalid then m.subtitles.push({ url: s.url, lang: kitDefault(s.lang, ""), addon: m.subAddons[res.tag].manifest.name })
+        end for
+    end if
+    m.subRemaining -= 1
+    if m.subRemaining = 0 then offerResume()
+end sub
+
+sub offerResume()
+    key = m.p.item.id
+    doc = invalid
+    if m.global.account <> invalid then doc = m.global.account.library[key]
+    seconds = libraryResumeSeconds(doc, m.p.id)
+    if seconds <= 0
+        play(0)
+        return
+    end if
+    m.resumeAt = seconds
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = kitTr("dialog.resume.title")
+    d.message = kitTrFormat("dialog.resume.message", [appClock(seconds)])
+    d.actions = [
+        { id: "resume", text: kitTr("dialog.resume.resume"), icon: "play", variant: "primary" },
+        { id: "start", text: kitTr("dialog.resume.startOver") }
+    ]
+    d.observeFieldScoped("result", "onResumeResult")
+    kitShowModal(d)
+end sub
+
+sub onResumeResult(event as object)
+    r = event.getData()
+    if r = "resume" then play(m.resumeAt)
+    if r = "start" then play(0)
+    if r = "back" then showList()
+end sub
+
+sub play(startAt as integer)
+    showList()
+    kitNavigate("PlayerScreen", {
+        item: m.p.item,
+        type: m.p.type,
+        id: m.p.id,
+        seriesId: kitDefault(m.p.seriesId, ""),
+        videos: m.p.videos,
+        episodeLabel: kitDefault(m.p.episodeLabel, ""),
+        stream: m.streams[m.streamIndex],
+        streamIndex: m.streamIndex,
+        subtitles: m.subtitles,
+        startAt: startAt
+    })
+end sub

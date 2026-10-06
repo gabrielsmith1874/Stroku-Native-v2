@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="KStatusStory" extends="Group">
+    <children>
+        <KStatus id="loading" translation="[60, 200]" panelWidth="840" loading="true" title="Finding streams from 2 add-ons" />
+        <KStatus id="empty" translation="[1020, 200]" panelWidth="840" icon="alert" title="No streams found" message="The installed add-ons returned no direct playable streams." />
+    </children>
+</component>

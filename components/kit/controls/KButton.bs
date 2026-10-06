@@ -26,7 +26,7 @@ sub layout()
     m.label.text = m.top.text
 
     textWidth = 0
-    if hasText then textWidth = m.label.boundingRect().width
+    if hasText then textWidth = m.label.localBoundingRect().width
     contentWidth = textWidth
     if hasIcon then contentWidth += iconSize
     if hasIcon and hasText then contentWidth += gap

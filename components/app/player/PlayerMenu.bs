@@ -1,0 +1,60 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.list = m.top.findNode("list")
+    m.syncText = m.top.findNode("syncText")
+    m.list.observeField("selected", "onSelected")
+end sub
+
+sub build()
+    c = m.top.config
+    if c = invalid then return
+    m.top.findNode("title").text = c.title
+    items = []
+    for i = 0 to c.options.count() - 1
+        item = { title: c.options[i], kind: "value" }
+        if i = c.current then item.icon = "check" else item.icon = "space"
+        items.push(item)
+    end for
+    if items.count() = 0 then items.push({ title: kitTr("player.subtitles.none"), kind: "info" })
+    m.list.items = items
+    if c.current >= 0 and c.current < items.count() then m.list.focusIndex = c.current
+    m.sync = kitDefault(c.sync, 0)
+    m.syncText.visible = c.kind = "subtitles"
+    renderSync()
+    kitFocus(m.list)
+end sub
+
+sub renderSync()
+    s = Int(m.sync * 10) / 10
+    sign = ""
+    if s > 0 then sign = "+"
+    m.syncText.text = kitTrFormat("player.subtitles.sync", [sign + Str(s).Trim() + "s"])
+end sub
+
+sub onSelected(event as object)
+    m.top.chosen = event.getData()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    c = m.top.config
+    if key = "back"
+        m.top.closed = true
+        return true
+    end if
+    if c <> invalid and c.kind = "subtitles"
+        delta = 0
+        if key = "left" then delta = -0.5
+        if key = "right" then delta = 0.5
+        if key = "replay" then delta = -m.sync
+        if delta <> 0
+            m.sync = kitClamp(m.sync + delta, -30, 30)
+            renderSync()
+            m.top.sync = m.sync
+            return true
+        end if
+    end if
+    ' Left/Right never leave the panel.
+    return key = "left" or key = "right"
+end function

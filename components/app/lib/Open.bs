@@ -9,3 +9,10 @@ sub appOpenTitle(item as object)
         kitNavigate("StreamsScreen", { item: item, type: item.type, id: item.id })
     end if
 end sub
+
+' Returns to the shell and shows a tab (e.g. "addons" from the no-streams
+' screen).
+sub appOpenTab(id as string, params = invalid as dynamic)
+    shell = kitScene().callFunc("popTo", { screen: "ShellScreen" })
+    if shell <> invalid then shell.callFunc("openTab", { id: id, params: params })
+end sub

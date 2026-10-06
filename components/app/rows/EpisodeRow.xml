@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Episode row for the series screen (KList item renderer): thumbnail with progress and watched mark, number and title, air date, and description. Unwatched thumbnails dim when the blur setting is on. -->
+<component name="EpisodeRow" extends="Group">
+    <interface>
+        <!-- {title, date, description, thumbnail, progress, watched, dim} -->
+        <field id="item" type="assocarray" onChange="layout" />
+        <field id="width" type="float" value="1500" onChange="layout" />
+        <!-- Row height in px (set by KList). -->
+        <field id="rowHeight" type="float" value="196" onChange="layout" />
+        <field id="focused" type="boolean" value="false" onChange="paint" />
+    </interface>
+    <children>
+        <KBox id="bg" radius="16" color="" />
+        <Group id="thumbArt" translation="[16, 16]">
+            <KImage id="thumb" width="292" height="164" radius="12" />
+            <KBox id="dim" width="292" height="164" radius="12" color="scrim" visible="false" />
+            <KBox id="progressTrack" width="268" height="6" radius="4" color="borderStrong" translation="[12, 146]" visible="false" />
+            <KBox id="progressFill" height="6" radius="4" color="accent" translation="[12, 146]" visible="false" />
+            <KBox id="checkBg" width="40" height="40" radius="20" color="success" translation="[240, 12]" visible="false" />
+            <KIcon id="check" icon="check" size="24" tone="textInverse" translation="[248, 20]" visible="false" />
+        </Group>
+        <KText id="title" variant="h3" maxLines="1" />
+        <KText id="date" variant="caption" tone="textSubtle" maxLines="1" />
+        <KText id="description" variant="body" tone="textMuted" wrap="true" maxLines="2" />
+        <KFocusRing id="ring" radius="16" visible="false" />
+    </children>
+</component>

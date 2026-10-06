@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Hosts PlayerView for one stream and handles where to go after playback: back to the stream picker, or on to the next episode's stream lookup (same stream position, parity section 5). -->
+<component name="PlayerScreen" extends="KScreen">
+    <children>
+        <PlayerView id="player" />
+    </children>
+</component>

@@ -20,12 +20,12 @@ sub layout()
     m.titleText.text = m.top.title
     m.titleText.width = inner
     m.titleText.translation = [pad, y]
-    if m.top.title <> "" then y += m.titleText.boundingRect().height + 16
+    if m.top.title <> "" then y += m.titleText.localBoundingRect().height + 16
 
     m.messageText.text = m.top.message
     m.messageText.width = inner
     m.messageText.translation = [pad, y]
-    if m.top.message <> "" then y += m.messageText.boundingRect().height + 24
+    if m.top.message <> "" then y += m.messageText.localBoundingRect().height + 24
 
     m.bodySlot.removeChildrenIndex(m.bodySlot.getChildCount(), 0)
     if m.top.body <> invalid

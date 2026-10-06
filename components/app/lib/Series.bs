@@ -1,0 +1,102 @@
+' Series episode rules (parity section 3). Pure apart from kitTr; tested in
+' tests/unit/Series.test.brs.
+
+' Distinct seasons, ascending (0 = Specials first).
+function seriesSeasons(videos as object) as object
+    seen = {}
+    list = []
+    for each v in videos
+        s = seriesNum(v.season)
+        key = StrI(s).Trim()
+        if not seen.DoesExist(key)
+            seen[key] = true
+            list.push(s)
+        end if
+    end for
+    list.Sort()
+    return list
+end function
+
+' Season 1 when present, else the first season.
+function seriesInitialSeason(seasons as object) as integer
+    for each s in seasons
+        if s = 1 then return 1
+    end for
+    if seasons.count() > 0 then return seasons[0]
+    return 1
+end function
+
+function seriesSeasonLabel(season as integer) as string
+    if season = 0 then return kitTr("episodes.specials")
+    return kitTrFormat("episodes.season", [season])
+end function
+
+function seriesEpisodeNumber(v as object) as integer
+    n = seriesNum(v.episode)
+    if n = 0 then n = seriesNum(v.number)
+    return n
+end function
+
+' Episodes of one season in episode order, each with its index in `videos`
+' (the watched bitfield is indexed by that).
+function seriesEpisodes(videos as object, season as integer) as object
+    out = []
+    for i = 0 to videos.count() - 1
+        v = videos[i]
+        if seriesNum(v.season) = season then out.push({ video: v, index: i, n: seriesEpisodeNumber(v) })
+    end for
+    out.SortBy("n")
+    return out
+end function
+
+' The video after `id` walking seasons in ascending order, or invalid.
+function seriesNextVideo(videos as object, id as string) as object
+    ordered = []
+    for each s in seriesSeasons(videos)
+        for each e in seriesEpisodes(videos, s)
+            ordered.push(e.video)
+        end for
+    end for
+    for i = 0 to ordered.count() - 2
+        if ordered[i].id = id then return ordered[i + 1]
+    end for
+    return invalid
+end function
+
+' "2026-01-05T00:00:00.000Z" -> localized "Jan 5, 2026"; "" when unparseable.
+function seriesDate(released as dynamic) as string
+    if released = invalid or Len(released) < 10 then return ""
+    y = Mid(released, 1, 4)
+    mo = Int(Val(Mid(released, 6, 2)))
+    d = Int(Val(Mid(released, 9, 2)))
+    if mo < 1 or mo > 12 or d < 1 then return ""
+    months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+    text = kitTr("calendar.dateLong")
+    text = text.Replace("{month}", kitTr("calendar.month." + months[mo - 1]))
+    text = text.Replace("{day}", StrI(d).Trim())
+    return text.Replace("{year}", y)
+end function
+
+function seriesNum(v as dynamic) as integer
+    if v = invalid then return 0
+    t = type(v)
+    if t = "String" or t = "roString" then return Int(Val(v))
+    return Int(v)
+end function
+
+' Seconds -> "m:ss" or "h:mm:ss".
+function appClock(seconds as dynamic) as string
+    total = Int(seconds)
+    if total < 0 then total = 0
+    h = Int(total / 3600)
+    mi = Int((total mod 3600) / 60)
+    s = total mod 60
+    ss = StrI(s).Trim()
+    if s < 10 then ss = "0" + ss
+    if h > 0
+        mm = StrI(mi).Trim()
+        if mi < 10 then mm = "0" + mm
+        return StrI(h).Trim() + ":" + mm + ":" + ss
+    end if
+    return StrI(mi).Trim() + ":" + ss
+end function

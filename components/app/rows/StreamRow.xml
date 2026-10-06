@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Stream choice (KList item renderer): source badge, quality, release title, add-on name, and seeds / size / tracker parsed from the add-on labels (parity section 4). Focus inverts the row like other list rows. -->
+<component name="StreamRow" extends="Group">
+    <interface>
+        <!-- streamCard() output: {title, badge, addonName, quality, seeds, size, tracker} -->
+        <field id="item" type="assocarray" onChange="layout" />
+        <field id="width" type="float" value="1500" onChange="layout" />
+        <!-- Row height in px (set by KList). -->
+        <field id="rowHeight" type="float" value="128" onChange="layout" />
+        <field id="focused" type="boolean" value="false" onChange="paint" />
+    </interface>
+    <children>
+        <KBox id="bg" radius="16" color="surface" />
+        <KBox id="qualityBg" height="40" radius="10" color="accentSoft" translation="[28, 22]" />
+        <KText id="quality" variant="captionStrong" tone="accentHover" translation="[28, 22]" height="40" vertAlign="center" horizAlign="center" />
+        <KText id="badge" variant="captionStrong" tone="success" translation="[28, 72]" maxLines="1" />
+        <KText id="title" variant="bodyStrong" maxLines="1" />
+        <KText id="addon" variant="caption" tone="textMuted" maxLines="1" />
+        <Group id="facts" />
+    </children>
+</component>

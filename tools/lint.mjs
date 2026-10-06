@@ -69,6 +69,9 @@ for (const file of allSource) {
         if (/isSubtype\("Group"\)/.test(text) && !file.endsWith('Util.bs') && !allowed(lines, i, 'issubtype-group')) {
             report(file, i + 1, 'issubtype-group', 'isSubtype("Group") is false for a plain Group on devices', 'use kitIsGroup(node)');
         }
+        if (/[^A-Za-z]boundingRect\(\)/.test(text) && !allowed(lines, i, 'bounding-rect')) {
+            report(file, i + 1, 'bounding-rect', 'boundingRect() is 0 under an invisible ancestor in the emulator', 'measure with localBoundingRect(), or use sceneBoundingRect() for on-screen positions');
+        }
         if (/\bcontinue\s+(for|while)\b/i.test(text)) {
             report(file, i + 1, 'continue-loop', '`continue for/while` is not available on older Roku OS', 'restructure with a flag (see Spatial.bs)');
         }
@@ -90,7 +93,7 @@ for (const file of walk('components', '.bs')) {
 
 // Every reusable kit component has docs and a story (D12).
 const COMMON_FIELDS = new Set(['width', 'height', 'text', 'title', 'icon', 'uri', 'color', 'radius', 'size', 'tone', 'variant', 'item', 'items', 'focused', 'disabled', 'pressed', 'selected', 'load', 'active', 'params', 'lastFocused', 'focusMemory', 'composite', 'scrollContainer', 'label', 'duration', 'navigable']);
-const stories = new Set(scanStories().flatMap((s) => [s.name, ...s.covers]));
+const stories = new Set(scanStories().flatMap((s) => [s.target, ...s.covers]));
 for (const c of scanComponents()) {
     if (!c.doc) report(c.file, 1, 'doc-missing', `${c.name} has no @doc comment`, 'add <!-- @doc ... --> above <component>');
     for (const f of c.fields) {
@@ -117,7 +120,7 @@ for (const f of walk('components', '.xml')) {
 // Stories must target something that exists.
 const allComponents = new Set(walk('components', '.xml').map((f) => parseComponent(f)?.name).filter(Boolean));
 for (const s of scanStories()) {
-    for (const name of [s.name, ...s.covers]) {
+    for (const name of [s.target, ...s.covers]) {
         if (!allComponents.has(name)) report(s.file, 1, 'story-target', `no component named ${name}`, 'rename the story or fix its @covers list');
     }
     if (!s.steps.startsWith('wait:')) report(s.file, 1, 'story-steps', 'story steps must start with a wait:<marker>', 'begin @steps with wait:ready');

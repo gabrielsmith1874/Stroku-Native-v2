@@ -30,7 +30,7 @@ sub layout()
     m.label.height = h
     m.label.vertAlign = "center"
     m.label.translation = [x, 0]
-    w = x + m.label.boundingRect().width + padX
+    w = x + m.label.localBoundingRect().width + padX
     m.bg.width = w
     m.bg.height = h
     m.bg.radius = h / 2

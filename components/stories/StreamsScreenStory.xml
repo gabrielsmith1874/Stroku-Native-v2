@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:streams,sleep:600,shot:list,key:down,sleep:400,shot:second -->
+<component name="StreamsScreenStory" extends="StreamsScreen">
+</component>

@@ -2,7 +2,8 @@ sub init()
     m.top.functionName = "fetch"
 end sub
 
-' request: {url, method?: "GET" | "POST", body?: AA (sent as JSON), timeoutMs?}
+' request: {url, method?: "GET" | "POST", body?: AA (sent as JSON), timeoutMs?,
+'          raw?: true to return the body as `text` instead of parsing JSON}
 ' response: {ok, status, json, error, url, tag}. `error` names only the host, never
 ' the full URL, because add-on URLs can carry private debrid keys.
 sub fetch()
@@ -45,7 +46,11 @@ sub fetch()
     else if type(msg) = "roUrlEvent"
         res.status = msg.GetResponseCode()
         body = msg.GetString()
-        if res.status >= 200 and res.status < 300
+        if res.status >= 200 and res.status < 300 and req.raw <> invalid and req.raw = true
+            ' Non-JSON resources (subtitle files) come back as text.
+            res.text = body
+            res.ok = true
+        else if res.status >= 200 and res.status < 300
             if body = ""
                 res.error = "Empty HTTP " + StrI(res.status).Trim() + " response. (" + host + ")"
             else

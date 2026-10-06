@@ -3,26 +3,87 @@
   "scenarios": [
     {
       "name": "shell-board-focus",
-      "params": { "debug": "focus" },
+      "params": {
+        "debug": "focus"
+      },
       "steps": [
-        "launch", "wait:board", "sleep:1500",
+        "launch",
+        "wait:board",
+        "sleep:1500",
         "expect:focused=KButton#watch",
-        "key:right", "sleep:700", "expect:focused=KButton#save",
-        "key:down", "sleep:1200", "expect:focused=KShelf",
-        "key:left", "key:left", "key:left", "sleep:1000", "expect:focused=KRailItem",
-        "key:right", "sleep:1000", "expect:focused=KShelf",
-        "key:up", "sleep:1200", "expect:focused=KButton"
+        "key:right",
+        "sleep:700",
+        "expect:focused=KButton#save",
+        "key:down",
+        "sleep:1200",
+        "expect:focused=KShelf",
+        "key:left",
+        "key:left",
+        "key:left",
+        "sleep:1000",
+        "expect:focused=KRailItem",
+        "key:right",
+        "sleep:1000",
+        "expect:focused=KShelf",
+        "key:up",
+        "sleep:1200",
+        "expect:focused=KButton"
       ]
     },
     {
       "name": "shell-back-and-exit-dialog",
-      "params": { "debug": "focus" },
+      "params": {
+        "debug": "focus"
+      },
       "steps": [
-        "launch", "wait:board", "sleep:1500",
-        "key:left", "sleep:700", "key:down", "sleep:500", "key:ok", "sleep:800",
-        "key:back", "sleep:900", "expect:focused=KButton#watch",
-        "key:back", "sleep:900", "expect:focused=KButton#action_exit",
-        "key:right", "sleep:500", "key:ok", "sleep:900", "expect:focused=KButton#watch"
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:left",
+        "sleep:700",
+        "key:down",
+        "sleep:500",
+        "key:ok",
+        "sleep:800",
+        "key:back",
+        "sleep:900",
+        "expect:focused=KButton#watch",
+        "key:back",
+        "sleep:900",
+        "expect:focused=KButton#action_exit",
+        "key:right",
+        "sleep:500",
+        "key:ok",
+        "sleep:900",
+        "expect:focused=KButton#watch"
+      ]
+    },
+    {
+      "name": "open-series-and-streams",
+      "params": {
+        "debug": "focus"
+      },
+      "steps": [
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:down",
+        "sleep:1200",
+        "key:down",
+        "sleep:1200",
+        "expect:focused=KShelf",
+        "key:ok",
+        "wait:series",
+        "sleep:1500",
+        "expect:focused=KList",
+        "key:ok",
+        "sleep:8000",
+        "key:back",
+        "sleep:1500",
+        "expect:focused=KList",
+        "key:back",
+        "sleep:1500",
+        "expect:focused=KShelf"
       ]
     }
   ]

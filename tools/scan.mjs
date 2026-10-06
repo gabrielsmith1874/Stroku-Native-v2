@@ -5,6 +5,7 @@
 //   <!-- @doc One or two sentences. -->      first @doc comment = component description
 //   <!-- Field description. -->              comment directly above a <field> documents it
 //   components/stories/<Name>Story.xml       story for kit component <Name>
+//   components/stories/<Name>__<Variant>Story.xml  another state of <Name>
 //   <!-- @steps wait:ready,shot:default -->  emulator script for the story's goldens
 //   <!-- @covers KBox,KFocusRing -->          other kit components the story exercises
 import fs from 'node:fs';
@@ -53,7 +54,7 @@ export function parseComponent(file) {
 
 export function scanComponents() {
     const storyFor = new Map();
-    for (const s of scanStories()) for (const n of [s.name, ...s.covers]) if (!storyFor.has(n)) storyFor.set(n, s.component);
+    for (const s of scanStories()) for (const n of [s.target, ...s.covers]) if (!storyFor.has(n)) storyFor.set(n, s.component);
     return walk(KIT_DIR, '.xml')
         .map(parseComponent)
         .filter(Boolean)
@@ -71,9 +72,11 @@ export function scanStories() {
         .filter((c) => c && c.name.endsWith('Story'))
         .map((c) => {
             const name = c.name.slice(0, -'Story'.length);
-            const target = walk(KIT_DIR, '.xml').find((f) => path.basename(f, '.xml') === name);
+            const targetName = name.split('__')[0];
+            const target = walk(KIT_DIR, '.xml').find((f) => path.basename(f, '.xml') === targetName);
             return {
                 name,
+                target: targetName,
                 component: c.name,
                 group: target ? path.basename(path.dirname(target)) : 'app',
                 steps: c.steps || 'wait:ready,shot:default',

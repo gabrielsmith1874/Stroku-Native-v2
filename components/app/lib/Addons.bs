@@ -91,13 +91,13 @@ function addonUrlLooksPrivate(url as string) as boolean
     rest = url
     scheme = Instr(1, rest, "://")
     if scheme > 0 then rest = Mid(rest, scheme + 3)
-    start = 1
+    runStart = 1
     for i = 1 to Len(rest) + 1
         c = Mid(rest, i, 1)
         alnum = (c >= "0" and c <= "9") or (c >= "A" and c <= "Z") or (c >= "a" and c <= "z")
         if not alnum
-            if i - start >= 20 then return true
-            start = i + 1
+            if i - runStart >= 20 then return true
+            runStart = i + 1
         end if
     end for
     return false

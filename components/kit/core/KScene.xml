@@ -21,6 +21,8 @@
         <function name="moveFocus" />
         <!-- focusInto(node): focus the first focusable inside node (its initialFocus, memory, or top-left). -->
         <function name="focusInto" />
+        <!-- popTo({screen}): removes screens above the topmost one of that component type and returns it (or invalid). -->
+        <function name="popTo" />
     </interface>
     <children>
         <Rectangle id="kitBackground" width="1920" height="1080" />

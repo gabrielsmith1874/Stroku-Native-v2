@@ -3,7 +3,7 @@
 
 - **cards**: KPosterCard
 - **collections**: KGrid, KList, KScrollView, KShelf
-- **controls**: KButton, KChip, KDialog, KListItem, KRail, KRailItem, KSpinner, KSwitch, KTabs, KToast
+- **controls**: KButton, KChip, KDialog, KListItem, KRail, KRailItem, KSpinner, KStatus, KSwitch, KTabs, KToast
 - **core**: KFetch, KScene, KScreen, KStoryHost
 - **primitives**: KBox, KFocusRing, KGradient, KIcon, KImage, KText
 
@@ -63,6 +63,7 @@ Extends `Group`. Story: `KListStory`.
 | `viewportHeight` | float | `720` | Visible height in px; rows beyond it scroll into view. |
 | `focusIndex` | integer | `-1` | Index of the current row. |
 | `selected` | integer |  | Fires with the row index on OK. |
+| `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed. |
 | `composite` | boolean | `true` |  |
 
 Functions: `focusRect()`, `focusEnter()`, `updateItem()`
@@ -215,6 +216,22 @@ Extends `Group`. Story: `KDialogStory`.
 | `tone` | string | `accentHover` |  |
 | `spinning` | boolean | `true` | Rotates while true and visible. Stories set it false so goldens are stable. |
 
+### KStatus
+
+Centered state panel for loading, empty, and error states: spinner or icon, title, message, and optional action buttons. Observe `action` for the chosen action id.
+
+Extends `Group`. Story: `KStatusStory`.
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `icon` | string | `` | Icon name shown when not loading; empty for none. |
+| `title` | string | `` |  |
+| `message` | string | `` | Body text under the title. |
+| `loading` | boolean | `false` | Shows a spinner instead of the icon. |
+| `actions` | array |  | Array of {id, text, icon?, variant?}. |
+| `panelWidth` | float | `1100` | Width of the panel in px; content is centered within it. |
+| `action` | string |  | Fires with an action id. |
+
 ### KSwitch
 
 On/off switch drawn inside rows (KListItem); not focusable on its own. The knob slides when `on` changes.
@@ -263,8 +280,8 @@ Extends `Task`. Story: _none_.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?} |
-| `response` | assocarray |  | {ok, status, json, error, url, tag} |
+| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?, raw?} |
+| `response` | assocarray |  | {ok, status, json, text (raw only), error, url, tag} |
 
 ### KScene
 
@@ -280,7 +297,7 @@ Extends `Scene`. Story: _none_.
 | `exitRequested` | boolean | `false` | Set true (kitExitApp) to close the channel; Main observes it. |
 | `focused` | node |  | The focused node. Read-only. |
 
-Functions: `focusNode()`, `navigate()`, `back()`, `showModal()`, `closeModal()`, `toast()`, `moveFocus()`, `focusInto()`
+Functions: `focusNode()`, `navigate()`, `back()`, `showModal()`, `closeModal()`, `toast()`, `moveFocus()`, `focusInto()`, `popTo()`
 
 ### KScreen
 
@@ -381,4 +398,5 @@ Extends `Label`. Story: `KTextStory`.
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `variant` | string | `body` | Type scale entry: display, h1, h2, h3, body, bodyStrong, label, caption, captionStrong, overline. |
+| `fontSize` | float | `0` | Overrides the variant's font size in px; 0 keeps the variant size. |
 | `tone` | string | `text` | Color token or 0xRRGGBBAA. |

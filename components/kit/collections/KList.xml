@@ -19,6 +19,8 @@
         <field id="focusIndex" type="integer" value="-1" onChange="onFocusIndex" />
         <!-- Fires with the row index on OK. -->
         <field id="selected" type="integer" alwaysNotify="true" />
+        <!-- Fires with the focused index when the options (*) key is pressed. -->
+        <field id="contextAction" type="integer" alwaysNotify="true" />
         <field id="composite" type="boolean" value="true" />
         <function name="focusRect" />
         <function name="focusEnter" />

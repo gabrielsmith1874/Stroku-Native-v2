@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KStatus -->
+<!-- @steps wait:series,sleep:1200,shot:season-one,key:down,sleep:500,shot:second-episode,key:up,key:up,sleep:400,key:right,sleep:900,shot:season-two -->
+<component name="SeriesScreenStory" extends="SeriesScreen">
+</component>
