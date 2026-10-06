@@ -9,9 +9,13 @@
 // Steps:
 //   launch                        start the dev channel with --params as deep-link args
 //   wait:<marker>                 until the app prints "[emu] <marker>" (30 s)
-//   key:<name>                    up down left right ok back options play rev fwd replay home
+//   waitnew:<marker>              same, counting only output since the last key
+//   key:<name>                    up down left right ok back options play rev fwd replay home,
+//                                 or any ECP key such as Lit_a (one typed character)
 //   sleep:<ms>
 //   expect:focused=<Type>[#<id>]  the deepest focused node in /query/app-ui matches
+//   expect:text=<substring>       some node on screen shows this text (never echoed beyond the
+//                                 expectation, so it may name user content safely)
 import net from 'node:net';
 import fs from 'node:fs';
 
@@ -30,12 +34,13 @@ export async function focusedNode(host) {
     return { type: last[1], id: attrs.match(/\sname="([^"]*)"/)?.[1] ?? '', bounds: attrs.match(/\sbounds="\{([^}]*)\}"/)?.[1] ?? '' };
 }
 
-export async function runDevice({ host, params = {}, steps = [], out = '.emu/device.log', echo = false }) {
+export async function runDevice({ host, params = {}, steps = [], out = '.emu/device.log', echo = false, anyBuild = false }) {
     let log = '';
     // The console replays recent history on connect; markers and errors count
     // only after launch.
     let since = 0;
     let launched = false;
+    let sinceKey = 0;
     const errors = [];
     const results = [];
     const socket = net.connect(8085, host);
@@ -67,18 +72,29 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
                 stamp = log.slice(since).match(/\[app\] build (\S+)/)?.[1];
                 if (!stamp) await sleep(100);
             }
-            if (local && stamp !== local) errors.push(`TV runs build ${stamp ?? '(none)'}, out/ has ${local}: sideload out/stroku2.zip first`);
+            if (anyBuild) console.log(`  (TV runs build ${stamp ?? '(none)'}; --any-build skips the stamp check)`);
+            else if (local && stamp !== local) errors.push(`TV runs build ${stamp ?? '(none)'}, out/ has ${local}: sideload out/stroku2.zip first`);
         } else if (kind === 'key') {
+            sinceKey = log.length;
             await ecp(`/keypress/${KEYS[arg.toLowerCase()] ?? arg}`);
             await sleep(250);
         } else if (kind === 'sleep') await sleep(Number(arg));
-        else if (kind === 'wait') {
+        else if (kind === 'wait' || kind === 'waitnew') {
             const start = Date.now();
-            const seen = () => log.slice(since).includes(`[emu] ${arg}`);
+            const from = kind === 'wait' ? since : sinceKey;
+            const seen = () => log.slice(from).includes(`[emu] ${arg}`);
             while (!seen() && Date.now() - start < 30000 && !errors.length) await sleep(100);
             if (!seen()) errors.push(`timeout waiting for marker "${arg}"`);
         } else if (kind === 'expect') {
             const [what, expected] = arg.split('=');
+            if (what === 'text') {
+                const xml = await (await fetch(`http://${host}:8060/query/app-ui`)).text();
+                const ok = xml.includes(`text="${expected}`) || xml.includes(expected);
+                results.push({ step, ok, actual: ok ? expected : 'not on screen' });
+                if (!ok) errors.push(`expected text "${expected}" on screen`);
+                if (errors.length) break;
+                continue;
+            }
             if (what !== 'focused') throw new Error(`Unknown expectation: ${arg}`);
             const node = await focusedNode(host);
             const [type, id] = expected.split('#');

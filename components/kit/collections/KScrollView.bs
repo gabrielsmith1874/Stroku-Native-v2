@@ -32,8 +32,9 @@ end sub
 
 ' Marks content within one viewport above or below the visible area as in
 ' view; everything else defers its image loads. Rows that start above the
-' viewport are hidden: a half-scrolled row reads as clutter, and the emulator
-' ignores clippingRect.
+' viewport are `clipped` (they hide their content): a half-scrolled row reads
+' as clutter, and the emulator ignores clippingRect. The row node itself stays
+' visible, because KScene skips invisible nodes and Up must still reach it.
 sub updateVisibility(_args = {} as object)
     offset = m.top.offset
     markVisibility(m.top, 0, offset - m.top.viewportHeight, offset + m.top.viewportHeight * 2, offset, 0)
@@ -47,8 +48,7 @@ sub markVisibility(node as object, baseY as float, top as float, bottom as float
             if c.hasField("inView")
                 h = c.localBoundingRect().height
                 c.inView = y + h >= top and y <= bottom
-                c.opacity = 1
-                if y + 1 <= offset then c.opacity = 0
+                if c.hasField("clipped") then c.clipped = y + 1 <= offset
             else if depth < 3
                 markVisibility(c, y, top, bottom, offset, depth + 1)
             end if

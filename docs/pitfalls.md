@@ -201,3 +201,7 @@ cause, fix.
   Back removed the screen, so a late answer could open the player. Async
   handlers that navigate or focus return early on `kitDetached()`, and
   lookups carry a generation so an older batch is ignored.
+- **Hiding a row with `opacity 0` removed it from spatial focus.** KScene
+  skips invisible nodes, so Up from Library's second row jumped past the
+  first (found on the TV). Scrolled-out rows now set `clipped`, which hides
+  their content while the row node stays a focus target.

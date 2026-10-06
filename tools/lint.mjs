@@ -156,7 +156,7 @@ const enKeys = Object.keys(JSON.parse(fs.readFileSync('design/i18n/en.json', 'ut
 for (const f of fs.readdirSync('design/i18n').filter((n) => n.endsWith('.json') && n !== 'en.json')) {
     const other = JSON.parse(fs.readFileSync(path.join('design/i18n', f), 'utf8'));
     const missing = enKeys.filter((k) => !(k in other));
-    if (missing.length) report(path.join('design/i18n', f), 1, 'i18n-missing', `${missing.length} key(s) not translated: ${missing.slice(0, 5).join(', ')}`, 'add them in the same ASCII style as the file');
+    if (missing.length) report(path.join('design/i18n', f), 1, 'i18n-missing', `${missing.length} key(s) not translated: ${missing.slice(0, 5).join(', ')}`, 'add them to that file');
 }
 
 // Stories must target something that exists.

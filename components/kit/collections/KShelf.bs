@@ -67,6 +67,13 @@ sub publishFocusedItem()
     if m.hasFocus and i >= 0 and i < m.items.count() then m.top.focusedItem = m.items[i]
 end sub
 
+sub onClipped()
+    o = 1
+    if m.top.clipped then o = 0
+    m.top.findNode("header").opacity = o
+    m.top.findNode("track").opacity = o
+end sub
+
 sub refreshItems(items as object)
     if items = invalid or items.count() <> m.items.count()
         m.top.items = items
