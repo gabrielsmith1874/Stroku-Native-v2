@@ -1,0 +1,7 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Signs in with a fixture key; api.strem.io answers from tests/fixtures.
+sub init()
+    prefSet("stremioAuthKey", "fixture-auth-key")
+    m.global.account.callFunc("reload", {})
+end sub

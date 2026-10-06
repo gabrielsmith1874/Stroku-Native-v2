@@ -6,10 +6,9 @@ cause, fix.
 
 ## Tooling
 
-- **Editing JS through Python string literals corrupts regexes.** ``
-  becomes a backspace and `
-` a newline. Use the Edit tool, or raw strings,
-  for code containing backslashes.
+- **Editing JS through Python string literals corrupts regexes.** A `\b`
+  in a Python string becomes a backspace and `\n` a newline. Use the
+  Edit tool, or raw strings, for code containing backslashes.
 - **Device logs without a password:** `tools/device.mjs` launches the dev
   channel and sends keys over ECP (port 8060) and reads the BrightScript
   console on port 8085. Sideloading still needs the developer password,
@@ -147,3 +146,14 @@ cause, fix.
   Its inflate reset the bit index on a stored block without moving to the
   next byte, so it read the header byte as LEN. `watchedInflate` aligns
   first; the stored-block unit test covers it.
+- **The emulator ignores `clippingRect`.** brs-engine declares the field but
+  never clips, so goldens show content a device would hide. Do not rely on
+  it alone: `KScrollView` hides rows that start above its viewport, which
+  matches on both. Check overlap in goldens after any scroll step.
+- **`SortBy` with a camelCase key does nothing in brs-cli.** The emulator
+  looks the key up case-sensitively against lowercased AA keys, so the array
+  stays in insertion order. Use all-lowercase field names as sort keys.
+- **Fixed sleeps race fetches in stories.** The emulator loads images on the
+  render thread, so a task reply can land seconds late and a `sleep` passes
+  or fails by luck. Have the component print a `kitReady` marker when the
+  async state lands (PreviewPanel prints `preview`) and `wait:` on it.

@@ -1,0 +1,117 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
+
+sub init()
+    m.preview = m.top.findNode("preview")
+    m.status = m.top.findNode("status")
+    m.saved = m.top.findNode("saved")
+    m.watched = m.top.findNode("watched")
+    m.watchButton = m.top.findNode("watch")
+    m.saveButton = m.top.findNode("save")
+    for each shelf in [m.saved, m.watched]
+        shelf.observeField("focusedItem", "onFocusedItem")
+        shelf.observeField("selected", "onSelected")
+        shelf.observeField("contextAction", "onContextAction")
+    end for
+    m.watchButton.observeField("pressed", "onWatch")
+    m.saveButton.observeField("pressed", "onSave")
+    m.status.observeField("action", "onStatusAction")
+    m.top.initialFocus = "saved"
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active then return
+    if m.started <> true
+        m.started = true
+        m.watchButton.text = kitTr("board.watch")
+        m.saveButton.text = kitTr("library.action.remove")
+        m.saveButton.translation = [m.watchButton.width + 16, 0]
+        m.saved.title = kitTr("library.row.saved")
+        m.watched.title = kitTr("library.row.watched")
+        account = m.global.account
+        account.observeFieldScoped("library", "render")
+        account.observeFieldScoped("signedIn", "render")
+        account.observeFieldScoped("libraryState", "render")
+    end if
+    render()
+end sub
+
+sub render()
+    account = m.global.account
+    if not account.signedIn
+        showStatus("library", kitTr("library.signedOut.title"), kitTr("library.signedOut.benefit1") + Chr(10) + kitTr("library.signedOut.benefit2"), [{ id: "login", text: kitTr("library.signedOut.login"), icon: "user", variant: "primary" }])
+        return
+    end if
+    if account.libraryState = "loading" and account.library.count() = 0
+        showStatus("", kitTr("status.refreshingLibrary"), "", [], true)
+        return
+    end if
+    rows = libraryRows(account.library)
+    if rows.saved.count() = 0 and rows.watched.count() = 0
+        showStatus("library", kitTr("library.hero.empty"), "", [])
+        return
+    end if
+    m.status.visible = false
+    for each id in ["preview", "actions", "rows", "counts"]
+        m.top.findNode(id).visible = true
+    end for
+    counts = kitTr("library.hero.counts").Replace("{saved}", StrI(rows.saved.count()).Trim()).Replace("{watched}", StrI(rows.watched.count()).Trim())
+    m.top.findNode("counts").text = counts
+    m.saved.visible = rows.saved.count() > 0
+    m.saved.items = rows.saved
+    m.watched.items = rows.watched
+    if rows.saved.count() > 0 then m.watched.translation = [0, 470] else m.watched.translation = [0, 0]
+    first = rows.watched
+    if rows.saved.count() > 0 then first = rows.saved
+    if m.current = invalid then showItem(first[0])
+    m.top.findNode("page").callFunc("updateVisibility", {})
+    kitReady("library")
+end sub
+
+sub showStatus(icon as string, title as string, message as string, actions as object, loading = false as boolean)
+    for each id in ["preview", "actions", "rows", "counts"]
+        m.top.findNode(id).visible = false
+    end for
+    m.status.loading = loading
+    m.status.icon = icon
+    m.status.title = title
+    m.status.message = message
+    m.status.actions = actions
+    m.status.visible = true
+    m.current = invalid
+    if not loading then kitReady("library")
+end sub
+
+sub showItem(item as object)
+    m.current = item
+    m.preview.item = item
+end sub
+
+sub onFocusedItem(event as object)
+    item = event.getData()
+    if item <> invalid then showItem(item)
+end sub
+
+sub onSelected(event as object)
+    item = event.getRoSGNode().focusedItem
+    if item <> invalid then appOpenTitle(item)
+end sub
+
+sub onContextAction(event as object)
+    item = event.getRoSGNode().focusedItem
+    if item <> invalid then m.global.account.callFunc("toggleLibrary", { item: item })
+end sub
+
+sub onWatch()
+    if m.current <> invalid then appOpenTitle(m.preview.detailed)
+end sub
+
+sub onSave()
+    if m.current <> invalid then m.global.account.callFunc("toggleLibrary", { item: m.current })
+end sub
+
+sub onStatusAction(event as object)
+    if event.getData() = "login" then m.global.account.callFunc("startLink", {})
+end sub

@@ -82,3 +82,26 @@ function test_progress_series_sets_episode_bit() as string
     if not ids.DoesExist("tt9:1:2") or not ids.DoesExist("tt9:1:3") then return "episodes 2 and 3 watched"
     return assertEqual(Left(item.state.watched, 10), "tt9:1:3:3:", "header")
 end function
+
+function test_library_rows_split_and_sort() as string
+    lib = {
+        a: { _id: "a", name: "A", type: "movie", removed: false, temp: false, _mtime: "2026-01-01", state: libraryEmptyState() },
+        b: { _id: "b", name: "B", type: "movie", removed: false, temp: true, _mtime: "2026-01-01", state: { lastWatched: "2026-02-01", timeOffset: 10, duration: 100 } },
+        c: { _id: "c", name: "C", type: "series", removed: false, temp: false, _mtime: "2026-03-01", state: { lastWatched: "2026-03-05", timeOffset: 0, timesWatched: 1 } },
+        d: { _id: "d", name: "D", type: "movie", removed: true, temp: false, _mtime: "2026-04-01", state: { lastWatched: "2026-04-01" } }
+    }
+    rows = libraryRows(lib)
+    saved = ""
+    for each it in rows.saved
+        saved += it.id
+    end for
+    watched = ""
+    for each it in rows.watched
+        watched += it.id
+    end for
+    err = assertEqual(saved, "ca", "saved excludes temp and removed, newest first")
+    if err <> "" then return err
+    err = assertEqual(watched, "cb", "watched includes temp history, excludes removed")
+    if err <> "" then return err
+    return assertEqual(rows.watched[1].progress, 0.1, "progress carried")
+end function

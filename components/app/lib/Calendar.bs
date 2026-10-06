@@ -1,0 +1,55 @@
+' Calendar rules (parity section 2.5). Pure; tested in tests/unit/Calendar.test.brs.
+
+' metas: series meta AAs; today: "YYYY-MM-DD" (UTC).
+' -> {upcoming: [entry] soonest first, recent: [entry] newest first}, 12 each.
+' entry: {date, status: "today" | "upcoming" | "aired", series: {id, name, poster}, video}
+function calendarEntries(metas as object, today as string) as object
+    upcoming = []
+    recent = []
+    for each meta in metas
+        videos = meta.videos
+        if type(videos) = "roArray"
+            series = { id: kitDefault(meta.id, ""), name: kitDefault(meta.name, ""), poster: kitDefault(meta.poster, "") }
+            for each v in videos
+                released = kitDefault(v.released, "")
+                if Len(released) >= 10
+                    d = Left(released, 10)
+                    ' The id tie-break keeps same-day order independent of fetch order.
+                    entry = { date: d, stamp: d + "|" + series.id + "|" + kitDefault(v.id, ""), series: series, video: v, status: "aired" }
+                    if d = today then entry.status = "today"
+                    if d > today then entry.status = "upcoming"
+                    if d >= today then upcoming.push(entry) else recent.push(entry)
+                end if
+            end for
+        end if
+    end for
+    upcoming.SortBy("stamp")
+    recent.SortBy("stamp", "r")
+    return { upcoming: calendarTake(upcoming, 12), recent: calendarTake(recent, 12) }
+end function
+
+function calendarTake(list as object, n as integer) as object
+    out = []
+    for i = 0 to n - 1
+        if i < list.count() then out.push(list[i])
+    end for
+    return out
+end function
+
+' "YYYY-MM-DD" -> {day, month} for the date chip.
+function calendarChip(date as string) as object
+    months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+    m = Int(Val(Mid(date, 6, 2)))
+    if m < 1 or m > 12 then return { day: "", month: "" }
+    return { day: StrI(Int(Val(Mid(date, 9, 2)))).Trim(), month: kitTr("calendar.month." + months[m - 1]) }
+end function
+
+' Series ids from the library to build the calendar from, at most 24.
+function calendarSeriesIds(library as object) as object
+    ids = []
+    for each id in library
+        doc = library[id]
+        if doc.type = "series" and not kitIsTrue(doc.removed) and ids.count() < 24 then ids.push(id)
+    end for
+    return ids
+end function

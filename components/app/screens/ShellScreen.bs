@@ -8,8 +8,8 @@ sub init()
     m.components = {
         board: "BoardPage",
         discover: "PlaceholderPage",
-        library: "PlaceholderPage",
-        calendar: "PlaceholderPage",
+        library: "LibraryPage",
+        calendar: "CalendarPage",
         addons: "AddonsPage",
         settings: "PlaceholderPage"
     }
@@ -37,12 +37,26 @@ sub onActive()
         end for
         if m.global.account <> invalid
             m.global.account.observeFieldScoped("avatar", "onAvatar")
+            m.global.account.observeFieldScoped("link", "onLink")
             onAvatar()
         end if
         ' Start in Board's content, not on the rail's first icon.
         m.top.initialFocus = "watch"
         showTab("board")
     end if
+end sub
+
+' Any screen can start pairing (Log in buttons, * while signed out); the
+' shell owns the dialog so it appears once.
+sub onLink()
+    state = m.global.account.link.state
+    if state <> "creating" and state <> "waiting"
+        m.linkDialog = invalid
+        return
+    end if
+    if m.linkDialog <> invalid and m.linkDialog.getParent() <> invalid then return
+    m.linkDialog = CreateObject("roSGNode", "LinkDialog")
+    kitShowModal(m.linkDialog)
 end sub
 
 sub onAvatar()

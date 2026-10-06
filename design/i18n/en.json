@@ -184,6 +184,8 @@
   "library.hero.counts": "{saved} saved item(s)    {watched} watched item(s)",
   "library.hero.empty": "Your Stremio library and watch history are empty.",
   "library.hero.signedOut": "Sign in to sync your Stremio library on Roku.",
+  "library.row.saved": "Library",
+  "library.row.watched": "Previously watched",
   "library.savedDescription": "Saved in your Stremio library",
   "library.signedOut.benefit1": "Access your favorite movies and TV shows anytime, anywhere",
   "library.signedOut.benefit2": "Recommendations tailored to your viewing history",

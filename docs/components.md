@@ -70,7 +70,7 @@ Functions: `focusRect()`, `focusEnter()`, `updateItem()`
 
 ### KScrollView
 
-Vertical page scroller. Descendants that declare an `inView` field are told whether they are within a screen of the viewport, so off-screen rows skip image loads. Put page content inside it; when focus moves to a descendant, KScene asks it to scroll so the focused node sits `anchor` px below the viewport top, unless the node already fits on the first page. Scrolls by translating itself, so place it at the viewport's top-left.
+Vertical page scroller. Descendants that declare an `inView` field are told whether they are within a screen of the viewport, so off-screen rows skip image loads; those starting above the viewport are hidden. Put page content inside it; when focus moves to a descendant, KScene asks it to scroll so the focused node sits `anchor` px below the viewport top, unless the node already fits on the first page. Scrolls by translating itself, so place it at the viewport's top-left.
 
 Extends `Group`. Story: `BoardPageStory`.
 

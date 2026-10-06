@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Calendar row (KList item renderer): date chip (highlighted for today), thumbnail, series, episode title, and "SxEy  date  status". Header rows show a section title. -->
+<component name="CalendarRow" extends="Group">
+    <interface>
+        <!-- {kind?: "header", title, series, episode, meta, thumbnail, day, month, today} -->
+        <field id="item" type="assocarray" onChange="layout" />
+        <field id="width" type="float" value="1000" onChange="layout" />
+        <!-- Row height in px (set by KList). -->
+        <field id="rowHeight" type="float" value="124" onChange="layout" />
+        <field id="focused" type="boolean" value="false" onChange="paint" />
+    </interface>
+    <children>
+        <KBox id="bg" radius="16" color="" />
+        <KBox id="chip" width="84" height="92" radius="16" color="surfaceRaised" translation="[16, 16]" />
+        <KText id="day" variant="h2" translation="[16, 20]" width="84" horizAlign="center" />
+        <KText id="month" variant="overline" tone="textMuted" translation="[16, 72]" width="84" horizAlign="center" />
+        <KImage id="thumb" width="164" height="92" radius="12" translation="[116, 16]" />
+        <KText id="series" variant="caption" tone="textMuted" maxLines="1" />
+        <KText id="title" variant="bodyStrong" maxLines="1" />
+        <KText id="meta" variant="caption" tone="textSubtle" maxLines="1" />
+        <KText id="header" variant="overline" tone="textSubtle" />
+    </children>
+</component>

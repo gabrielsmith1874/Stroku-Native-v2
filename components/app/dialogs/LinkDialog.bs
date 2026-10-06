@@ -1,0 +1,45 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.top.findNode("title").text = kitTr("dialog.connect.title")
+    m.top.findNode("step").text = kitTrFormat("dialog.connect.openUrl", [""])
+    m.top.findNode("waiting").text = kitTr("dialog.connect.waiting")
+    cancel = m.top.findNode("cancel")
+    cancel.text = kitTr("common.cancel")
+    cancel.observeField("pressed", "onCancel")
+    m.account = m.global.account
+    m.account.observeFieldScoped("link", "render")
+    m.account.observeFieldScoped("signedIn", "render")
+    render()
+end sub
+
+sub render()
+    link = m.account.link
+    if link.state = "idle" or link.state = "failed"
+        close()
+        return
+    end if
+    m.top.findNode("url").text = link.url
+    m.top.findNode("code").text = link.code
+    m.top.findNode("codeBg").visible = link.code <> ""
+end sub
+
+sub onCancel()
+    m.account.callFunc("cancelLink", {})
+end sub
+
+sub close()
+    if m.closed = true then return
+    m.closed = true
+    m.account.unobserveFieldScoped("link")
+    m.account.unobserveFieldScoped("signedIn")
+    kitCloseModal(m.top)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        onCancel()
+        return true
+    end if
+    return false
+end function

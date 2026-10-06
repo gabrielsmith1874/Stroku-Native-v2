@@ -31,14 +31,15 @@ sub scrollIntoView(node as object)
 end sub
 
 ' Marks content within one viewport above or below the visible area as in
-' view; everything else defers its image loads.
+' view; everything else defers its image loads. Rows that start above the
+' viewport are hidden: a half-scrolled row reads as clutter, and the emulator
+' ignores clippingRect.
 sub updateVisibility(_args = {} as object)
-    top = m.top.offset - m.top.viewportHeight
-    bottom = m.top.offset + m.top.viewportHeight * 2
-    markVisibility(m.top, 0, top, bottom, 0)
+    offset = m.top.offset
+    markVisibility(m.top, 0, offset - m.top.viewportHeight, offset + m.top.viewportHeight * 2, offset, 0)
 end sub
 
-sub markVisibility(node as object, baseY as float, top as float, bottom as float, depth as integer)
+sub markVisibility(node as object, baseY as float, top as float, bottom as float, offset as float, depth as integer)
     for i = 0 to node.getChildCount() - 1
         c = node.getChild(i)
         if kitIsGroup(c)
@@ -46,8 +47,10 @@ sub markVisibility(node as object, baseY as float, top as float, bottom as float
             if c.hasField("inView")
                 h = c.localBoundingRect().height
                 c.inView = y + h >= top and y <= bottom
+                c.opacity = 1
+                if y + 1 <= offset then c.opacity = 0
             else if depth < 3
-                markVisibility(c, y, top, bottom, depth + 1)
+                markVisibility(c, y, top, bottom, offset, depth + 1)
             end if
         end if
     end for

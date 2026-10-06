@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers LinkDialog -->
+<!-- @steps wait:library,sleep:500,shot:signed-out,key:ok,sleep:1200,shot:link-dialog -->
+<component name="LibraryPage__SignedOutStory" extends="LibraryPage">
+</component>

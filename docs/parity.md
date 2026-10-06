@@ -401,11 +401,11 @@ Discover and search
 - [ ] Results in Discover ("Results for {q}")
 
 Library and calendar
-- [ ] Library signed-out state with Log in
-- [ ] Library rows (saved, previously watched), sorted
+- [x] Library signed-out state with Log in
+- [x] Library rows (saved, previously watched), sorted
 - [ ] `*` toggles library everywhere it applies
-- [ ] Calendar signed-out state
-- [ ] Calendar upcoming/recent with detail panel; OK opens series
+- [x] Calendar signed-out state
+- [x] Calendar upcoming/recent with detail panel; OK opens series
 
 Addons
 - [x] Toolbar (Installed, All, Add, Search, Reload)
@@ -449,12 +449,12 @@ Player
 - [x] Stop confirmation, error message, return target
 
 Account
-- [ ] Link flow with polling and Cancel
-- [ ] Auth key storage and avatar
-- [ ] Library read
+- [x] Link flow with polling and Cancel
+- [x] Auth key storage and avatar
+- [x] Library read
 - [x] Library add/remove
 - [x] Progress sync and watched marks
-- [ ] Disconnect
+- [x] Disconnect
 
 Other
 - [ ] Support panel with QR

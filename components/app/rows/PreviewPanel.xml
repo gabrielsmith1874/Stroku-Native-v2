@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Preview of the focused title for Board, Library, and Discover (parity section 2.1): backdrop after focus rests 0.35 s, logo or title, IMDb rating, year, runtime, genres, description, and cast. Fetches missing details once per title per session. `compact` hides description and cast. Prints the `preview` ready marker when fetched details land. -->
+<component name="PreviewPanel" extends="Group">
+    <interface>
+        <!-- catalogItem() AA of the title to show. -->
+        <field id="item" type="assocarray" onChange="show" />
+        <!-- Height of the backdrop area in px. -->
+        <field id="backdropHeight" type="float" value="760" onChange="layout" />
+        <!-- Hides description and cast (Discover). -->
+        <field id="compact" type="boolean" value="false" onChange="layout" />
+        <!-- The item after details were filled in. Read-only. -->
+        <field id="detailed" type="assocarray" />
+    </interface>
+    <children>
+        <KImage id="backdrop" width="1920" radius="0" placeholder="" />
+        <KGradient id="scrimLeft" direction="toLeft" color="bg" width="1300" />
+        <KGradient id="scrimBottom" direction="toBottom" color="bg" width="1920" height="400" />
+        <KImage id="logo" translation="[176, 96]" width="560" height="170" radius="0" placeholder="" displayMode="scaleToFit" />
+        <KText id="heroTitle" variant="h1" translation="[176, 150]" width="1000" maxLines="2" wrap="true" />
+        <Group id="meta" translation="[176, 292]">
+            <KBox id="imdb" width="64" height="30" radius="8" color="rating" />
+            <KText id="imdbLabel" text="IMDb" variant="overline" tone="textInverse" translation="[0, 2]" width="64" height="26" horizAlign="center" vertAlign="center" />
+            <KText id="metaText" variant="label" tone="textMuted" />
+        </Group>
+        <KText id="description" variant="body" tone="textMuted" translation="[176, 342]" width="900" wrap="true" maxLines="3" lineSpacing="6" />
+        <KText id="cast" variant="caption" tone="textSubtle" translation="[176, 462]" width="900" maxLines="1" />
+        <Timer id="backdropDelay" duration="0.35" repeat="false" />
+    </children>
+</component>

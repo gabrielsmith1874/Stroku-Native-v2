@@ -6,30 +6,16 @@
         <field id="request" type="assocarray" alwaysNotify="true" />
     </interface>
     <children>
-        <Group id="hero">
-            <KImage id="backdrop" width="1920" height="760" radius="0" placeholder="" />
-            <KGradient direction="toLeft" color="bg" width="1300" height="760" />
-            <KGradient direction="toBottom" color="bg" translation="[0, 360]" width="1920" height="400" />
-            <KImage id="logo" translation="[176, 96]" width="560" height="170" radius="0" placeholder="" displayMode="scaleToFit" />
-            <KText id="heroTitle" variant="h1" translation="[176, 150]" width="1000" maxLines="2" wrap="true" />
-            <Group id="meta" translation="[176, 292]">
-                <KBox id="imdb" width="64" height="30" radius="8" color="rating" />
-                <KText id="imdbLabel" text="IMDb" variant="overline" tone="textInverse" translation="[0, 2]" width="64" height="26" horizAlign="center" vertAlign="center" />
-                <KText id="metaText" variant="label" tone="textMuted" />
-            </Group>
-            <KText id="description" variant="body" tone="textMuted" translation="[176, 342]" width="900" wrap="true" maxLines="3" lineSpacing="6" />
-            <KText id="cast" variant="caption" tone="textSubtle" translation="[176, 462]" width="900" maxLines="1" />
-            <Group id="actions" translation="[176, 504]">
-                <KButton id="watch" icon="play" variant="primary" />
-                <KButton id="save" icon="plus" />
-            </Group>
+        <PreviewPanel id="preview" />
+        <Group id="actions" translation="[176, 504]">
+            <KButton id="watch" icon="play" variant="primary" />
+            <KButton id="save" icon="plus" />
         </Group>
         <Group id="rows" clippingRect="[0, 560, 1920, 520]">
             <KScrollView id="page" translation="[0, 600]" viewportHeight="480" anchor="0">
                 <Group id="shelves" translation="[176, 0]" />
             </KScrollView>
         </Group>
-        <Timer id="backdropDelay" duration="0.35" repeat="false" />
         <Timer id="settle" duration="2.5" repeat="false" />
     </children>
 </component>

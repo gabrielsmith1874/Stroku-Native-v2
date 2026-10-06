@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Library tab (parity section 2.4): signed out, a sign-in prompt; signed in, a preview of the focused title above "Library" and "Previously watched" rows, newest first. * removes the focused title. -->
+<component name="LibraryPage" extends="KScreen">
+    <children>
+        <PreviewPanel id="preview" visible="false" />
+        <Group id="actions" translation="[176, 504]" visible="false">
+            <KButton id="watch" icon="play" variant="primary" />
+            <KButton id="save" icon="check" />
+        </Group>
+        <Group id="rows" clippingRect="[0, 560, 1920, 520]" visible="false">
+            <KScrollView id="page" translation="[0, 600]" viewportHeight="480" anchor="0">
+                <Group id="shelves" translation="[176, 0]">
+                    <KShelf id="saved" viewportWidth="1744" />
+                    <KShelf id="watched" viewportWidth="1744" translation="[0, 470]" />
+                </Group>
+            </KScrollView>
+        </Group>
+        <KText id="counts" variant="label" tone="textSubtle" translation="[176, 56]" visible="false" />
+        <KStatus id="status" translation="[410, 300]" visible="false" />
+    </children>
+</component>

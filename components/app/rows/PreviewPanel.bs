@@ -1,0 +1,89 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+
+sub init()
+    m.backdrop = m.top.findNode("backdrop")
+    m.delay = m.top.findNode("backdropDelay")
+    m.delay.observeField("fire", "onDelay")
+    m.requested = {}
+    ' Fetched catalogItem() details by id, so refocusing a title keeps them.
+    m.details = {}
+    layout()
+end sub
+
+sub layout()
+    h = m.top.backdropHeight
+    m.backdrop.height = h
+    m.top.findNode("scrimLeft").height = h
+    scrimBottom = m.top.findNode("scrimBottom")
+    scrimBottom.translation = [0, h - 400]
+    compact = m.top.compact
+    m.top.findNode("description").visible = not compact
+    m.top.findNode("cast").visible = not compact
+end sub
+
+' Text updates at once; the backdrop waits for focus to rest so fast
+' scrolling does not download every image.
+sub show()
+    item = m.top.item
+    if item = invalid then return
+    m.current = {}
+    m.current.append(item)
+    if m.details.DoesExist(item.id) then fillDetails(m.details[item.id])
+    render()
+    m.rested = false
+    m.delay.control = "stop"
+    m.delay.control = "start"
+    ' Catalog entries often lack details; fetch the meta once per title.
+    if (item.description = "" or item.rating = "") and not m.requested.DoesExist(item.id) and item.type <> "channel" and item.type <> "action"
+        m.requested[item.id] = true
+        kitFetch(catalogMetaUrl(item.type, item.id), "onMeta", { tag: item.id })
+    end if
+end sub
+
+sub fillDetails(full as object)
+    for each key in ["description", "rating", "cast", "runtime", "genres", "logo", "year", "background"]
+        if m.current[key] = "" then m.current[key] = full[key]
+    end for
+end sub
+
+sub render()
+    item = m.current
+    logo = m.top.findNode("logo")
+    title = m.top.findNode("heroTitle")
+    logo.uri = item.logo
+    logo.visible = item.logo <> ""
+    title.text = item.title
+    title.visible = item.logo = ""
+    meta = []
+    if item.year <> "" then meta.push(item.year)
+    if item.runtime <> "" then meta.push(item.runtime)
+    if item.genres <> "" then meta.push(item.genres)
+    hasRating = item.rating <> ""
+    m.top.findNode("imdb").visible = hasRating
+    m.top.findNode("imdbLabel").visible = hasRating
+    metaText = m.top.findNode("metaText")
+    if hasRating then meta.unshift(item.rating)
+    metaText.text = meta.join("   ·   ")
+    if hasRating then metaText.translation = [80, 2] else metaText.translation = [0, 2]
+    m.top.findNode("description").text = item.description
+    m.top.findNode("cast").text = item.cast
+    m.top.detailed = item
+end sub
+
+sub onDelay()
+    m.rested = true
+    if m.current <> invalid then m.backdrop.uri = m.current.background
+end sub
+
+sub onMeta(event as object)
+    res = event.getData()
+    if not res.ok or res.json.meta = invalid then return
+    m.details[res.tag] = catalogItem(res.json.meta)
+    ' Apply only if that title is still shown.
+    if m.current = invalid or m.current.id <> res.tag then return
+    fillDetails(m.details[res.tag])
+    render()
+    if m.rested then m.backdrop.uri = m.current.background
+    kitReady("preview")
+end sub

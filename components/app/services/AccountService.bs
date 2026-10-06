@@ -8,10 +8,15 @@ sub init()
     m.poll.observeField("fire", "onPoll")
     m.top.library = {}
     m.top.link = { state: "idle", code: "", url: "" }
+    reload()
+end sub
+
+sub reload(_args = {} as object)
     m.authKey = prefGet("stremioAuthKey")
     if m.authKey <> ""
-        m.top.signedIn = true
+        ' Loading is published before signedIn so pages never see an empty, settled library.
         refreshLibrary()
+        m.top.signedIn = true
         fetchUser()
     end if
 end sub
@@ -78,9 +83,9 @@ sub onLinkRead(event as object)
     m.authKey = key
     prefSet("stremioAuthKey", key)
     m.top.link = { state: "idle", code: "", url: "" }
+    refreshLibrary()
     m.top.signedIn = true
     notice(kitTr("status.link.connected"), "success")
-    refreshLibrary()
     fetchUser()
 end sub
 

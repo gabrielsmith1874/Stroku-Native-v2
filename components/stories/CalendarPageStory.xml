@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers CalendarRow -->
+<!-- @steps wait:calendar,sleep:1500,shot:recent,key:down,key:down,sleep:600,shot:moved -->
+<component name="CalendarPageStory" extends="CalendarPage">
+</component>
