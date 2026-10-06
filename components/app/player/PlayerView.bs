@@ -12,6 +12,12 @@ sub init()
     m.hideTimer = m.top.findNode("hideTimer")
     m.hideTimer.observeField("fire", "onHideTimer")
     m.buttons = {}
+    ' Down from the full-width scrubber returns to the button it came from,
+    ' not the one nearest the bar's center.
+    row = m.top.findNode("buttons")
+    row.addField("focusMemory", "boolean", false)
+    row.addField("lastFocused", "node", false)
+    row.focusMemory = true
     for each id in ["playPause", "nextEpisode", "subtitles", "speed", "audio"]
         b = m.top.findNode(id)
         b.observeField("pressed", "onButton")
