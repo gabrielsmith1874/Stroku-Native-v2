@@ -1,7 +1,7 @@
 // Drives the brs-engine browser simulator headlessly: injects the built package,
 // replays a key script, and saves screenshots plus the BrightScript console.
 //
-//   node tools/emu.mjs [--params k=v,k=v] [--steps "wait:ready,shot:name,key:right,sleep:300"]
+//   node tools/emu.mjs [--params k=v,k=v] [--mode 720p] [--steps "wait:ready,shot:name,key:right,sleep:300"]
 //                      [--zip out/stroku2.zip] [--out .emu] [--headed] [--fixtures]
 //
 // Steps:
@@ -19,7 +19,7 @@ import { fixtureResponse } from './fixtures.mjs';
 const KEY_HOLD_MS = 50;
 const KEY_GAP_MS = Number(process.env.EMU_KEY_GAP_MS ?? 150);
 
-export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [], out = '.emu', headed = false, fixtures = false } = {}) {
+export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [], out = '.emu', headed = false, fixtures = false, mode = '1080p' } = {}) {
     fs.mkdirSync(out, { recursive: true });
     const server = await ensureServer();
     const browser = await chromium.launch({ headless: !headed });
@@ -43,6 +43,8 @@ export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [],
         await page.waitForTimeout(500);
 
         const b64 = fs.readFileSync(zip).toString('base64');
+        // An HD device (720p UI) gets the FHD scene scaled down, as on a Roku.
+        await page.evaluate((m) => globalThis.brs.setDisplayMode(m), mode);
         await page.evaluate(({ b64, params }) => {
             const bin = atob(b64);
             const buf = new Uint8Array(bin.length);
@@ -248,6 +250,7 @@ function parseArgs(argv) {
         else if (a === '--out') opts.out = argv[++i];
         else if (a === '--headed') opts.headed = true;
         else if (a === '--fixtures') opts.fixtures = true;
+        else if (a === '--mode') opts.mode = argv[++i];
         else throw new Error(`Unknown argument: ${a}`);
     }
     return opts;
