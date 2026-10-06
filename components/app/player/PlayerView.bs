@@ -122,8 +122,8 @@ end sub
 
 sub saveProgress(finished as boolean)
     account = m.global.account
-    if account = invalid or not account.signedIn then return
     s = m.top.session
+    if account = invalid or not account.signedIn or kitIsTrue(s.external) then return
     account.callFunc("saveProgress", {
         item: s.item,
         contentId: s.id,

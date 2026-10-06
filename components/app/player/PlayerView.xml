@@ -4,7 +4,7 @@
     <interface>
         <!-- Focus target while the overlay is hidden. -->
         <field id="navigable" type="boolean" value="true" />
-        <!-- PlayerScreen params: {item, type, id, seriesId, videos, episodeLabel, stream, subtitles, startAt}. -->
+        <!-- PlayerScreen params: {item, type, id, seriesId, videos, episodeLabel, stream, subtitles, startAt, external?}; `external` (direct links) skips progress sync. -->
         <field id="session" type="assocarray" onChange="beginPlayback" />
         <!-- Fires when playback ends or the user stops; carries {reason: "finished" | "stopped" | "error", message}. -->
         <field id="ended" type="assocarray" alwaysNotify="true" />

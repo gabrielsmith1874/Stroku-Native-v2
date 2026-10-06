@@ -381,7 +381,7 @@ emulator for layout and flow only; playback, audio, speed, and subtitles on
 real streams still need `device:check` on the TV (see docs/status.md).
 
 Launch and shell
-- [ ] Deep link `contentId` http(s) plays as External stream
+- [x] Deep link `contentId` http(s) plays as External stream
 - [x] Phone setup server on 8324 with form, POST install, error pages; address shown
 - [x] Rail: Search, Board, Discover, Library, Calendar, Addons, Support, Settings; account avatar
 - [x] Rail/content focus rules; refreshes do not steal rail focus
@@ -395,10 +395,10 @@ Board
 - [x] Missing details fetched once per title
 
 Discover and search
-- [ ] Type / Catalog / Genre filters with refetch
-- [ ] 7-column grid
-- [ ] Search: titles, IMDb id, direct link playback, manifest install, magnet/tvdb messages
-- [ ] Results in Discover ("Results for {q}")
+- [x] Type / Catalog / Genre filters with refetch
+- [x] 7-column grid
+- [x] Search: titles, IMDb id, direct link playback, manifest install, magnet/tvdb messages
+- [x] Results in Discover ("Results for {q}")
 
 Library and calendar
 - [x] Library signed-out state with Log in

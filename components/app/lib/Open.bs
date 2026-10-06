@@ -16,3 +16,35 @@ sub appOpenTab(id as string, params = invalid as dynamic)
     shell = kitScene().callFunc("popTo", { screen: "ShellScreen" })
     if shell <> invalid then shell.callFunc("openTab", { id: id, params: params })
 end sub
+
+' Plays a direct http(s) media URL with no title metadata (search box links
+' and the contentId deep link). Progress is not saved for it.
+sub appPlayExternal(url as string)
+    kitNavigate("PlayerScreen", {
+        item: { id: url, type: "movie", title: kitTr("streams.externalTitle") },
+        type: "movie",
+        id: url,
+        stream: { url: url, name: kitTr("streams.externalTitle") },
+        subtitles: [],
+        startAt: 0,
+        external: true
+    })
+end sub
+
+' Routes the search box text (parity section 2.3).
+sub appSearch(text as string)
+    kind = catalogSearchKind(text)
+    if kind = "empty"
+        kitToast(kitTr("dialog.search.empty"), { icon: "info" })
+    else if kind = "magnet"
+        kitToast(kitTr("status.search.magnetUnsupported"), { tone: "danger", icon: "alert" })
+    else if kind = "tvdb"
+        kitToast(kitTr("status.search.tvdbUnsupported"), { tone: "danger", icon: "alert" })
+    else if kind = "manifest"
+        m.global.addons.callFunc("install", { url: text.Trim() })
+    else if kind = "link"
+        appPlayExternal(text.Trim())
+    else
+        appOpenTab("discover", { search: text.Trim() })
+    end if
+end sub

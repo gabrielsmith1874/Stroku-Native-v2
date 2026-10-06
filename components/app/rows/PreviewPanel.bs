@@ -59,6 +59,7 @@ sub render()
     if item.year <> "" then meta.push(item.year)
     if item.runtime <> "" then meta.push(item.runtime)
     if item.genres <> "" then meta.push(item.genres)
+    m.top.findNode("meta").visible = true
     hasRating = item.rating <> ""
     m.top.findNode("imdb").visible = hasRating
     m.top.findNode("imdbLabel").visible = hasRating

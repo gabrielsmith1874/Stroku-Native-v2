@@ -17,7 +17,7 @@
         <KGradient id="scrimBottom" direction="toBottom" color="bg" width="1920" height="400" />
         <KImage id="logo" translation="[176, 96]" width="560" height="170" radius="0" placeholder="" displayMode="scaleToFit" />
         <KText id="heroTitle" variant="h1" translation="[176, 150]" width="1000" maxLines="2" wrap="true" />
-        <Group id="meta" translation="[176, 292]">
+        <Group id="meta" translation="[176, 292]" visible="false">
             <KBox id="imdb" width="64" height="30" radius="8" color="rating" />
             <KText id="imdbLabel" text="IMDb" variant="overline" tone="textInverse" translation="[0, 2]" width="64" height="26" horizAlign="center" vertAlign="center" />
             <KText id="metaText" variant="label" tone="textMuted" />

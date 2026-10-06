@@ -30,9 +30,10 @@ sub layout()
 
     x = padX
     hasIcon = item.icon <> invalid and item.icon <> ""
-    m.glyph.visible = hasIcon
+    ' "blank" keeps the icon column empty so checklists line up.
+    m.glyph.visible = hasIcon and item.icon <> "blank"
     if hasIcon
-        m.glyph.icon = item.icon
+        if m.glyph.visible then m.glyph.icon = item.icon
         m.glyph.translation = [x, (h - 32) / 2]
         x += 32 + 20
     end if

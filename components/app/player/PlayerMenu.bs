@@ -13,7 +13,7 @@ sub build()
     items = []
     for i = 0 to c.options.count() - 1
         item = { title: c.options[i], kind: "value" }
-        if i = c.current then item.icon = "check" else item.icon = "space"
+        if i = c.current then item.icon = "check" else item.icon = "blank"
         items.push(item)
     end for
     if items.count() = 0 then items.push({ title: kitTr("player.subtitles.none"), kind: "info" })

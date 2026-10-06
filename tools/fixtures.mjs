@@ -34,6 +34,13 @@ function dynamicFixture(url) {
     const p = decodeURIComponent(url.pathname);
     let m = p.match(/^\/meta\/(movie|series)\/(.+)\.json$/);
     if (url.host === 'v3-cinemeta.strem.io' && m) return json({ meta: fixtureMeta(m[1], m[2]) });
+    // Search: a few titles per type; the query "nothing" finds none.
+    m = p.match(/^\/catalog\/(movie|series|channel)\/top\/search=(.+)\.json$/);
+    if (m && (url.host === 'v3-cinemeta.strem.io' || url.host === 'v3-channels.strem.io')) {
+        if (m[2] === 'nothing') return json({ metas: [] });
+        const count = { movie: 5, series: 3, channel: 2 }[m[1]];
+        return json({ metas: Array.from({ length: count }, (_, i) => fixtureMeta(m[1], `fxsearch${m[1][0]}${i}`)) });
+    }
     if (url.host !== 'addon.stroku.test') return null;
     if (p === '/manifest.json') return json(FIXTURE_ADDON);
     if ((m = p.match(/^\/stream\/(\w+)\/(.+)\.json$/))) return json({ streams: fixtureStreams(m[2]) });

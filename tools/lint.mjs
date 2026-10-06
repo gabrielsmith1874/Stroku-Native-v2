@@ -9,6 +9,8 @@ import path from 'node:path';
 import { walk, scanComponents, scanStories, parseComponent } from './scan.mjs';
 
 const icons = new Set(Object.keys(JSON.parse(fs.readFileSync('design/icons.json', 'utf8'))).filter((k) => !k.startsWith('$')));
+// "blank" is KListItem's empty icon column, not a file.
+icons.add('blank');
 const problems = [];
 
 function report(file, line, rule, message, fix) {

@@ -1,0 +1,266 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
+
+sub init()
+    m.preview = m.top.findNode("preview")
+    m.grid = m.top.findNode("grid")
+    m.status = m.top.findNode("status")
+    m.chips = {}
+    for each id in ["chipType", "chipCatalog", "chipGenre"]
+        chip = m.top.findNode(id)
+        chip.observeField("pressed", "onChip")
+        m.chips[id] = chip
+    end for
+    m.grid.observeField("focusIndex", "onGridFocus")
+    m.grid.observeField("selected", "onGridSelected")
+    m.grid.observeField("contextAction", "onGridContext")
+    m.rows = {}
+    for each kind in ["movie", "series", "channel"]
+        shelf = m.top.findNode("row" + UCase(Left(kind, 1)) + Mid(kind, 2))
+        shelf.title = kitTr("discover.results." + kind)
+        shelf.observeField("focusedItem", "onShelfFocus")
+        shelf.observeField("selected", "onShelfSelected")
+        shelf.observeField("contextAction", "onShelfContext")
+        m.rows[kind] = shelf
+    end for
+    m.filters = { type: "movie", catalog: "Popular", genre: "None" }
+    m.items = []
+    m.top.initialFocus = "grid"
+    m.top.observeField("active", "onActive")
+    m.top.observeField("params", "onParams")
+end sub
+
+sub onActive()
+    if m.top.active and m.started <> true
+        m.started = true
+        browse()
+    end if
+end sub
+
+sub onParams()
+    p = m.top.params
+    if p = invalid then return
+    m.started = true
+    if p.search <> invalid
+        search(p.search)
+    else if p.filters <> invalid
+        m.filters = { type: p.filters.type, catalog: p.filters.catalog, genre: kitDefault(p.filters.genre, "None") }
+        browse()
+    end if
+end sub
+
+' ---------------------------------------------------------------- browse
+
+sub browse()
+    showMode("browse")
+    f = m.filters
+    if f.type = "anime" or f.type = "channel" then f.genre = "None"
+    m.chips.chipType.text = kitTrFormat("dialog.discoverFilters.type", [typeLabel(f.type)])
+    m.chips.chipCatalog.text = kitTrFormat("dialog.discoverFilters.catalog", [kitTr("discover.catalog." + LCase(f.catalog))])
+    genre = f.genre
+    if genre = "None" then genre = kitTr("discover.genre.none")
+    m.chips.chipGenre.text = kitTrFormat("dialog.discoverFilters.genre", [genre])
+    m.chips.chipGenre.visible = f.type = "movie" or f.type = "series"
+    x = 0
+    for each id in ["chipType", "chipCatalog", "chipGenre"]
+        m.chips[id].translation = [x, 0]
+        x += m.chips[id].width + 16
+    end for
+    title = typeLabel(f.type) + " - " + kitTr("discover.catalog." + LCase(f.catalog))
+    if f.genre <> "None" then title += " - " + f.genre
+    m.top.findNode("gridTitle").text = title
+    m.grid.items = []
+    m.items = []
+    showStatus("", kitTr("discover.loading"), true)
+    m.pending = catalogDiscoverUrl(f)
+    kitFetch(m.pending, "onCatalog", { tag: m.pending })
+end sub
+
+function typeLabel(t as string) as string
+    return kitTr("discover.type." + t)
+end function
+
+sub onCatalog(event as object)
+    res = event.getData()
+    ' A newer filter change superseded this request.
+    if res.tag <> m.pending then return
+    if not res.ok
+        showStatus("alert", kitTrFormat("discover.failed", [res.error]), false)
+        return
+    end if
+    m.items = catalogItems(res.json)
+    if m.items.count() = 0
+        showStatus("discover", kitTr("discover.empty"), false)
+        return
+    end if
+    m.status.visible = false
+    m.grid.visible = true
+    m.grid.items = m.items
+    onGridFocus()
+    kitReady("discover")
+end sub
+
+sub onChip(event as object)
+    id = event.getRoSGNode().id
+    f = m.filters
+    if id = "chipType"
+        values = catalogTypes()
+        labels = []
+        for each v in values
+            labels.push(typeLabel(v))
+        end for
+        current = f.type
+    else if id = "chipCatalog"
+        values = catalogNames()
+        labels = []
+        for each v in values
+            labels.push(kitTr("discover.catalog." + LCase(v)))
+        end for
+        current = f.catalog
+    else
+        values = catalogGenres()
+        labels = []
+        for each v in values
+            labels.push(v)
+        end for
+        labels[0] = kitTr("discover.genre.none")
+        current = f.genre
+    end if
+    index = -1
+    for i = 0 to values.count() - 1
+        if values[i] = current then index = i
+    end for
+    m.menuChip = id
+    m.menuValues = values
+    r = event.getRoSGNode().sceneBoundingRect()
+    menu = CreateObject("roSGNode", "KMenuDialog")
+    menu.options = labels
+    menu.current = index
+    menu.anchor = [r.x, r.y + r.height + 12]
+    menu.observeFieldScoped("chosen", "onMenuChosen")
+    kitShowModal(menu)
+end sub
+
+sub onMenuChosen(event as object)
+    i = event.getData()
+    chip = m.chips[m.menuChip]
+    if i >= 0
+        value = m.menuValues[i]
+        if m.menuChip = "chipType" then m.filters.type = value
+        if m.menuChip = "chipCatalog" then m.filters.catalog = value
+        if m.menuChip = "chipGenre" then m.filters.genre = value
+        browse()
+    end if
+    kitFocus(chip)
+end sub
+
+sub onGridFocus()
+    i = m.grid.focusIndex
+    if i >= 0 and i < m.items.count() then m.preview.item = m.items[i]
+end sub
+
+sub onGridSelected(event as object)
+    appOpenTitle(m.items[event.getData()])
+end sub
+
+sub onGridContext(event as object)
+    m.global.account.callFunc("toggleLibrary", { item: m.items[event.getData()] })
+end sub
+
+' ---------------------------------------------------------------- search
+
+' Text from the search box: an IMDb id resolves to its movie and series, any
+' other text searches the three catalogs (parity section 2.3).
+sub search(text as string)
+    showMode("results")
+    m.top.findNode("resultsTitle").text = kitTrFormat("discover.searchResults", [text])
+    m.answers = {}
+    m.searchId = text
+    if catalogSearchKind(text) = "imdb"
+        id = LCase(text.Trim())
+        m.expected = ["movie", "series"]
+        showStatus("", kitTr("status.search.resolvingImdb"), true)
+        for each kind in m.expected
+            kitFetch(catalogMetaUrl(kind, id), "onSearchAnswer", { tag: text + "|" + kind })
+        end for
+    else
+        m.expected = ["movie", "series", "channel"]
+        showStatus("", kitTr("status.search.searchingCatalogs"), true)
+        for each r in catalogSearchRequests(text.Trim())
+            kitFetch(r.url, "onSearchAnswer", { tag: text + "|" + r.kind })
+        end for
+    end if
+end sub
+
+' A failed provider leaves only its own row empty.
+sub onSearchAnswer(event as object)
+    res = event.getData()
+    parts = res.tag.Split("|")
+    if parts[0] <> m.searchId then return
+    items = []
+    if res.ok and res.json <> invalid
+        if res.json.meta <> invalid then items = catalogItems({ metas: [res.json.meta] }) else items = catalogItems(res.json)
+    end if
+    m.answers[parts[1]] = items
+    if m.answers.count() < m.expected.count() then return
+    y = 0
+    first = invalid
+    for each kind in ["movie", "series", "channel"]
+        shelf = m.rows[kind]
+        found = m.answers[kind]
+        shelf.visible = found <> invalid and found.count() > 0
+        if shelf.visible
+            shelf.items = found
+            shelf.translation = [0, y]
+            y += 470
+            if first = invalid then first = shelf
+        end if
+    end for
+    if first = invalid
+        showStatus("search", kitTrFormat("discover.results.none", [m.searchId]), false)
+        return
+    end if
+    m.status.visible = false
+    m.top.findNode("resultRows").visible = true
+    m.top.findNode("page").callFunc("updateVisibility", {})
+    m.preview.item = first.items[0]
+    m.top.initialFocus = first.id
+    kitFocusInto(m.top)
+    kitReady("discover")
+end sub
+
+sub onShelfFocus(event as object)
+    item = event.getData()
+    if item <> invalid then m.preview.item = item
+end sub
+
+sub onShelfSelected(event as object)
+    appOpenTitle(event.getRoSGNode().focusedItem)
+end sub
+
+sub onShelfContext(event as object)
+    item = event.getRoSGNode().focusedItem
+    if item <> invalid then m.global.account.callFunc("toggleLibrary", { item: item })
+end sub
+
+' ---------------------------------------------------------------- layout
+
+sub showMode(mode as string)
+    m.mode = mode
+    m.top.findNode("browse").visible = mode = "browse"
+    m.top.findNode("results").visible = mode = "results"
+    m.top.findNode("resultRows").visible = false
+    m.grid.visible = false
+    if mode = "browse" then m.top.initialFocus = "grid" else m.top.initialFocus = "rowMovie"
+end sub
+
+sub showStatus(icon as string, title as string, loading as boolean)
+    m.status.loading = loading
+    m.status.icon = icon
+    m.status.title = title
+    m.status.message = ""
+    m.status.actions = []
+    m.status.visible = true
+    if not loading then kitReady("discover")
+end sub

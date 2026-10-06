@@ -1,0 +1,4 @@
+' Search results come from the dynamic search fixtures in tools/fixtures.mjs.
+sub init()
+    m.top.params = { search: "garden" }
+end sub

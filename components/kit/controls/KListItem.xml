@@ -2,7 +2,7 @@
 <!-- @doc Row for KList: optional leading icon, title with optional subtitle, and a trailing value, switch, or chevron. Item renderer only; KList sets `item`, `width`, and `focused`. Focus inverts the row to white (D10). -->
 <component name="KListItem" extends="Group">
     <interface>
-        <!-- {title, subtitle?, icon?, value?, kind?: "nav" | "toggle" | "value" | "header" | "info", on?, disabled?} -->
+        <!-- {title, subtitle?, icon? ("blank" reserves the column), value?, kind?: "nav" | "toggle" | "value" | "header" | "info", on?, disabled?} -->
         <field id="item" type="assocarray" onChange="layout" />
         <field id="width" type="float" value="900" onChange="layout" />
         <!-- Row height in px; headers draw shorter. -->

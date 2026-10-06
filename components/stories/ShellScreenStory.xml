@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @covers KRail,KRailItem,PlaceholderPage -->
-<!-- @steps wait:board,sleep:800,shot:board,key:left,sleep:500,shot:rail,key:down,key:ok,sleep:600,shot:discover-tab,key:back,sleep:600,shot:back-to-board,key:back,sleep:500,shot:exit-dialog -->
+<!-- @steps wait:board,sleep:800,shot:board,key:left,sleep:500,shot:rail,key:down,key:ok,wait:discover,sleep:1000,shot:discover-tab,key:back,sleep:600,shot:back-to-board,key:back,sleep:500,shot:exit-dialog -->
 <component name="ShellScreenStory" extends="ShellScreen">
 </component>
