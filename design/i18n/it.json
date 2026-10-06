@@ -1,7 +1,7 @@
 {
   "addon.genericLabel": "Add-on",
   "addon.unknownName": "Add-on sconosciuto",
-  "addons.add": "+ Aggiungi add-on",
+  "addons.add": "Aggiungi add-on",
   "addons.empty": "Nessun add-on installato. Usa + Aggiungi add-on per installare un URL di manifest.",
   "addons.filter.all": "Tutti",
   "addons.filter.installed": "Installati",

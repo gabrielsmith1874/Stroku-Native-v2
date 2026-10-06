@@ -1,7 +1,7 @@
 {
   "addon.genericLabel": "Complemento",
   "addon.unknownName": "Complemento desconocido",
-  "addons.add": "+ Anadir complemento",
+  "addons.add": "Anadir complemento",
   "addons.empty": "Aun no hay complementos instalados. Usa + Anadir complemento para instalar una URL de manifiesto.",
   "addons.filter.all": "Todos",
   "addons.filter.installed": "Instalados",

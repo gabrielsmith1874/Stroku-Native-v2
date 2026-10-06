@@ -1,0 +1,91 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.tile = m.top.findNode("tile")
+    m.initial = m.top.findNode("initial")
+    m.logo = m.top.findNode("logo")
+    m.name = m.top.findNode("name")
+    m.meta = m.top.findNode("meta")
+    m.description = m.top.findNode("description")
+    m.badgeBg = m.top.findNode("badgeBg")
+    m.badge = m.top.findNode("badge")
+end sub
+
+function isMessage() as boolean
+    k = m.top.item.kind
+    return k = "info" or k = "nav"
+end function
+
+sub layout()
+    item = m.top.item
+    if item = invalid then return
+    w = m.top.width
+    h = m.top.rowHeight
+    m.bg.width = w
+    m.bg.height = h
+    m.top.scaleRotateCenter = [w / 2, h / 2]
+    message = isMessage()
+    for each n in [m.tile, m.initial, m.logo, m.meta, m.description, m.badgeBg, m.badge]
+        n.visible = not message
+    end for
+    if message
+        m.name.text = item.title
+        m.name.width = w - 48
+        m.name.translation = [24, (h - 32) / 2]
+        paint()
+        return
+    end if
+    m.initial.text = UCase(Left(item.name, 1))
+    m.logo.uri = item.logo
+    m.logo.visible = item.logo <> ""
+    x = 124
+    badgeW = 132
+    textW = w - x - badgeW - 48
+    m.name.text = item.name
+    m.name.width = textW
+    m.name.translation = [x, 18]
+    meta = "v." + item.version
+    if item.types <> "" then meta += "   " + item.types
+    m.meta.text = meta
+    m.meta.width = textW
+    m.meta.translation = [x, 54]
+    m.description.text = item.description
+    m.description.width = textW
+    m.description.translation = [x, 82]
+    m.badgeBg.width = badgeW
+    m.badgeBg.translation = [w - badgeW - 24, (h - 36) / 2]
+    m.badge.width = badgeW
+    m.badge.translation = [w - badgeW - 24, (h - 36) / 2]
+    if item.installed then m.badge.text = kitTr("addons.badge.installed") else m.badge.text = kitTr("addons.badge.install")
+    paint()
+end sub
+
+sub paint()
+    item = m.top.item
+    if item = invalid then return
+    f = m.top.focused
+    if f then m.bg.color = "focus" else m.bg.color = "surface"
+    ' The logo's corner mask matches the row behind it.
+    m.logo.maskColor = m.bg.color
+    ink = "text"
+    muted = "textMuted"
+    if f
+        ink = "textInverse"
+        muted = "textInverse"
+    end if
+    m.name.tone = ink
+    m.meta.tone = muted
+    m.description.tone = muted
+    if isMessage() then return
+    if item.installed
+        m.badgeBg.color = "success"
+        m.badge.tone = "textInverse"
+    else
+        m.badgeBg.color = "accentSoft"
+        m.badge.tone = ink
+    end if
+    s = 1.0
+    if f then s = 1.015
+    kitAnimate(m.top, "scale", [s, s], { duration: kitTheme().motion.fast })
+end sub

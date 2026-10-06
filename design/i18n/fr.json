@@ -1,7 +1,7 @@
 {
   "addon.genericLabel": "Module",
   "addon.unknownName": "Module inconnu",
-  "addons.add": "+ Ajouter un module",
+  "addons.add": "Ajouter un module",
   "addons.empty": "Aucun module installe pour l'instant. Utilisez + Ajouter un module pour installer une URL de manifeste.",
   "addons.filter.all": "Tous",
   "addons.filter.installed": "Installes",

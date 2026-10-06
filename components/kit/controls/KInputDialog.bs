@@ -1,0 +1,67 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.keyboard = m.top.findNode("keyboard")
+    m.fieldText = m.top.findNode("fieldText")
+    m.done = m.top.findNode("done")
+    m.cancel = m.top.findNode("cancel")
+    m.keyboard.observeField("text", "onKeyboardText")
+    m.keyboard.observeField("submitted", "onDone")
+    m.done.observeField("pressed", "onDone")
+    m.cancel.observeField("pressed", "onCancel")
+    layout()
+end sub
+
+sub layout()
+    m.top.findNode("titleText").text = m.top.title
+    m.top.findNode("messageText").text = m.top.message
+    doneText = m.top.doneText
+    if doneText = "" then doneText = kitTr("common.done")
+    m.done.text = doneText
+    m.cancel.text = kitTr("common.cancel")
+    m.cancel.translation = [m.done.width + 16, 0]
+end sub
+
+sub onText()
+    if m.keyboard.text <> m.top.text then m.keyboard.text = m.top.text
+    render()
+end sub
+
+sub onKeyboardText()
+    m.top.text = m.keyboard.text
+end sub
+
+' The field shows the end of long URLs, with a caret.
+sub render()
+    t = m.top.text
+    if t = ""
+        m.fieldText.text = m.top.placeholder
+        m.fieldText.tone = "textSubtle"
+        return
+    end if
+    shown = t
+    if Len(shown) > 64 then shown = "..." + Right(shown, 61)
+    m.fieldText.text = shown + "|"
+    m.fieldText.tone = "text"
+end sub
+
+sub onDone()
+    finish("done")
+end sub
+
+sub onCancel()
+    finish("cancel")
+end sub
+
+sub finish(action as string)
+    kitCloseModal(m.top)
+    m.top.result = { action: action, text: m.top.text }
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        finish("cancel")
+        return true
+    end if
+    return false
+end function

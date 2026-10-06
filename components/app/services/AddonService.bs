@@ -40,6 +40,16 @@ sub publish()
     m.top.addons = list
 end sub
 
+sub onInstallRequest()
+    url = m.top.installRequest
+    if not addonIsManifestUrl(url)
+        notice(kitTr("status.addon.invalidUrlFromPhone"), "danger")
+        return
+    end if
+    notice(kitTr("status.addon.verifyingFromPhone"), "info")
+    kitFetch(url, "onInstallManifest", { tag: "install" })
+end sub
+
 sub install(args as object)
     url = args.url.Trim()
     if not addonIsManifestUrl(url)

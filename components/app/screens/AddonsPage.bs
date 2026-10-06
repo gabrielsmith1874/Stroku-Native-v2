@@ -1,0 +1,253 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+
+sub init()
+    m.list = m.top.findNode("list")
+    m.view = "installed"
+    m.query = ""
+    m.entries = []
+    m.chips = {}
+    for each id in ["installed", "all", "add", "search", "reload"]
+        chip = m.top.findNode(id)
+        chip.observeField("pressed", "onChip")
+        m.chips[id] = chip
+    end for
+    m.list.observeField("selected", "onSelected")
+    m.list.observeField("focusIndex", "onFocusIndex")
+    m.top.initialFocus = "list"
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active then return
+    if m.started <> true
+        m.started = true
+        m.top.findNode("heading").text = kitTr("addons.title")
+        m.chips.installed.text = kitTr("addons.filter.installed")
+        m.chips.all.text = kitTr("addons.filter.all")
+        m.chips.add.text = kitTr("addons.add")
+        m.chips.search.text = kitTr("addons.search")
+        m.chips.reload.text = kitTr("addons.reload")
+        layoutChips()
+        service = m.global.addons
+        service.observeFieldScoped("addons", "render")
+        service.observeFieldScoped("collection", "render")
+        service.observeFieldScoped("collectionState", "render")
+        service.observeFieldScoped("pending", "render")
+        m.global.observeFieldScoped("setupAddress", "renderPhone")
+        renderPhone()
+    end if
+    render()
+end sub
+
+sub layoutChips()
+    x = 0
+    for each id in ["installed", "all", "add", "search", "reload"]
+        c = m.chips[id]
+        c.translation = [x, 0]
+        x += c.width + 14
+    end for
+    m.chips.installed.selected = m.view = "installed"
+    m.chips.all.selected = m.view = "all"
+end sub
+
+sub renderPhone()
+    address = m.global.setupAddress
+    text = kitTr("addons.phoneUnavailable")
+    if address <> invalid and address <> "" then text = kitTrFormat("addons.phoneSetup", [address])
+    m.top.findNode("phoneText").text = text
+end sub
+
+' ---------------------------------------------------------------- list
+
+sub render()
+    service = m.global.addons
+    installedIds = {}
+    for each a in service.addons
+        installedIds[a.manifest.id] = true
+    end for
+    if m.view = "installed"
+        source = service.addons
+    else
+        source = addonBuiltins()
+        source.append(service.collection)
+    end if
+    m.entries = []
+    items = []
+    for each entry in source
+        if addonMatchesQuery(entry.manifest, m.query)
+            m.entries.push(entry)
+            items.push(addonRowItem(entry, installedIds))
+        end if
+    end for
+    ' Unless searching, the All view shows the first 25 collection entries.
+    if m.view = "all" and m.query = "" and items.count() > 31
+        items = slice(items, 31)
+        m.entries = slice(m.entries, 31)
+    end if
+    if m.view = "installed" and items.count() = 0
+        items.push({ kind: "nav", title: kitTr("addons.empty") })
+        m.entries.push({ action: "add" })
+    end if
+    if m.view = "all" and service.collectionState <> "ready"
+        if service.collectionState = "loading"
+            items.push({ kind: "info", title: kitTr("addons.loadingCollection") })
+        else
+            items.push({ kind: "nav", title: kitTr("addons.loadCollection") })
+            m.entries.push({ action: "collection" })
+        end if
+    end if
+    m.list.items = items
+    onFocusIndex()
+    if m.global.addons.pending = 0 and m.readySent <> true
+        m.readySent = true
+        kitReady("addons")
+    end if
+end sub
+
+function slice(list as object, n as integer) as object
+    out = []
+    for i = 0 to n - 1
+        if i < list.count() then out.push(list[i])
+    end for
+    return out
+end function
+
+sub onFocusIndex()
+    i = m.list.focusIndex
+    entry = invalid
+    if i >= 0 and i < m.entries.count() then entry = m.entries[i]
+    detail = m.top.findNode("detail")
+    detail.visible = entry <> invalid and entry.manifest <> invalid
+    if not detail.visible then return
+    row = addonRowItem(entry, installedSet())
+    if row.installed then eyebrow = kitTr("addons.badge.installed") else eyebrow = kitTr("addons.filter.all")
+    m.top.findNode("detailEyebrow").text = UCase(eyebrow)
+    m.top.findNode("detailName").text = row.name
+    meta = "v." + row.version
+    if row.types <> "" then meta += "   " + row.types
+    m.top.findNode("detailMeta").text = meta
+    m.top.findNode("detailDescription").text = row.description
+    m.top.findNode("detailHost").text = addonHost(entry.url)
+    if row.installed then hint = kitTr("addons.hint.installed") else hint = kitTr("addons.hint.install")
+    m.top.findNode("detailHint").text = hint
+end sub
+
+function installedSet() as object
+    ids = {}
+    for each a in m.global.addons.addons
+        ids[a.manifest.id] = true
+    end for
+    return ids
+end function
+
+' ---------------------------------------------------------------- actions
+
+sub onChip(event as object)
+    id = event.getRoSGNode().id
+    if id = "installed" or id = "all"
+        m.view = id
+        m.query = ""
+        if id = "all" and m.global.addons.collectionState = "idle" then m.global.addons.callFunc("loadCollection", {})
+        layoutChips()
+        render()
+    else if id = "add"
+        askForUrl()
+    else if id = "search"
+        askForQuery()
+    else if id = "reload"
+        kitToast(kitTr("status.reloadingAddons"), { icon: "refresh" })
+        m.global.addons.callFunc("load", {})
+    end if
+end sub
+
+sub onSelected(event as object)
+    entry = m.entries[event.getData()]
+    if entry.action = "add" then askForUrl()
+    if entry.action = "collection" then m.global.addons.callFunc("loadCollection", {})
+    if entry.manifest = invalid then return
+    m.selected = entry
+    if installedSet().DoesExist(entry.manifest.id)
+        showDialog(entry, [{ id: "share", text: kitTr("common.share"), icon: "share" }, { id: "uninstall", text: kitTr("common.uninstall"), icon: "trash" }, { id: "done", text: kitTr("common.done") }])
+    else if entry.url = ""
+        showDialog(entry, [{ id: "done", text: kitTr("common.done") }])
+    else
+        showDialog(entry, [{ id: "install", text: kitTr("common.install"), icon: "plus", variant: "primary" }, { id: "done", text: kitTr("common.done") }])
+    end if
+end sub
+
+sub showDialog(entry as object, actions as object)
+    mf = entry.manifest
+    lines = []
+    lines.push(kitTr("dialog.addon.version") + " " + kitDefault(mf.version, ""))
+    if type(mf.types) = "roArray" then lines.push(kitTr("dialog.addon.types") + " " + mf.types.join(", "))
+    if mf.description <> invalid then lines.push(mf.description)
+    ' Installed add-ons may carry private keys; catalog entries are public.
+    source = entry.url
+    if installedSet().DoesExist(mf.id) then source = addonHost(entry.url)
+    lines.push(kitTr("dialog.addon.manifest") + " " + source)
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = kitDefault(mf.name, "")
+    d.message = lines.join(Chr(10))
+    d.actions = actions
+    d.observeFieldScoped("result", "onDialogResult")
+    kitShowModal(d)
+end sub
+
+sub onDialogResult(event as object)
+    r = event.getData()
+    entry = m.selected
+    if r = "install"
+        m.global.addons.callFunc("install", { url: entry.url })
+    else if r = "uninstall"
+        m.global.addons.callFunc("uninstall", { id: entry.manifest.id })
+    else if r = "share"
+        share(entry)
+    end if
+end sub
+
+' Private add-on URLs carry debrid keys; only the host is shown for those.
+sub share(entry as object)
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = kitTr("dialog.shareAddon.title")
+    if addonUrlLooksPrivate(entry.url)
+        d.message = kitTr("dialog.shareAddon.privateHidden") + Chr(10) + addonHost(entry.url)
+    else
+        d.message = kitTr("dialog.shareAddon.manifestUrl") + Chr(10) + entry.url + Chr(10) + Chr(10) + kitTr("dialog.shareAddon.warning")
+    end if
+    d.actions = [{ id: "done", text: kitTr("common.done") }]
+    kitShowModal(d)
+end sub
+
+sub askForUrl()
+    d = CreateObject("roSGNode", "KInputDialog")
+    d.title = kitTr("dialog.manifest.title")
+    d.message = kitTr("dialog.manifest.message")
+    d.placeholder = "https://.../manifest.json"
+    d.doneText = kitTr("common.install")
+    d.observeFieldScoped("result", "onUrlResult")
+    kitShowModal(d)
+end sub
+
+sub onUrlResult(event as object)
+    r = event.getData()
+    if r.action = "done" then m.global.addons.callFunc("install", { url: r.text })
+end sub
+
+sub askForQuery()
+    if m.view = "all" and m.global.addons.collectionState = "idle" then m.global.addons.callFunc("loadCollection", {})
+    d = CreateObject("roSGNode", "KInputDialog")
+    d.title = kitTr("dialog.addonSearch.title")
+    if m.view = "all" then d.message = kitTr("dialog.addonSearch.messageAll") else d.message = kitTr("dialog.addonSearch.messageInstalled")
+    d.text = m.query
+    d.doneText = kitTr("common.search")
+    d.observeFieldScoped("result", "onQueryResult")
+    kitShowModal(d)
+end sub
+
+sub onQueryResult(event as object)
+    r = event.getData()
+    if r.action <> "done" then return
+    m.query = r.text
+    render()
+end sub
