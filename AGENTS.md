@@ -92,6 +92,10 @@ Checked by `npm run verify` (lint rule in brackets):
 - No device-only traps: never extend a component that defines `onKeyEvent`
   [extends-key-handler], use `kitIsGroup` instead of `isSubtype("Group")`
   [issubtype-group], mark focus targets with `navigable` [native-focusable].
+  Screen-level keys go through KScene hooks (`handleBack`, `handleOptions`;
+  D21), not a screen `onKeyEvent`.
+- Node ids never repeat an id used inside an earlier child component, since
+  `findNode` is depth first [id-shadowed]; kit internals use `kit` prefixes.
 - bslint (`bslint.json`) runs inside the build; its findings fail the build
   like compiler errors. Unused callFunc parameters are named `_args`.
 - Generated docs match their sources [gen --check]; goldens match [shots].
