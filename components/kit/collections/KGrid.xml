@@ -28,6 +28,8 @@
         <field id="selected" type="integer" alwaysNotify="true" />
         <!-- Fires when focus is within two rows of the end. -->
         <field id="nearEnd" type="boolean" alwaysNotify="true" />
+        <!-- Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). -->
+        <field id="handlesContext" type="boolean" value="false" />
         <!-- Fires with the focused index when the options (*) key is pressed: the item's context action. -->
         <field id="contextAction" type="integer" alwaysNotify="true" />
         <field id="composite" type="boolean" value="true" />

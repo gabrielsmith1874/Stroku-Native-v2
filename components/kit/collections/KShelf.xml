@@ -27,6 +27,8 @@
         <field id="height" type="float" value="0" />
         <!-- False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. -->
         <field id="inView" type="boolean" value="true" onChange="updateWindow" />
+        <!-- Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). -->
+        <field id="handlesContext" type="boolean" value="false" />
         <!-- Fires with the focused index when the options (*) key is pressed: the item's context action. -->
         <field id="contextAction" type="integer" alwaysNotify="true" />
         <field id="composite" type="boolean" value="true" />

@@ -8,6 +8,7 @@ sub init()
     m.seasonsTabs.observeField("changed", "onSeasonChanged")
     m.list.observeField("selected", "onEpisodeSelected")
     m.list.observeField("contextAction", "onContextAction")
+    m.list.handlesContext = true
     m.status.observeField("action", "onStatusAction")
     m.top.initialFocus = "episodes"
     m.top.observeField("active", "onActive")

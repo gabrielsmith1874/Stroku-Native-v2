@@ -15,6 +15,7 @@ sub init()
     m.grid.observeField("focusIndex", "onGridFocus")
     m.grid.observeField("selected", "onGridSelected")
     m.grid.observeField("contextAction", "onGridContext")
+    m.grid.handlesContext = true
     m.rows = {}
     for each kind in ["movie", "series", "channel"]
         shelf = m.top.findNode("row" + UCase(Left(kind, 1)) + Mid(kind, 2))
@@ -22,6 +23,7 @@ sub init()
         shelf.observeField("focusedItem", "onShelfFocus")
         shelf.observeField("selected", "onShelfSelected")
         shelf.observeField("contextAction", "onShelfContext")
+        shelf.handlesContext = true
         m.rows[kind] = shelf
     end for
     m.filters = { type: "movie", catalog: "Popular", genre: "None" }

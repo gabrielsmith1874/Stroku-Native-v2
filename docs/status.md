@@ -69,10 +69,18 @@ Other:
 
 ## Not verified
 
-- Player key fixes (overlay focus, auto-hide after resume, menu close) and
-  the Library backdrop from fetched meta: traced on the TV with the old
-  build, fixed and green in the emulator, but `player-overlay-keys` has not
-  run against the new build yet. It needs the owner to sideload first.
+- Nothing after commit ef4352f has run on the TV. The last device run used
+  an older sideload (no build stamp yet). Emulator-only so far: player
+  overlay focus and auto-hide, KScene focus release before focusing an
+  ancestor, Back restoring focus memory, the modal focus guard,
+  `handlesOptions` and collections passing `*` up (`handlesContext`),
+  KSlider / KMenuDialog key capture, `uiScale`, the language switch, the
+  Library backdrop, Discover, Search, Settings, and the contentId deep link.
+  Next: owner runs `npm run sideload`, then `device:check --no-install`
+  (the build stamp check confirms the TV runs `out/`).
+- `player-overlay-keys` streams Apple's public HLS sample, so it needs the TV
+  to reach devstreaming-cdn.apple.com.
+- Five translations lack accents (inherited from the old app's strings).
 - On device: generated 9-patch shapes and Inter fonts look right to the
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
   UI scaling (D3), and memory with many shelves are not measured.
@@ -82,6 +90,8 @@ Other:
 
 ## Last session
 
-2026-10-06: project created; kit, tooling, gate, Board, brand, device gate,
-bslint. Device bugs fixed: base-class onKeyEvent (guarded), isSubtype("Group")
-on plain Groups, synchronous image loads in the emulator. Nothing committed.
+2026-10-06: slices E to G committed (Library, Calendar, link flow; player
+key fixes found on the TV; Discover, Search, deep link; Settings, quick
+actions, Support). Parity checklist complete in the emulator. Tooling:
+build stamp check in device.mjs, console history ignored before launch,
+lint `id-shadowed`, wider shot settle window.

@@ -7,6 +7,7 @@ sub init()
     m.status = m.top.findNode("status")
     m.list.observeField("selected", "onStreamSelected")
     m.list.observeField("contextAction", "onContextAction")
+    m.list.handlesContext = true
     m.status.observeField("action", "onStatusAction")
     m.top.initialFocus = "streams"
     m.top.observeField("active", "onActive")
