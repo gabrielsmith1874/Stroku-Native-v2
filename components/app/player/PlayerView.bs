@@ -102,8 +102,14 @@ sub onState()
         m.buttons.playPause.text = kitTr("player.play")
         showOverlay()
     else if state = "finished"
-        saveProgress(true)
-        endPlayback("finished", "")
+        ' A source that refuses the session (a debrid link busy with the last
+        ' one) "finishes" at once; that is a failure, never a watched title.
+        if m.video.position < 3
+            endPlayback("error", kitTr("player.error"))
+        else
+            saveProgress(true)
+            endPlayback("finished", "")
+        end if
     else if state = "error"
         msg = m.video.errorMsg
         if msg = invalid or msg = "" then msg = kitTr("player.error")
