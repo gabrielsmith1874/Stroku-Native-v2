@@ -150,6 +150,15 @@ for (const [, { file, list }] of elements) {
     }
 }
 
+// Every UI string ships in all six languages (parity section 8); kitTr's
+// English fallback is for add-on content, not for forgotten keys.
+const enKeys = Object.keys(JSON.parse(fs.readFileSync('design/i18n/en.json', 'utf8')));
+for (const f of fs.readdirSync('design/i18n').filter((n) => n.endsWith('.json') && n !== 'en.json')) {
+    const other = JSON.parse(fs.readFileSync(path.join('design/i18n', f), 'utf8'));
+    const missing = enKeys.filter((k) => !(k in other));
+    if (missing.length) report(path.join('design/i18n', f), 1, 'i18n-missing', `${missing.length} key(s) not translated: ${missing.slice(0, 5).join(', ')}`, 'add them in the same ASCII style as the file');
+}
+
 // Stories must target something that exists.
 const allComponents = new Set(walk('components', '.xml').map((f) => parseComponent(f)?.name).filter(Boolean));
 for (const s of scanStories()) {

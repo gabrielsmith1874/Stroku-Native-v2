@@ -191,3 +191,6 @@ cause, fix.
   9-patch corners and text, is only visible on hardware: a Roku player with
   Display type set to 720p. Roku TVs cannot switch, so the Hisense only
   covers 1080p. `device:check` prints the UI resolution it ran on.
+- **New English strings silently fell back to English in five locales.** 38
+  keys added during the rebuild were never translated. Lint `i18n-missing`
+  now fails until every locale has every key (same ASCII style).

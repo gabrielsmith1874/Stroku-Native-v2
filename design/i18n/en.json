@@ -223,7 +223,6 @@
   "noStreams.noStreamAddon": "No installed add-on can provide a playable stream for this title. Press * to add or configure a stream add-on, then try again.",
   "noStreams.title": "No streams found",
   "noStreams.torrentOnly": "They returned {0} raw torrent result(s), but Roku cannot play torrents without a direct URL.",
-  "page.comingSoon": "This tab is being rebuilt. It arrives in a later update.",
   "player.audio.none": "No alternate audio tracks available",
   "player.audio.trackNumber": "Audio track {0}",
   "player.error": "The Roku could not play this file. Try another release or codec.",

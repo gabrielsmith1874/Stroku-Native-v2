@@ -10,9 +10,13 @@ sub init()
     done.text = kitTr("common.done")
     done.observeField("pressed", "onDone")
     m.top.initialFocus = "done"
+    m.opened = CreateObject("roTimespan")
     kitReady("support")
 end sub
 
+' A held OK repeats into the new screen; presses in its first 400 ms are the
+' one that opened it (parity section 9).
 sub onDone()
+    if m.opened.TotalMilliseconds() < 400 then return
     kitBack()
 end sub
