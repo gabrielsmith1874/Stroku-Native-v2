@@ -73,7 +73,7 @@ Functions: `focusRect()`, `focusEnter()`, `updateItem()`
 
 ### KScrollView
 
-Vertical page scroller. Descendants that declare an `inView` field are told whether they are within a screen of the viewport, so off-screen rows skip image loads; those starting above the viewport are hidden. Put page content inside it; when focus moves to a descendant, KScene asks it to scroll so the focused node sits `anchor` px below the viewport top, unless the node already fits on the first page. Scrolls by translating itself, so place it at the viewport's top-left.
+Vertical page scroller. Descendants that declare an `inView` field are told whether they are within a screen of the viewport, so off-screen rows skip image loads; those starting above the viewport get `clipped` (content hidden, still focusable). Put page content inside it; when focus moves to a descendant, KScene asks it to scroll so the focused node sits `anchor` px below the viewport top, unless the node already fits on the first page. Scrolls by translating itself, so place it at the viewport's top-left.
 
 Extends `Group`. Story: `BoardPageStory`.
 
@@ -104,10 +104,11 @@ Extends `Group`. Story: `KShelfStory`.
 | `gap` | float | `24` | Space between cards in px. |
 | `viewportWidth` | float | `1680` | Visible row width in px; cards beyond it are scrolled to. |
 | `focusIndex` | integer | `0` | Index of the current card; kept while the row is unfocused. |
-| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid. |
+| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid; fires again when the row regains focus. |
 | `selected` | integer |  | Fires with the index on OK. |
 | `height` | float | `0` | Total height including header and card titles. Read-only. |
 | `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. |
+| `clipped` | boolean | `false` | True while scrolled above the page viewport (set by KScrollView): the row hides its content but stays a focus target. |
 | `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
 | `composite` | boolean | `true` |  |
