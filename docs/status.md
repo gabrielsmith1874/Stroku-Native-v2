@@ -69,12 +69,12 @@ Other:
 
 ## Not verified
 
-- `device:check` on the Hisense TV (1080p UI), build efeea20: green for
-  shell focus, Back and exit, series and streams, player overlay keys, the
-  Discover filter menu, quick actions plus the scale slider, the language
-  switch, signed-in Calendar (with Back restoring focus), and Search typed
-  with ECP literal keys. `library-signed-in` failed there (Up skipped a row);
-  fixed in 69c45c5, which still needs a sideload and a rerun.
+- `device:check` is green on the Hisense TV (1080p UI) for build 25d5d53,
+  all 11 scenarios: shell focus, Back and exit, series and streams, player
+  overlay keys, Discover filter menu, quick actions plus scale slider,
+  language switch, signed-in Library and Calendar, and Search. The signed-in
+  scenarios need the TV linked to a Stremio account with saved titles,
+  history, and series.
 - 720p (HD UI) is not verified on hardware. D22 adds an HD shape set; a
   check needs a Roku player with Display type set to 720p, since the
   emulator cannot show Roku's FHD-to-HD scaling.
