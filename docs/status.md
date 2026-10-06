@@ -74,8 +74,9 @@ Other:
   Discover filter menu, and quick actions plus the Settings scale slider.
   Not covered by a scenario yet: the language switch, Library and Calendar
   signed in, Search.
-- 720p (HD UI) is not verified: it needs a Roku player with Display type set
-  to 720p; the emulator cannot show Roku's FHD-to-HD scaling.
+- 720p (HD UI) is not verified on hardware. D22 adds an HD shape set; a
+  check needs a Roku player with Display type set to 720p, since the
+  emulator cannot show Roku's FHD-to-HD scaling.
 - `player-overlay-keys` streams Apple's public HLS sample, so it needs the TV
   to reach devstreaming-cdn.apple.com.
 - Five translations lack accents (inherited from the old app's strings).

@@ -54,17 +54,10 @@ function main() {
     fs.rmSync(GEN, { recursive: true, force: true });
     for (const d of [SHAPES, ICONS, KITGEN]) fs.mkdirSync(d, { recursive: true });
 
-    for (const r of shapeRadii()) {
-        writePatch(path.join(SHAPES, `fill-${r}.9.png`), r, (x, y, s) => roundRectCoverage(x, y, s, s, r));
-        writePatch(path.join(SHAPES, `mask-${r}.9.png`), r, (x, y, s) => 1 - roundRectCoverage(x, y, s, s, r));
-    }
-    for (const { r, w } of ringSpecs()) {
-        const corner = Math.max(r, w);
-        writePatch(path.join(SHAPES, `ring-${r}-${w}.9.png`), corner, (x, y, s) =>
-            roundRectCoverage(x, y, s, s, r) - roundRectCoverage(x - w, y - w, s - 2 * w, s - 2 * w, Math.max(0, r - w)),
-        );
-    }
-    for (const r of shapeRadii()) writeShadow(path.join(SHAPES, `shadow-${r}.9.png`), r);
+    // FHD set, and an HD set at 2/3 size for 720p devices, where Roku scales
+    // this FHD-only app down (D3, D22). File names keep the FHD radius.
+    writeShapes(SHAPES, 1);
+    writeShapes(path.join(SHAPES, 'hd'), 2 / 3);
 
     for (const dir of ['toBottom', 'toTop', 'toRight', 'toLeft']) writeGradient(path.join(GEN, 'images', 'kit', `grad-${dir}.png`), dir);
     writeSpinner(path.join(GEN, 'images', 'kit', 'spinner.png'));
@@ -108,6 +101,26 @@ const SS = 4; // supersampling per axis for antialiasing
 // faded toward one edge.
 const STRETCH = 8;
 
+// Fill, mask, ring, and shadow 9-patches with geometry multiplied by `scale`.
+function writeShapes(dir, scale) {
+    fs.mkdirSync(dir, { recursive: true });
+    const px = (v) => Math.round(v * scale);
+    const stretch = Math.max(2, px(STRETCH));
+    for (const r of shapeRadii()) {
+        const sr = r * scale;
+        writePatch(path.join(dir, `fill-${r}.9.png`), px(r), (x, y, s) => roundRectCoverage(x, y, s, s, sr), stretch);
+        writePatch(path.join(dir, `mask-${r}.9.png`), px(r), (x, y, s) => 1 - roundRectCoverage(x, y, s, s, sr), stretch);
+        writeShadow(path.join(dir, `shadow-${r}.9.png`), sr, tokens.shadow.blur * scale, stretch);
+    }
+    for (const { r, w } of ringSpecs()) {
+        const sr = r * scale;
+        const sw = Math.max(1, w * scale);
+        writePatch(path.join(dir, `ring-${r}-${w}.9.png`), px(Math.max(r, w)), (x, y, s) =>
+            roundRectCoverage(x, y, s, s, sr) - roundRectCoverage(x - sw, y - sw, s - 2 * sw, s - 2 * sw, Math.max(0, sr - sw)),
+        stretch);
+    }
+}
+
 function roundRectCoverage(px, py, w, h, r) {
     let hit = 0;
     for (let sy = 0; sy < SS; sy++) {
@@ -124,9 +137,9 @@ function roundRectCoverage(px, py, w, h, r) {
 }
 
 // A 9-patch whose fixed corners are `corner` px and whose stretchable middle is
-// STRETCH px. White RGB everywhere so blendColor can tint it to any token.
-function writePatch(file, corner, coverage) {
-    const inner = corner * 2 + STRETCH;
+// `stretch` px. White RGB everywhere so blendColor can tint it to any token.
+function writePatch(file, corner, coverage, stretch = STRETCH) {
+    const inner = corner * 2 + stretch;
     const png = new PNG({ width: inner + 2, height: inner + 2 });
     png.data.fill(0);
     for (let y = 0; y < inner; y++) {
@@ -135,7 +148,7 @@ function writePatch(file, corner, coverage) {
             setPx(png, x + 1, y + 1, 255, 255, 255, Math.round(a * 255));
         }
     }
-    markStretch(png, corner + 1, corner + STRETCH);
+    markStretch(png, corner + 1, corner + stretch);
     fs.writeFileSync(file, PNG.sync.write(png));
 }
 
@@ -156,10 +169,9 @@ function setPx(png, x, y, r, g, b, a) {
 
 // Soft shadow as a blurred rounded rect. The 9-patch draws `blur` px outside
 // the box on every side; KBox offsets it by -blur and adds 2*blur to its size.
-function writeShadow(file, r) {
-    const { blur } = tokens.shadow;
-    const corner = r + blur * 2;
-    const inner = corner * 2 + STRETCH;
+function writeShadow(file, r, blur, stretch) {
+    const corner = Math.round(r + blur * 2);
+    const inner = corner * 2 + stretch;
     const png = new PNG({ width: inner + 2, height: inner + 2 });
     png.data.fill(0);
     for (let y = 0; y < inner; y++) {
@@ -170,7 +182,7 @@ function writeShadow(file, r) {
             setPx(png, x + 1, y + 1, 255, 255, 255, Math.round(a * 255));
         }
     }
-    markStretch(png, corner + 1, corner + STRETCH);
+    markStretch(png, corner + 1, corner + stretch);
     fs.writeFileSync(file, PNG.sync.write(png));
 }
 

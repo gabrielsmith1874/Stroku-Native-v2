@@ -51,11 +51,22 @@ function kitFitRadius(radius as float, w as float, h as float, available as obje
 end function
 
 function kitShapeUri(shape as string, radius as integer) as string
-    return "pkg:/images/kit/shape/" + shape + "-" + StrI(radius).Trim() + ".9.png"
+    return kitShapeDir() + shape + "-" + StrI(radius).Trim() + ".9.png"
 end function
 
 function kitRingUri(radius as integer, width as integer) as string
-    return "pkg:/images/kit/shape/ring-" + StrI(radius).Trim() + "-" + StrI(width).Trim() + ".9.png"
+    return kitShapeDir() + "ring-" + StrI(radius).Trim() + "-" + StrI(width).Trim() + ".9.png"
+end function
+
+' Roku scales this FHD-only app down on HD and SD devices. In case 9-patch
+' corners keep their pixel size there, those devices get a 2/3-size set
+' (D22; unverified on hardware).
+function kitShapeDir() as string
+    if m.kitShapeDir = invalid
+        m.kitShapeDir = "pkg:/images/kit/shape/"
+        if CreateObject("roDeviceInfo").GetUIResolution().name <> "FHD" then m.kitShapeDir += "hd/"
+    end if
+    return m.kitShapeDir
 end function
 
 function kitIconUri(name as string) as string

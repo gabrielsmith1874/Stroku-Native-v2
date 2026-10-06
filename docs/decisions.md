@@ -296,3 +296,21 @@ Controls that must capture keys while active are kit components (KSlider,
 KMenuDialog) that own their `onKeyEvent`.
 Consequences: Screens stay free of `onKeyEvent`. New screen-level keys get a
 hook in KScene rather than a handler on the screen.
+
+## D22. HD shape set for 720p devices
+
+Status: Accepted
+Date: 2026-10-06
+Context: The app is FHD-only (D3) and Roku scales it down on HD devices. If
+9-patch corners keep their pixel size there, FHD corners would be too
+large and small boxes would fall below a patch's minimum size. No HD
+device is available to check.
+Decision: `tools/gen.mjs` writes every fill, mask, ring, and shadow 9-patch
+twice: FHD in `images/kit/shape/`, and at 2/3 size in
+`images/kit/shape/hd/` (same file names, keyed by FHD radius).
+`kitShapeDir()` picks `hd/` when `roDeviceInfo` reports a UI resolution
+other than FHD.
+Consequences: If Roku does scale 9-patch corners, HD corners come out
+slightly smaller than designed, never broken. Verify on a Roku player set
+to 720p when one is available; `tools/emu.mjs --mode 720p` only proves the
+files load (the emulator draws the FHD scene at full size).
