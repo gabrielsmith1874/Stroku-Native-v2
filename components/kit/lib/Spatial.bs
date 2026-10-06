@@ -1,0 +1,91 @@
+' Spatial navigation math. Pure functions over rect AAs ({x, y, width, height}
+' in scene coordinates) so the focus engine's behavior is unit tested headlessly.
+
+' Index of the best candidate in `direction` ("left" | "right" | "up" | "down")
+' from `origin`, or -1 when nothing lies that way.
+'
+' A candidate qualifies when its center is past the origin's center and its
+' near edge is no more than half a box behind the origin's far edge, which
+' tolerates overlap from focus scaling. Among qualifiers, the one in the same
+' row/column wins over a closer one off-axis: cross-axis gaps cost 3x. The
+' tie-breaker is the distance from the origin's center to the candidate's
+' extent, not to its center, so a row far wider than the screen (a shelf)
+' still counts as straight ahead.
+function kitSpatialPick(origin as object, rects as object, direction as string) as integer
+    best = -1
+    bestScore = 0.0
+    ocx = origin.x + origin.width / 2
+    ocy = origin.y + origin.height / 2
+    for i = 0 to rects.count() - 1
+        r = rects[i]
+        cx = r.x + r.width / 2
+        cy = r.y + r.height / 2
+        ahead = false
+        if direction = "right"
+            ahead = cx > ocx
+            primary = r.x - (origin.x + origin.width)
+            slack = kitSpatialMin(origin.width, r.width) / 2
+            cross = kitSpatialGap(origin.y, origin.height, r.y, r.height)
+            offset = kitSpatialGap(ocy, 0, r.y, r.height)
+        else if direction = "left"
+            ahead = cx < ocx
+            primary = origin.x - (r.x + r.width)
+            slack = kitSpatialMin(origin.width, r.width) / 2
+            cross = kitSpatialGap(origin.y, origin.height, r.y, r.height)
+            offset = kitSpatialGap(ocy, 0, r.y, r.height)
+        else if direction = "down"
+            ahead = cy > ocy
+            primary = r.y - (origin.y + origin.height)
+            slack = kitSpatialMin(origin.height, r.height) / 2
+            cross = kitSpatialGap(origin.x, origin.width, r.x, r.width)
+            offset = kitSpatialGap(ocx, 0, r.x, r.width)
+        else if direction = "up"
+            ahead = cy < ocy
+            primary = origin.y - (r.y + r.height)
+            slack = kitSpatialMin(origin.height, r.height) / 2
+            cross = kitSpatialGap(origin.x, origin.width, r.x, r.width)
+            offset = kitSpatialGap(ocx, 0, r.x, r.width)
+        else
+            return -1
+        end if
+        ' Older Roku OS releases lack `continue for`, so qualification is a flag.
+        if ahead and primary >= -slack
+            if primary < 0 then primary = 0
+            score = primary + cross * 3 + offset * 0.1
+            if best = -1 or score < bestScore
+                best = i
+                bestScore = score
+            end if
+        end if
+    end for
+    return best
+end function
+
+' Index of the first rect in reading order (top row first, then leftmost), or
+' -1 for an empty list. Rects whose tops are within `rowTolerance` px share a row.
+function kitSpatialFirst(rects as object) as integer
+    rowTolerance = 24
+    best = -1
+    for i = 0 to rects.count() - 1
+        r = rects[i]
+        if best = -1
+            best = i
+        else
+            b = rects[best]
+            if r.y < b.y - rowTolerance or (Abs(r.y - b.y) <= rowTolerance and r.x < b.x) then best = i
+        end if
+    end for
+    return best
+end function
+
+' Gap between two 1-D ranges, 0 when they overlap.
+function kitSpatialGap(aStart as float, aSize as float, bStart as float, bSize as float) as float
+    if bStart > aStart + aSize then return bStart - (aStart + aSize)
+    if aStart > bStart + bSize then return aStart - (bStart + bSize)
+    return 0
+end function
+
+function kitSpatialMin(a as float, b as float) as float
+    if a < b then return a
+    return b
+end function

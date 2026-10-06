@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KListItem,KSwitch -->
+<!-- @steps wait:ready,shot:default,key:down,key:down,key:down,sleep:500,shot:toggle-focused -->
+<component name="KListStory" extends="Group">
+    <children>
+        <KText text="Lists" variant="h1" translation="[120, 80]" />
+        <KList id="list" translation="[120, 200]" width="900" viewportHeight="800" />
+    </children>
+</component>

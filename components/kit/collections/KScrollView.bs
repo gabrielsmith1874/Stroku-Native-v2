@@ -1,0 +1,54 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.base = invalid
+end sub
+
+sub scrollIntoView(node as object)
+    ' The resting translation is captured on first use; layout code sets it.
+    if m.base = invalid then m.base = m.top.translation
+    r = node.sceneBoundingRect()
+    ' Position within the content from the translation chain, not the scene
+    ' rect, which is skewed while a previous scroll is still animating.
+    contentY = 0
+    n = node
+    while n <> invalid and not n.isSameNode(m.top)
+        contentY += n.translation[1]
+        n = n.getParent()
+    end while
+    vh = m.top.viewportHeight
+
+    target = contentY - m.top.anchor
+    if contentY + r.height + m.top.bottomMargin <= vh then target = 0
+    contentHeight = m.top.localBoundingRect().height
+    maxOffset = contentHeight - vh
+    if maxOffset < 0 then maxOffset = 0
+    target = kitClamp(target, 0, maxOffset)
+    if target = m.top.offset then return
+    m.top.offset = target
+    kitAnimate(m.top, "translation", [m.base[0], m.base[1] - target], { duration: kitTheme().motion.slow })
+    updateVisibility()
+end sub
+
+' Marks content within one viewport above or below the visible area as in
+' view; everything else defers its image loads.
+sub updateVisibility(_args = {} as object)
+    top = m.top.offset - m.top.viewportHeight
+    bottom = m.top.offset + m.top.viewportHeight * 2
+    markVisibility(m.top, 0, top, bottom, 0)
+end sub
+
+sub markVisibility(node as object, baseY as float, top as float, bottom as float, depth as integer)
+    for i = 0 to node.getChildCount() - 1
+        c = node.getChild(i)
+        if kitIsGroup(c)
+            y = baseY + c.translation[1]
+            if c.hasField("inView")
+                h = c.localBoundingRect().height
+                c.inView = y + h >= top and y <= bottom
+            else if depth < 3
+                markVisibility(c, y, top, bottom, depth + 1)
+            end if
+        end if
+    end for
+end sub

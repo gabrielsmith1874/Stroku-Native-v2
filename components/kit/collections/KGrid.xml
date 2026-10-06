@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Vertical grid of cards (KPosterCard by default) that scrolls inside its viewport. One focus target for the engine (composite): arrows move between cells, leaving the grid at its edges. Fires `nearEnd` when focus reaches the last rows so pages can be appended with appendItems(). -->
+<component name="KGrid" extends="Group">
+    <interface>
+        <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
+        <field id="navigable" type="boolean" value="true" />
+        <!-- Array of item AAs handed to each card's `item`. Setting it rebuilds the grid. -->
+        <field id="items" type="array" onChange="build" />
+        <!-- Card component; it must expose item, width, height, focused, load. -->
+        <field id="itemComponent" type="string" value="KPosterCard" />
+        <!-- Cards per row. -->
+        <field id="columns" type="integer" value="7" />
+        <!-- Card artwork width in px. -->
+        <field id="itemWidth" type="float" value="220" />
+        <!-- Card artwork height in px. -->
+        <field id="itemHeight" type="float" value="330" />
+        <!-- Vertical distance between rows in px, including card titles. -->
+        <field id="rowStride" type="float" value="420" />
+        <!-- Horizontal space between cards in px. -->
+        <field id="gap" type="float" value="24" />
+        <!-- Visible height in px. -->
+        <field id="viewportHeight" type="float" value="800" />
+        <!-- Index of the current card. -->
+        <field id="focusIndex" type="integer" value="0" onChange="onFocusIndex" />
+        <!-- Fires with the card index on OK. -->
+        <field id="selected" type="integer" alwaysNotify="true" />
+        <!-- Fires when focus is within two rows of the end. -->
+        <field id="nearEnd" type="boolean" alwaysNotify="true" />
+        <field id="composite" type="boolean" value="true" />
+        <function name="focusRect" />
+        <function name="focusEnter" />
+        <!-- Append more items without rebuilding (pagination). -->
+        <function name="appendItems" />
+    </interface>
+    <children>
+        <Group id="track" />
+    </children>
+</component>

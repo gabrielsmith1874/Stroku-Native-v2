@@ -1,0 +1,10 @@
+sub init()
+    items = []
+    titles = ["Glass Orchard", "Iron Atlas", "Silent Harbor", "Paper Kingdom", "Velvet Signal", "Hollow Frontier", "Golden Archive", "Midnight Garden", "Crimson Circuit", "Last Lantern", "Distant Echo", "Northern Meridian"]
+    for i = 0 to titles.count() - 1
+        progress = 0
+        if i = 1 then progress = 0.4
+        items.push({ title: titles[i], poster: "https://fixtures.stroku.test/art/poster/shelf" + StrI(i).Trim() + ".png?title=" + titles[i].EncodeUriComponent(), progress: progress })
+    end for
+    m.top.findNode("shelf").items = items
+end sub

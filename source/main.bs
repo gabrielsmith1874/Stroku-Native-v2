@@ -1,0 +1,15 @@
+' The scene is KScene itself, configured here. Subclassing it would hide its
+' onKeyEvent on devices (docs/pitfalls.md), so app setup lives in Main.
+sub Main(args as object)
+    screen = CreateObject("roSGScreen")
+    port = CreateObject("roMessagePort")
+    screen.setMessagePort(port)
+    scene = screen.CreateScene("KScene")
+    screen.show()
+    scene.initialScreen = "BoardScreen"
+    scene.launchArgs = args
+    while true
+        msg = wait(0, port)
+        if type(msg) = "roSGScreenEvent" and msg.isScreenClosed() then return
+    end while
+end sub

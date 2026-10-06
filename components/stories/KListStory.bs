@@ -1,0 +1,13 @@
+sub init()
+    m.top.findNode("list").items = [
+        { kind: "header", title: "ACCOUNT" },
+        { title: "Stremio account", value: "Not connected", icon: "user" },
+        { title: "Refresh library", subtitle: "Pull the latest items from Stremio", icon: "library" },
+        { kind: "header", title: "EPISODES" },
+        { kind: "toggle", title: "Blur unwatched episode images", on: true },
+        { kind: "toggle", title: "Enable subtitles by default", on: false },
+        { kind: "value", title: "Text size", value: "Medium" },
+        { title: "Disabled row", disabled: true },
+        { kind: "info", title: "App version", value: "2.0.1" }
+    ]
+end sub

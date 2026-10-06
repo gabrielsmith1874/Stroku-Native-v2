@@ -1,0 +1,49 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.placeholderBox = m.top.findNode("placeholderBox")
+    m.image = m.top.findNode("image")
+    m.mask = m.top.findNode("mask")
+    m.image.observeField("loadStatus", "onLoadStatus")
+    layout()
+end sub
+
+sub layout()
+    w = Int(m.top.width + 0.5)
+    h = Int(m.top.height + 0.5)
+    theme = kitTheme()
+    r = kitFitRadius(m.top.radius, w, h, theme.shapeRadii)
+
+    m.placeholderBox.width = w
+    m.placeholderBox.height = h
+    m.placeholderBox.radius = r
+    m.placeholderBox.color = m.top.placeholder
+
+    m.image.width = w
+    m.image.height = h
+    m.image.loadWidth = w
+    m.image.loadHeight = h
+    m.image.loadDisplayMode = m.top.displayMode
+
+    m.mask.visible = r > 0 and m.top.maskColor <> "" and w > 0
+    if m.mask.visible
+        c = kitColor(m.top.maskColor)
+        m.mask.uri = kitShapeUri("mask", r)
+        m.mask.width = w
+        m.mask.height = h
+        m.mask.blendColor = kitColorOpaque(c)
+    end if
+end sub
+
+sub onUri()
+    m.image.opacity = 0
+    m.image.uri = m.top.uri
+end sub
+
+sub onLoadStatus()
+    status = m.image.loadStatus
+    m.top.loadStatus = status
+    if status = "ready"
+        kitAnimate(m.image, "opacity", 1.0, { duration: kitTheme().motion.slow })
+    end if
+end sub

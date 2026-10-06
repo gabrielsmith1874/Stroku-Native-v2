@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Portrait poster with a title underneath. An item renderer for KShelf/KGrid: the container sets `item`, `focused`, and `load`; the card never takes focus itself. -->
+<component name="KPosterCard" extends="Group">
+    <interface>
+        <!-- {title, poster, subtitle?, progress? (0-1)} -->
+        <field id="item" type="assocarray" onChange="onItem" />
+        <field id="width" type="float" value="220" onChange="layout" />
+        <!-- Poster height; the title adds below it. -->
+        <field id="height" type="float" value="330" onChange="layout" />
+        <field id="focused" type="boolean" value="false" onChange="onFocused" />
+        <!-- Set true by the container once the card is near the viewport; starts the image download. -->
+        <field id="load" type="boolean" value="false" onChange="onLoad" />
+    </interface>
+    <children>
+        <Group id="art">
+            <KImage id="poster" radius="12" />
+            <KBox id="progressTrack" color="0xFFFFFF33" radius="4" visible="false" />
+            <KBox id="progressFill" color="accent" radius="4" visible="false" />
+            <KFocusRing id="ring" radius="12" visible="false" />
+        </Group>
+        <KText id="title" variant="captionStrong" tone="textMuted" maxLines="1" />
+    </children>
+</component>

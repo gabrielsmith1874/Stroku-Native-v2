@@ -1,0 +1,39 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/kit/gen/Stories.bs"
+
+sub init()
+    m.top.observeField("active", "onActive")
+    m.settle = m.top.findNode("settle")
+    m.settle.observeField("fire", "onSettled")
+end sub
+
+sub onActive()
+    if not m.top.active or m.story <> invalid then return
+    name = m.top.params.story
+    m.story = CreateObject("roSGNode", name + "Story")
+    if m.story = invalid
+        print "[kit] unknown story " + name + "; known: " + FormatJson(kitStories())
+        return
+    end if
+    if m.story.hasField("active")
+        ' A screen story (extends a KScreen) is pushed like any screen and
+        ' prints its own ready marker.
+        kitNavigate(name + "Story", {}, true)
+        return
+    end if
+    m.top.appendChild(m.story)
+    if m.story.hasField("ready") and not m.story.ready
+        m.story.observeField("ready", "onStoryReady")
+    else
+        m.settle.control = "start"
+    end if
+end sub
+
+sub onStoryReady()
+    if m.story.ready then m.settle.control = "start"
+end sub
+
+' Fonts, images, and focus animations need a moment after the story builds.
+sub onSettled()
+    kitReady()
+end sub

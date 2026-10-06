@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KScrollView,KRail,KRailItem -->
+<!-- @steps wait:board,sleep:600,shot:hero,key:down,sleep:900,shot:shelf,key:right,key:right,sleep:600,shot:shelf-right,key:down,sleep:900,shot:next-shelf,key:left,key:left,key:left,sleep:600,shot:rail -->
+<component name="BoardScreenStory" extends="BoardScreen">
+</component>

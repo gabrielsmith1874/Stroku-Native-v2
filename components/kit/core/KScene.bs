@@ -1,0 +1,310 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.top.backgroundColor = kitTheme().color.bg
+    m.top.backgroundURI = ""
+    m.top.findNode("kitBackground").color = kitTheme().color.bg
+    m.screens = m.top.findNode("kitScreens")
+    m.overlays = m.top.findNode("kitOverlays")
+    m.toasts = m.top.findNode("kitToasts")
+    m.focusedNode = invalid
+end sub
+
+sub onLaunchArgs()
+    args = m.top.launchArgs
+    ' debug=focus logs every focus change with its scene rect.
+    m.debugFocus = args <> invalid and args.debug = "focus"
+    if not m.global.hasField("kitDebug") then m.global.addField("kitDebug", "boolean", false)
+    m.global.kitDebug = m.debugFocus
+    ' Story runs acknowledge every key so the harness never races a busy
+    ' render thread (tools/emu.mjs waits for "[emu] key:<name>").
+    m.ackKeys = args <> invalid and args.story <> invalid and args.story <> ""
+    if args <> invalid and args.story <> invalid and args.story <> ""
+        navigate({ screen: "KStoryHost", params: { story: args.story } })
+    else if m.top.initialScreen <> ""
+        navigate({ screen: m.top.initialScreen, params: args })
+    end if
+end sub
+
+' ---------------------------------------------------------------- focus
+
+sub focusNode(node as object)
+    if node = invalid then return
+    node.setFocus(true)
+    m.focusedNode = node
+    m.top.focused = node
+    if m.debugFocus = true
+        r = node.sceneBoundingRect()
+        print "[kit] focus " + node.subtype() + " #" + node.id + " " + FormatJson(r)
+    end if
+    n = node.getParent()
+    while n <> invalid
+        if kitIsTrue(n.focusMemory) then n.lastFocused = node
+        if kitIsTrue(n.scrollContainer) then n.callFunc("scrollIntoView", node)
+        n = n.getParent()
+    end while
+end sub
+
+' Moves focus one step in `direction`. Returns true when focus moved.
+function moveFocus(direction as string) as boolean
+    scope = activeScope()
+    if scope = invalid
+        kitDebug("move " + direction + ": no scope")
+        return false
+    end if
+    cur = m.focusedNode
+    if cur = invalid or not isShownWithin(cur, scope)
+        focusFirst(scope)
+        return true
+    end if
+
+    origin = focusRectOf(cur)
+    candidates = []
+    collectFocusables(scope, candidates)
+    rects = []
+    others = []
+    for each c in candidates
+        if not c.isSameNode(cur)
+            others.push(c)
+            rects.push(c.sceneBoundingRect())
+        end if
+    end for
+    i = kitSpatialPick(origin, rects, direction)
+    if m.debugFocus = true
+        kitDebug("move " + direction + " scope=" + scope.subtype() + " from=" + cur.subtype() + " " + FormatJson(origin) + " candidates=" + StrI(others.count()).Trim() + " pick=" + StrI(i).Trim())
+        for c = 0 to others.count() - 1
+            kitDebug("  cand " + StrI(c).Trim() + " " + others[c].subtype() + " " + FormatJson(rects[c]))
+        end for
+    end if
+    if i < 0 then return false
+
+    target = resolveMemory(others[i], cur, scope)
+    if kitIsTrue(target.composite) then target.callFunc("focusEnter", { rect: origin, direction: direction })
+    focusNode(target)
+    return true
+end function
+
+sub focusFirst(scope as object)
+    initial = invalid
+    if scope.hasField("initialFocus") and scope.initialFocus <> "" then initial = scope.findNode(scope.initialFocus)
+    if initial <> invalid and kitIsTrue(initial.navigable)
+        focusNode(initial)
+        return
+    end if
+    if kitIsTrue(scope.focusMemory) and scope.lastFocused <> invalid and isShownWithin(scope.lastFocused, scope)
+        focusNode(scope.lastFocused)
+        return
+    end if
+    candidates = []
+    collectFocusables(scope, candidates)
+    rects = []
+    for each c in candidates
+        rects.push(c.sceneBoundingRect())
+    end for
+    i = kitSpatialFirst(rects)
+    if i >= 0
+        focusNode(candidates[i])
+    else
+        ' Nothing focusable yet (content still loading): park focus on the
+        ' scope so keys still reach the scene.
+        focusNode(scope)
+    end if
+end sub
+
+' Focusables are leaves for the engine: it never descends into one.
+sub collectFocusables(node as object, out as object)
+    for i = 0 to node.getChildCount() - 1
+        c = node.getChild(i)
+        if kitIsGroup(c) and c.visible and c.opacity > 0.01
+            if kitIsTrue(c.navigable)
+                if not kitIsTrue(c.disabled) then out.push(c)
+            else
+                collectFocusables(c, out)
+            end if
+        end if
+    end for
+end sub
+
+function focusRectOf(node as object) as object
+    if kitIsTrue(node.composite) then return node.callFunc("focusRect", {})
+    return node.sceneBoundingRect()
+end function
+
+' Entering a container from outside lands on its `focusEntry` node when set,
+' else on its last focused child when it has focusMemory. The outermost such
+' container wins.
+function resolveMemory(target as object, cur as object, scope as object) as object
+    chosen = target
+    n = target.getParent()
+    while n <> invalid and not n.isSameNode(scope)
+        if not isAncestor(n, cur)
+            entry = n.focusEntry
+            if entry <> invalid and isShownWithin(entry, n)
+                chosen = entry
+            else if kitIsTrue(n.focusMemory)
+                last = n.lastFocused
+                if last <> invalid and isShownWithin(last, n) then chosen = last
+            end if
+        end if
+        n = n.getParent()
+    end while
+    return chosen
+end function
+
+function isAncestor(ancestor as object, node as object) as boolean
+    n = node
+    while n <> invalid
+        if n.isSameNode(ancestor) then return true
+        n = n.getParent()
+    end while
+    return false
+end function
+
+function isShownWithin(node as object, root as object) as boolean
+    n = node
+    while n <> invalid
+        if kitIsGroup(n) and (not n.visible or n.opacity <= 0.01) then return false
+        if n.isSameNode(root) then return true
+        n = n.getParent()
+    end while
+    return false
+end function
+
+function activeScope() as object
+    modal = lastGroup(m.overlays)
+    if modal <> invalid then return modal
+    return topScreen()
+end function
+
+function topScreen() as object
+    return lastGroup(m.screens)
+end function
+
+' Layers also hold the Animation nodes kitAnimate adds beside their targets,
+' so screens and modals are found by type, never by child index.
+function groups(parent as object) as object
+    out = []
+    for i = 0 to parent.getChildCount() - 1
+        c = parent.getChild(i)
+        if kitIsGroup(c) then out.push(c)
+    end for
+    return out
+end function
+
+function lastGroup(parent as object) as object
+    list = groups(parent)
+    if list.count() = 0 then return invalid
+    return list[list.count() - 1]
+end function
+
+' ---------------------------------------------------------------- router
+
+sub navigate(args as object)
+    screen = CreateObject("roSGNode", args.screen)
+    if screen = invalid
+        print "[kit] navigate: unknown screen " + args.screen
+        return
+    end if
+    if args.params <> invalid and screen.hasField("params") then screen.params = args.params
+
+    prev = topScreen()
+    m.screens.appendChild(screen)
+    if prev <> invalid
+        prev.active = false
+        if args.replace = true
+            m.screens.removeChild(prev)
+        else
+            hideAfter(kitAnimate(prev, "opacity", 0.0, { duration: kitTheme().motion.fast }), prev)
+        end if
+        screen.opacity = 0
+        screen.translation = [48, 0]
+        kitAnimate(screen, "opacity", 1.0)
+        kitAnimate(screen, "translation", [0, 0])
+    end if
+    screen.active = true
+    ' Activation may itself navigate (KStoryHost does); only focus the screen
+    ' if it is still on top.
+    if screen.isSameNode(topScreen()) then focusFirst(screen)
+end sub
+
+' Returns true when something was closed or popped; false lets Roku exit.
+function back(_args = {} as object) as boolean
+    modal = lastGroup(m.overlays)
+    if modal <> invalid
+        closeModal(modal)
+        return true
+    end if
+    if groups(m.screens).count() < 2 then return false
+    top = topScreen()
+    top.active = false
+    m.screens.removeChild(top)
+    prev = topScreen()
+    prev.visible = true
+    kitAnimate(prev, "opacity", 1.0)
+    prev.active = true
+    focusFirst(prev)
+    return true
+end function
+
+sub hideAfter(anim as object, node as object)
+    if anim = invalid
+        node.visible = false
+        return
+    end if
+    m.hidePending = node
+    anim.observeFieldScoped("state", "onHideAnimState")
+end sub
+
+sub onHideAnimState(event as object)
+    if event.getData() = "stopped" and m.hidePending <> invalid
+        if m.hidePending.opacity <= 0.01 then m.hidePending.visible = false
+        m.hidePending = invalid
+    end if
+end sub
+
+' ---------------------------------------------------------------- overlays
+
+sub showModal(node as object)
+    if m.modalReturns = invalid then m.modalReturns = []
+    m.modalReturns.push(m.focusedNode)
+    m.overlays.appendChild(node)
+    node.opacity = 0
+    kitAnimate(node, "opacity", 1.0, { duration: kitTheme().motion.fast })
+    focusFirst(node)
+end sub
+
+sub closeModal(node as object)
+    if node.getParent() = invalid then return
+    m.overlays.removeChild(node)
+    returnTo = invalid
+    if m.modalReturns <> invalid and m.modalReturns.count() > 0 then returnTo = m.modalReturns.pop()
+    scope = activeScope()
+    if scope = invalid then return
+    if returnTo <> invalid and isShownWithin(returnTo, scope)
+        focusNode(returnTo)
+    else
+        focusFirst(scope)
+    end if
+end sub
+
+sub toast(opts as object)
+    t = CreateObject("roSGNode", "KToast")
+    if t = invalid then return
+    t.setFields(opts)
+    m.toasts.appendChild(t)
+end sub
+
+' ---------------------------------------------------------------- keys
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if m.debugFocus = true then kitDebug("scene key " + key + " press=" + press.ToStr())
+    ' Children consume presses but never releases, so every key's release
+    ' reaches the scene.
+    if not press
+        if m.ackKeys = true then print "[emu] key:" + key
+        return false
+    end if
+    if key = "up" or key = "down" or key = "left" or key = "right" then return moveFocus(key)
+    if key = "back" then return back()
+    return false
+end function

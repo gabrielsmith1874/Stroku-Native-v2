@@ -1,0 +1,17 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.top.findNode("start").observeField("fire", "onStart")
+end sub
+
+sub onStart()
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = "Exit Stroku?"
+    d.message = "You can pick up where you left off next time."
+    d.actions = [
+        { id: "exit", text: "Exit", variant: "primary" },
+        { id: "stay", text: "Stay" }
+    ]
+    kitShowModal(d)
+    m.top.ready = true
+end sub

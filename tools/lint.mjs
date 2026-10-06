@@ -1,0 +1,131 @@
+// Convention lint. Every rule here is a decision or pitfall that a script can
+// check; prose-only rules live in AGENTS.md. Output:
+//   file:line: rule-id: message. Fix: what to do.
+// Escape hatch for a single line: a comment containing
+//   lint-allow: <rule-id> <reason>
+// on that line or the line above. Use it rarely; the reason is mandatory.
+import fs from 'node:fs';
+import path from 'node:path';
+import { walk, scanComponents, scanStories, parseComponent } from './scan.mjs';
+
+const icons = new Set(Object.keys(JSON.parse(fs.readFileSync('design/icons.json', 'utf8'))).filter((k) => !k.startsWith('$')));
+const problems = [];
+
+function report(file, line, rule, message, fix) {
+    problems.push(`${file.replaceAll('\\', '/')}:${line}: ${rule}: ${message}. Fix: ${fix}`);
+}
+
+function allowed(lines, i, rule) {
+    const re = new RegExp(`lint-allow:\\s*${rule}\\s+\\S`);
+    return re.test(lines[i]) || (i > 0 && re.test(lines[i - 1]));
+}
+
+function eachLine(file, fn) {
+    const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+    lines.forEach((text, i) => fn(text, i, lines));
+    return lines;
+}
+
+const KIT = path.join('components', 'kit');
+const APP = path.join('components', 'app');
+const STORIES = path.join('components', 'stories');
+const appFiles = [...walk(APP, '.xml'), ...walk(APP, '.bs'), ...walk(STORIES, '.xml'), ...walk(STORIES, '.bs')];
+const allSource = [...walk('components', '.xml'), ...walk('components', '.bs'), ...walk('source', '.bs')];
+
+// Platform nodes the kit wraps. App code composes kit components so the look
+// stays in one place (D4, D10).
+const RAW_NODES = ['Rectangle', 'Label', 'Poster', 'LayoutGroup', 'RowList', 'MarkupGrid', 'MarkupList', 'LabelList', 'PosterGrid', 'Button', 'ButtonGroup', 'Dialog', 'StandardDialog', 'StandardMessageDialog', 'Keyboard', 'KeyboardDialog', 'MiniKeyboard', 'TextEditBox', 'ScrollingLabel', 'BusySpinner', 'ProgressDialog'];
+const rawNodeRe = new RegExp(`<(${RAW_NODES.join('|')})[\\s/>]|CreateObject\\("roSGNode",\\s*"(${RAW_NODES.join('|')})"\\)|createChild\\("(${RAW_NODES.join('|')})"\\)`);
+
+for (const file of appFiles) {
+    eachLine(file, (text, i, lines) => {
+        const raw = text.match(rawNodeRe);
+        if (raw && !allowed(lines, i, 'raw-node')) {
+            report(file, i + 1, 'raw-node', `platform node ${raw[1] ?? raw[2] ?? raw[3]} in app code`, 'use a kit component (docs/components.md), or add one to the kit');
+        }
+        if (/0x[0-9A-Fa-f]{6,8}\b|#[0-9A-Fa-f]{6}\b/.test(text) && !allowed(lines, i, 'raw-color')) {
+            report(file, i + 1, 'raw-color', 'literal color in app code', 'use a color token name from docs/tokens.md');
+        }
+    });
+}
+
+for (const file of allSource) {
+    const isScene = file.endsWith(path.join('core', 'KScene.bs'));
+    eachLine(file, (text, i, lines) => {
+        if (file.endsWith('.bs') && /^\s*'/.test(text)) return;
+        if (/font:\w+SystemFont|font="font:/.test(text) && !allowed(lines, i, 'system-font')) {
+            report(file, i + 1, 'system-font', 'Roku system font', 'use KText with a type variant');
+        }
+        if (/\.setFocus\(/.test(text) && !isScene && !allowed(lines, i, 'set-focus')) {
+            report(file, i + 1, 'set-focus', 'direct setFocus call', 'call kitFocus(node); KScene owns focus (D9)');
+        }
+        if (/\.focusable\s*=|<field\s+id="focusable"/.test(text) && !allowed(lines, i, 'native-focusable')) {
+            report(file, i + 1, 'native-focusable', 'the native `focusable` field does not mark kit focus targets on devices', 'declare <field id="navigable" type="boolean" value="true" /> (D11, D18)');
+        }
+        const p = text.match(/^\s*print\s+(.*)$/i);
+        if (p && !/^"\[(kit|emu|app)\]/.test(p[1].trim()) && !allowed(lines, i, 'print-tag')) {
+            report(file, i + 1, 'print-tag', 'untagged print', 'start the message with "[app] ", "[kit] ", or use kitReady()');
+        }
+        if (/isSubtype\("Group"\)/.test(text) && !file.endsWith('Util.bs') && !allowed(lines, i, 'issubtype-group')) {
+            report(file, i + 1, 'issubtype-group', 'isSubtype("Group") is false for a plain Group on devices', 'use kitIsGroup(node)');
+        }
+        if (/\bcontinue\s+(for|while)\b/i.test(text)) {
+            report(file, i + 1, 'continue-loop', '`continue for/while` is not available on older Roku OS', 'restructure with a flag (see Spatial.bs)');
+        }
+        for (const m of text.matchAll(/\bicon\s*[:=]\s*"([^"]*)"|kitIconUri\("([^"]+)"\)/g)) {
+            const name = m[1] ?? m[2];
+            if (name && !icons.has(name)) {
+                report(file, i + 1, 'icon-missing', `icon "${name}" is not in design/icons.json`, 'add it to design/icons.json and run `npm run icons`');
+            }
+        }
+    });
+}
+
+// God files are how the old app became unmaintainable (D1).
+const MAX_LINES = 400;
+for (const file of walk('components', '.bs')) {
+    const n = fs.readFileSync(file, 'utf8').split(/\r?\n/).length;
+    if (n > MAX_LINES) report(file, 1, 'file-size', `${n} lines (max ${MAX_LINES})`, 'split by responsibility into components or lib files');
+}
+
+// Every reusable kit component has docs and a story (D12).
+const COMMON_FIELDS = new Set(['width', 'height', 'text', 'title', 'icon', 'uri', 'color', 'radius', 'size', 'tone', 'variant', 'item', 'items', 'focused', 'disabled', 'pressed', 'selected', 'load', 'active', 'params', 'lastFocused', 'focusMemory', 'composite', 'scrollContainer', 'label', 'duration', 'navigable']);
+const stories = new Set(scanStories().flatMap((s) => [s.name, ...s.covers]));
+for (const c of scanComponents()) {
+    if (!c.doc) report(c.file, 1, 'doc-missing', `${c.name} has no @doc comment`, 'add <!-- @doc ... --> above <component>');
+    for (const f of c.fields) {
+        if (!f.doc && !COMMON_FIELDS.has(f.id)) {
+            report(c.file, 1, 'field-doc', `${c.name}.${f.id} is undocumented`, 'add a comment directly above the <field>');
+        }
+    }
+    if (c.group !== 'core' && c.group !== 'lib' && !stories.has(c.name)) {
+        report(c.file, 1, 'story-missing', `${c.name} has no story`, `add components/stories/${c.name}Story.xml (npm run new -- story ${c.name})`);
+    }
+}
+
+// Roku does not run a base component's onKeyEvent for a subclass (the
+// emulator does), so a component that handles keys must never be extended.
+
+const keyHandlers = new Set(walk('components', '.bs').filter((f) => /^\s*function\s+onKeyEvent\b/im.test(fs.readFileSync(f, 'utf8'))).map((f) => path.basename(f, '.bs')));
+for (const f of walk('components', '.xml')) {
+    const c = parseComponent(f);
+    if (c && keyHandlers.has(c.extends)) {
+        report(f, 1, 'extends-key-handler', `${c.name} extends ${c.extends}, which defines onKeyEvent`, 'compose it as a child instead, or move key handling out of the base');
+    }
+}
+
+// Stories must target something that exists.
+const allComponents = new Set(walk('components', '.xml').map((f) => parseComponent(f)?.name).filter(Boolean));
+for (const s of scanStories()) {
+    for (const name of [s.name, ...s.covers]) {
+        if (!allComponents.has(name)) report(s.file, 1, 'story-target', `no component named ${name}`, 'rename the story or fix its @covers list');
+    }
+    if (!s.steps.startsWith('wait:')) report(s.file, 1, 'story-steps', 'story steps must start with a wait:<marker>', 'begin @steps with wait:ready');
+}
+
+if (problems.length) {
+    console.error(problems.join('\n'));
+    console.error(`lint: ${problems.length} problem(s)`);
+    process.exit(1);
+}
+console.log('lint: clean');

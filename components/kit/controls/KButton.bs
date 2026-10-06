@@ -1,0 +1,100 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.glyph = m.top.findNode("glyph")
+    m.label = m.top.findNode("label")
+    m.isFocused = false
+    m.top.observeField("focusedChild", "onFocusChange")
+    layout()
+end sub
+
+sub layout()
+    theme = kitTheme()
+    h = theme.control[m.top.size]
+    if h = invalid then h = theme.control.md
+    padX = h * 0.5
+    iconSize = h * 0.46
+    gap = theme.space["3"]
+
+    hasIcon = m.top.icon <> ""
+    hasText = m.top.text <> ""
+    m.glyph.visible = hasIcon
+    m.label.visible = hasText
+    m.glyph.icon = m.top.icon
+    m.glyph.size = iconSize
+    m.label.text = m.top.text
+
+    textWidth = 0
+    if hasText then textWidth = m.label.boundingRect().width
+    contentWidth = textWidth
+    if hasIcon then contentWidth += iconSize
+    if hasIcon and hasText then contentWidth += gap
+
+    w = m.top.fixedWidth
+    if w <= 0
+        if hasText then w = contentWidth + padX * 2 else w = h
+    end if
+    w = Int(w + 0.5)
+    x = Int((w - contentWidth) / 2)
+    if hasIcon
+        m.glyph.translation = [x, (h - iconSize) / 2]
+        x += iconSize + gap
+    end if
+    m.label.height = h
+    m.label.vertAlign = "center"
+    m.label.translation = [x, 0]
+
+    m.bg.width = w
+    m.bg.height = h
+    m.bg.radius = h / 2
+    m.top.width = w
+    m.top.height = h
+    m.top.scaleRotateCenter = [w / 2, h / 2]
+    paint()
+end sub
+
+sub paint()
+    v = m.top.variant
+    if m.isFocused
+        fill = "focus"
+        ink = "textInverse"
+        border = ""
+    else if v = "primary"
+        fill = "accent"
+        ink = "onAccent"
+        border = ""
+    else if v = "ghost"
+        fill = ""
+        ink = "text"
+        border = ""
+    else
+        fill = "surfaceRaised"
+        ink = "text"
+        border = "border"
+    end if
+    m.bg.color = fill
+    m.bg.borderColor = border
+    m.label.tone = ink
+    m.glyph.tone = ink
+    if m.top.disabled then m.top.opacity = 0.4 else m.top.opacity = 1.0
+end sub
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.isFocused then return
+    m.isFocused = focused
+    paint()
+    s = 1.0
+    if focused then s = kitTheme().focus.scale
+    kitAnimate(m.top, "scale", [s, s], { duration: kitTheme().motion.fast })
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    kitDebug("KButton key " + key + " press=" + press.ToStr())
+    if press and key = "OK" and not m.top.disabled
+        m.top.pressed = true
+        return true
+    end if
+    return false
+end function

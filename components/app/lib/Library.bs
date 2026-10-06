@@ -1,0 +1,167 @@
+' Stremio library item rules (parity sections 2.4, 3, 5, 6). Pure; tested in
+' tests/unit/Library.test.brs. Items are the `libraryItem` documents from
+' datastoreGet/datastorePut. `now` is an ISO timestamp passed in so tests are
+' deterministic.
+
+function libraryEmptyState() as object
+    return {
+        lastWatched: invalid,
+        timeWatched: 0,
+        timeOffset: 0,
+        overallTimeWatched: 0,
+        timesWatched: 0,
+        flaggedWatched: 0,
+        duration: 0,
+        video_id: invalid,
+        watched: invalid,
+        noNotif: false
+    }
+end function
+
+' A new library document for a catalog item {id, name, type, poster}.
+function libraryNewItem(meta as object, removed as boolean, now as string) as object
+    return {
+        _id: kitDefault(meta.id, ""),
+        name: kitDefault(meta.title, kitDefault(meta.name, "")),
+        type: kitDefault(meta.type, ""),
+        poster: kitDefault(meta.poster, ""),
+        posterShape: "poster",
+        removed: removed,
+        temp: false,
+        _ctime: now,
+        _mtime: now,
+        state: libraryEmptyState(),
+        behaviorHints: { defaultVideoId: invalid, featuredVideoId: invalid, hasScheduledVideos: false }
+    }
+end function
+
+' Saved in the library: not removed and not a temporary history entry.
+function libraryIsSaved(item as object) as boolean
+    return item <> invalid and not kitIsTrue(item.removed) and not kitIsTrue(item.temp)
+end function
+
+' Shown under "Previously watched": not removed and has watch activity.
+function libraryIsWatched(item as object) as boolean
+    if item = invalid or kitIsTrue(item.removed) then return false
+    s = item.state
+    if s = invalid then return false
+    return (s.lastWatched <> invalid and s.lastWatched <> "") or kitDefault(s.timeOffset, 0) > 0 or kitDefault(s.timesWatched, 0) > 0
+end function
+
+' The datastorePut change that toggles `meta` in the library, and whether it
+' removes. `existing` is the stored document or invalid.
+function libraryToggle(existing as dynamic, meta as object, now as string) as object
+    if existing = invalid then return { change: libraryNewItem(meta, false, now), removing: false }
+    removing = not kitIsTrue(existing.removed)
+    existing.removed = removing
+    existing.temp = false
+    existing._mtime = now
+    return { change: existing, removing: removing }
+end function
+
+' Newest first by state.lastWatched, else _mtime (ISO strings sort as text).
+function librarySortNewest(items as object) as object
+    keyed = []
+    for each it in items
+        k = ""
+        if it.state <> invalid and it.state.lastWatched <> invalid then k = it.state.lastWatched
+        if k = "" then k = kitDefault(it._mtime, "")
+        keyed.push({ k: k, item: it })
+    end for
+    keyed.SortBy("k", "r")
+    out = []
+    for each e in keyed
+        out.push(e.item)
+    end for
+    return out
+end function
+
+' Fraction watched for a card, or 0 outside (0, 0.9).
+function libraryProgress(item as dynamic) as float
+    if item = invalid or item.state = invalid then return 0
+    d = kitDefault(item.state.duration, 0)
+    if d <= 0 then return 0
+    p = kitDefault(item.state.timeOffset, 0) / d
+    if p <= 0 or p >= 0.9 then return 0
+    return p
+end function
+
+' Seconds to offer resuming from, or 0 (needs 10 s < offset < 90%).
+function libraryResumeSeconds(item as dynamic, contentId as string) as integer
+    if item = invalid or item.state = invalid then return 0
+    s = item.state
+    if s.video_id = invalid or s.video_id <> contentId then return 0
+    offset = kitDefault(s.timeOffset, 0) / 1000
+    duration = kitDefault(s.duration, 0) / 1000
+    if offset > 10 and (duration <= 0 or offset < 0.9 * duration) then return Int(offset)
+    return 0
+end function
+
+' Applies a playback position to `item` (created by the caller when missing).
+' args: {contentId, type, positionSec, durationSec, finished, seriesId,
+'        videos: [{id, season, episode|number}] for series}
+function libraryApplyProgress(item as object, args as object, now as string) as object
+    if item.state = invalid then item.state = libraryEmptyState()
+    s = item.state
+    s.lastWatched = now
+    s.video_id = args.contentId
+    s.duration = args.durationSec * 1000
+    completed = args.finished or (args.durationSec > 0 and args.positionSec > 0.9 * args.durationSec)
+    if not completed
+        s.timeOffset = args.positionSec * 1000
+    else
+        s.timeOffset = 0
+        if args.type = "series"
+            libraryMarkEpisode(item, args)
+        else
+            s.watched = args.contentId
+            s.timesWatched = kitDefault(s.timesWatched, 0) + 1
+        end if
+    end if
+    item._mtime = now
+    return item
+end function
+
+sub libraryMarkEpisode(item as object, args as object)
+    videos = args.videos
+    if videos = invalid then return
+    index = -1
+    for i = 0 to videos.count() - 1
+        if videos[i].id = args.contentId
+            index = i
+            exit for
+        end if
+    end for
+    if index < 0 then return
+    watched = []
+    current = item.state.watched
+    if current <> invalid and current <> ""
+        decoded = watchedDecode(current)
+        if decoded <> invalid then watched = decoded.watched
+    end if
+    if not libraryHas(watched, index) then watched.push(index)
+    v = videos[index]
+    episode = kitDefault(v.episode, kitDefault(v.number, 0))
+    item.state.watched = watchedEncode(args.seriesId, kitDefault(v.season, 0), episode, videos.count(), watched)
+end sub
+
+function libraryHas(list as object, value as integer) as boolean
+    for each v in list
+        if v = value then return true
+    end for
+    return false
+end function
+
+' Video ids marked watched for a series item, as an AA set.
+function libraryWatchedIds(item as dynamic, videos as object) as object
+    out = {}
+    if item = invalid or item.state = invalid or videos = invalid then return out
+    w = item.state.watched
+    if w = invalid or w = "" then return out
+    decoded = watchedDecode(w)
+    if decoded = invalid then return out
+    for each i in decoded.watched
+        if i < videos.count() then out[videos[i].id] = true
+    end for
+    return out
+end function

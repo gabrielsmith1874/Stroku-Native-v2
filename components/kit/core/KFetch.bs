@@ -1,0 +1,38 @@
+sub init()
+    m.top.functionName = "fetch"
+end sub
+
+sub fetch()
+    req = m.top.request
+    timeoutMs = 15000
+    if req.timeoutMs <> invalid then timeoutMs = req.timeoutMs
+    port = CreateObject("roMessagePort")
+    xfer = CreateObject("roUrlTransfer")
+    xfer.SetMessagePort(port)
+    xfer.SetUrl(req.url)
+    xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
+    xfer.InitClientCertificates()
+    xfer.EnableEncodings(true)
+    xfer.RetainBodyOnError(true)
+    res = { ok: false, status: 0, json: invalid, error: "", url: req.url }
+    if xfer.AsyncGetToString()
+        msg = wait(timeoutMs, port)
+        if msg = invalid
+            xfer.AsyncCancel()
+            res.error = "timeout"
+        else if type(msg) = "roUrlEvent"
+            res.status = msg.GetResponseCode()
+            body = msg.GetString()
+            if res.status >= 200 and res.status < 300
+                res.json = ParseJson(body)
+                res.ok = res.json <> invalid
+                if not res.ok then res.error = "invalid json"
+            else
+                res.error = msg.GetFailureReason()
+            end if
+        end if
+    else
+        res.error = "request not started"
+    end if
+    m.top.response = res
+end sub

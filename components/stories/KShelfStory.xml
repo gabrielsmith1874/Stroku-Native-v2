@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KPosterCard -->
+<!-- @steps wait:ready,sleep:600,shot:default,key:right,key:right,key:right,key:right,key:right,key:right,sleep:600,shot:scrolled -->
+<component name="KShelfStory" extends="Group">
+    <children>
+        <KShelf id="shelf" title="Shelf" translation="[120, 120]" viewportWidth="1680" />
+    </children>
+</component>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="KTextStory" extends="Group">
+    <children>
+        <KText text="Display 72" variant="display" translation="[120, 80]" />
+        <KText text="Heading one 52" variant="h1" translation="[120, 190]" />
+        <KText text="Heading two 38" variant="h2" translation="[120, 270]" />
+        <KText text="Heading three 30" variant="h3" translation="[120, 330]" />
+        <KText text="Body 26. The quick brown fox jumps over the lazy dog." variant="body" translation="[120, 390]" />
+        <KText text="Body strong 26" variant="bodyStrong" translation="[120, 440]" />
+        <KText text="Label 24" variant="label" translation="[120, 490]" />
+        <KText text="Caption 21" variant="caption" translation="[120, 536]" />
+        <KText text="Caption strong 21" variant="captionStrong" translation="[120, 576]" />
+        <KText text="OVERLINE 18" variant="overline" translation="[120, 616]" />
+
+        <KText text="Tones" variant="overline" tone="textSubtle" translation="[1100, 80]" />
+        <KText text="text" tone="text" translation="[1100, 120]" />
+        <KText text="textMuted" tone="textMuted" translation="[1100, 166]" />
+        <KText text="textSubtle" tone="textSubtle" translation="[1100, 212]" />
+        <KText text="accentHover" tone="accentHover" translation="[1100, 258]" />
+        <KText text="success" tone="success" translation="[1100, 304]" />
+        <KText text="warning" tone="warning" translation="[1100, 350]" />
+        <KText text="danger" tone="danger" translation="[1100, 396]" />
+        <KText text="A long line that wraps inside a fixed width and stops after two lines with an ellipsis, which is how card titles and descriptions truncate." variant="body" tone="textMuted" width="640" wrap="true" maxLines="2" translation="[1100, 470]" />
+    </children>
+</component>

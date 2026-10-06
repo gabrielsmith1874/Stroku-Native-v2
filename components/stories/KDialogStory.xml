@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KSpinner -->
+<!-- @steps wait:ready,sleep:400,shot:default,key:right,sleep:300,shot:second-action -->
+<component name="KDialogStory" extends="Group">
+    <interface>
+        <!-- Set once the dialog is shown; KStoryHost waits for it. -->
+        <field id="ready" type="boolean" value="false" />
+    </interface>
+    <children>
+        <KText text="Behind the dialog" variant="h1" translation="[120, 80]" />
+        <KSpinner translation="[120, 200]" spinning="false" />
+        <Timer id="start" duration="0.1" repeat="false" control="start" />
+    </children>
+</component>

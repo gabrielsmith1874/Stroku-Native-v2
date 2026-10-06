@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Screen that mounts one story by name (launch param `story=<Name>` mounts `<Name>Story`) and prints the `[emu] ready` marker once it settles. Stories that load asynchronously declare a `ready` field and set it true when done. -->
+<component name="KStoryHost" extends="KScreen">
+    <children>
+        <Timer id="settle" duration="0.5" repeat="false" />
+    </children>
+</component>

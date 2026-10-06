@@ -1,0 +1,142 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.track = m.top.findNode("track")
+    m.cards = []
+    m.items = []
+    m.offset = 0
+    m.hasFocus = false
+    m.top.observeField("focusedChild", "onFocusChange")
+end sub
+
+sub build()
+    m.track.removeChildren(m.cards)
+    m.cards = []
+    m.items = []
+    m.offset = 0
+    m.track.translation = [0, 0]
+    overhang = 40
+    width = m.top.columns * (m.top.itemWidth + m.top.gap)
+    m.top.clippingRect = [-overhang, -overhang, width + overhang * 2, m.top.viewportHeight + overhang]
+    items = m.top.items
+    if items <> invalid then appendItems(items)
+    m.top.focusIndex = 0
+    onFocusIndex()
+end sub
+
+sub appendItems(items as object)
+    for each item in items
+        i = m.cards.count()
+        card = m.track.createChild(m.top.itemComponent)
+        card.width = m.top.itemWidth
+        card.height = m.top.itemHeight
+        card.item = item
+        card.translation = cellPosition(i)
+        m.cards.push(card)
+        m.items.push(item)
+    end for
+    m.loadRequested = false
+    updateWindow()
+end sub
+
+function cellPosition(i as integer) as object
+    cols = m.top.columns
+    return [(i mod cols) * (m.top.itemWidth + m.top.gap), Int(i / cols) * m.top.rowStride]
+end function
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.hasFocus then return
+    m.hasFocus = focused
+    onFocusIndex()
+end sub
+
+sub onFocusIndex()
+    for i = 0 to m.cards.count() - 1
+        m.cards[i].focused = m.hasFocus and i = m.top.focusIndex
+    end for
+    scrollToFocus()
+    rows = Int((m.cards.count() - 1) / m.top.columns)
+    row = Int(m.top.focusIndex / m.top.columns)
+    if m.cards.count() > 0 and rows - row <= 2 and m.loadRequested <> true
+        m.loadRequested = true
+        m.top.nearEnd = true
+    end if
+end sub
+
+' Anchors the focused row one row from the top once the grid scrolls.
+sub scrollToFocus()
+    row = Int(m.top.focusIndex / m.top.columns)
+    stride = m.top.rowStride
+    target = (row - 1) * stride
+    rows = Int((m.cards.count() + m.top.columns - 1) / m.top.columns)
+    maxOffset = rows * stride - m.top.viewportHeight
+    if maxOffset < 0 then maxOffset = 0
+    target = kitClamp(target, 0, maxOffset)
+    if target <> m.offset
+        m.offset = target
+        kitAnimate(m.track, "translation", [0, -target])
+    end if
+    updateWindow()
+end sub
+
+sub updateWindow()
+    cols = m.top.columns
+    firstRow = Int(m.offset / m.top.rowStride) - 1
+    lastRow = Int((m.offset + m.top.viewportHeight) / m.top.rowStride) + 2
+    for i = 0 to m.cards.count() - 1
+        r = Int(i / cols)
+        if r >= firstRow and r <= lastRow then m.cards[i].load = true
+    end for
+end sub
+
+function focusRect(_args as object) as object
+    i = m.top.focusIndex
+    if i < 0 or i >= m.cards.count() then return m.top.sceneBoundingRect()
+    return m.cards[i].sceneBoundingRect()
+end function
+
+sub focusEnter(args as object)
+    if m.cards.count() = 0 then return
+    cx = args.rect.x + args.rect.width / 2
+    cy = args.rect.y + args.rect.height / 2
+    best = m.top.focusIndex
+    bestDist = -1
+    for i = 0 to m.cards.count() - 1
+        r = m.cards[i].sceneBoundingRect()
+        if r.y + r.height > 0 and r.y < 1080
+            d = Abs(r.x + r.width / 2 - cx) + Abs(r.y + r.height / 2 - cy) * 0.5
+            if bestDist < 0 or d < bestDist
+                best = i
+                bestDist = d
+            end if
+        end if
+    end for
+    m.top.focusIndex = best
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    i = m.top.focusIndex
+    cols = m.top.columns
+    n = m.cards.count()
+    if key = "right" and (i mod cols) < cols - 1 and i + 1 < n
+        m.top.focusIndex = i + 1
+        return true
+    else if key = "left" and (i mod cols) > 0
+        m.top.focusIndex = i - 1
+        return true
+    else if key = "down" and Int(i / cols) < Int((n - 1) / cols)
+        target = i + cols
+        if target >= n then target = n - 1
+        m.top.focusIndex = target
+        return true
+    else if key = "up" and i >= cols
+        m.top.focusIndex = i - cols
+        return true
+    else if key = "OK" and n > 0
+        m.top.selected = i
+        return true
+    end if
+    return false
+end function

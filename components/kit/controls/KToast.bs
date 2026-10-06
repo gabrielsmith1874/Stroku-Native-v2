@@ -1,0 +1,58 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.glyph = m.top.findNode("glyph")
+    m.label = m.top.findNode("label")
+    m.timer = m.top.findNode("timer")
+    m.timer.observeField("fire", "onExpire")
+    layout()
+end sub
+
+sub layout()
+    theme = kitTheme()
+    h = 72
+    padX = theme.space["6"]
+    gap = theme.space["3"]
+    m.label.text = m.top.text
+    m.glyph.icon = m.top.icon
+    m.glyph.visible = m.top.icon <> ""
+    toneColor = "accent"
+    if m.top.tone = "success" then toneColor = "success"
+    if m.top.tone = "danger" then toneColor = "danger"
+    m.glyph.tone = toneColor
+
+    x = padX
+    if m.glyph.visible
+        m.glyph.translation = [x, (h - 30) / 2]
+        x += 30 + gap
+    end if
+    m.label.height = h
+    m.label.vertAlign = "center"
+    m.label.translation = [x, 0]
+    w = x + m.label.boundingRect().width + padX
+    m.bg.width = w
+    m.bg.height = h
+    m.bg.radius = h / 2
+    m.top.translation = [(theme.layout.screenWidth - w) / 2, theme.layout.screenHeight - theme.layout.safeY - h - theme.space["6"]]
+    m.timer.duration = m.top.duration
+    m.timer.control = "start"
+end sub
+
+sub onExpire()
+    anim = kitAnimate(m.top, "opacity", 0.0)
+    if anim = invalid
+        removeSelf()
+    else
+        anim.observeFieldScoped("state", "onFaded")
+    end if
+end sub
+
+sub onFaded(event as object)
+    if event.getData() = "stopped" then removeSelf()
+end sub
+
+sub removeSelf()
+    parent = m.top.getParent()
+    if parent <> invalid then parent.removeChild(m.top)
+end sub

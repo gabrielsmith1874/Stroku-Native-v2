@@ -1,0 +1,7 @@
+sub init()
+    m.top.findNode("tabs").tabs = [
+        { id: "general", text: "General" },
+        { id: "interface", text: "Interface" },
+        { id: "player", text: "Player" }
+    ]
+end sub

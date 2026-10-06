@@ -1,0 +1,21 @@
+' kitFetch(url, "onData") runs a KFetch task and calls onData(event) on the
+' render thread; event.getData() is {ok, status, json, error, url}. Running
+' tasks are held in m.kitFetches so they are not collected mid-flight; finished
+' ones are pruned on the next call.
+function kitFetch(url as string, handler as string, opts = {} as object) as object
+    task = CreateObject("roSGNode", "KFetch")
+    req = { url: url }
+    req.append(opts)
+    task.request = req
+    task.observeFieldScoped("response", handler)
+    running = []
+    if m.kitFetches <> invalid
+        for each t in m.kitFetches
+            if t.state <> "stop" then running.push(t)
+        end for
+    end if
+    running.push(task)
+    m.kitFetches = running
+    task.control = "run"
+    return task
+end function

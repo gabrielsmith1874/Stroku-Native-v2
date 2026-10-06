@@ -1,0 +1,52 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    theme = kitTheme()
+    w = theme.layout.railWidth
+    h = theme.layout.screenHeight
+    m.list = m.top.findNode("list")
+    bg = m.top.findNode("bg")
+    bg.width = w
+    bg.height = h
+    edge = m.top.findNode("edge")
+    edge.translation = [w, 0]
+    edge.width = 48
+    edge.height = h
+    m.logo = m.top.findNode("logo")
+    m.logo.translation = [(w - 64) / 2, theme.layout.safeY]
+    m.list.translation = [(w - 72) / 2, 240]
+    m.itemNodes = []
+end sub
+
+sub onLogo()
+    m.logo.uri = m.top.logoUri
+end sub
+
+sub build()
+    m.list.removeChildren(m.itemNodes)
+    m.itemNodes = []
+    y = 0
+    for each it in m.top.items
+        node = m.list.createChild("KRailItem")
+        node.icon = it.icon
+        node.label = it.label
+        node.translation = [0, y]
+        node.addField("tabId", "string", false)
+        node.tabId = it.id
+        node.observeFieldScoped("pressed", "onItemPressed")
+        m.itemNodes.push(node)
+        y += 96
+    end for
+    onActive()
+end sub
+
+sub onActive()
+    for each node in m.itemNodes
+        node.active = node.tabId = m.top.activeId
+        if node.active then m.top.focusEntry = node
+    end for
+end sub
+
+sub onItemPressed(event as object)
+    m.top.activated = event.getRoSGNode().tabId
+end sub

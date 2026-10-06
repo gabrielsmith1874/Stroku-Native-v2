@@ -1,0 +1,24 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.ring = m.top.findNode("ring")
+    update()
+end sub
+
+sub update()
+    theme = kitTheme()
+    w = m.top.boxWidth
+    h = m.top.boxHeight
+    if w <= 0 or h <= 0 then return
+    pad = theme.focus.ringGap + theme.focus.ringWidth
+    inner = kitFitRadius(m.top.radius, w, h, theme.shapeRadii)
+    ringRadius = 0
+    if inner > 0 then ringRadius = inner + pad
+    ' The ring sits outside the box, so it is offset inside this Group and the
+    ' Group's own translation stays the box origin.
+    m.ring.uri = kitRingUri(ringRadius, theme.focus.ringWidth)
+    m.ring.translation = [-pad, -pad]
+    m.ring.width = Int(w + pad * 2 + 0.5)
+    m.ring.height = Int(h + pad * 2 + 0.5)
+    m.ring.blendColor = kitColorOpaque(kitColor(m.top.tone))
+end sub

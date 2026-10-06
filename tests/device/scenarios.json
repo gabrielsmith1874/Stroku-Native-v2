@@ -1,0 +1,19 @@
+{
+  "$comment": "Behavior checks on a real Roku (tools/device-check.mjs). Steps follow tools/device.mjs. Keep each scenario short and independent; every one starts with launch.",
+  "scenarios": [
+    {
+      "name": "board-focus-moves",
+      "params": { "debug": "focus" },
+      "steps": [
+        "launch", "wait:board", "sleep:1500",
+        "expect:focused=KButton#play",
+        "key:right", "sleep:700", "expect:focused=KButton#save",
+        "key:down", "sleep:1200", "expect:focused=KShelf",
+        "key:right", "sleep:600", "expect:focused=KShelf",
+        "key:left", "key:left", "key:left", "sleep:1000", "expect:focused=KRailItem",
+        "key:right", "sleep:1000", "expect:focused=KShelf",
+        "key:up", "sleep:1200", "expect:focused=KButton"
+      ]
+    }
+  ]
+}

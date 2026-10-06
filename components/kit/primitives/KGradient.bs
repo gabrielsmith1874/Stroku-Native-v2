@@ -1,0 +1,12 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    update()
+end sub
+
+sub update()
+    m.top.uri = "pkg:/images/kit/grad-" + m.top.direction + ".png"
+    c = kitColor(m.top.color)
+    m.top.blendColor = kitColorOpaque(c)
+    m.top.opacity = kitColorAlpha(c)
+end sub

@@ -1,0 +1,48 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.shadowLayer = m.top.findNode("shadowLayer")
+    m.fill = m.top.findNode("fill")
+    m.border = m.top.findNode("border")
+    update()
+end sub
+
+sub update()
+    ' Fractional sizes leave a hairline seam where a 9-patch's stretch region
+    ' meets its corners.
+    w = Int(m.top.width + 0.5)
+    h = Int(m.top.height + 0.5)
+    theme = kitTheme()
+    r = kitFitRadius(m.top.radius, w, h, theme.shapeRadii)
+
+    paint(m.fill, m.top.color, kitShapeUri("fill", r), [0, 0], w, h)
+    paint(m.border, m.top.borderColor, kitRingUri(r, 2), [0, 0], w, h)
+
+    if m.top.shadow and w > 0 and h > 0
+        s = theme.shadow
+        m.shadowLayer.uri = kitShapeUri("shadow", r)
+        m.shadowLayer.translation = [-s.blur, -s.blur + s.offsetY]
+        m.shadowLayer.width = w + s.blur * 2
+        m.shadowLayer.height = h + s.blur * 2
+        m.shadowLayer.blendColor = kitColorOpaque(theme.color.shadow)
+        m.shadowLayer.opacity = s.opacity
+        m.shadowLayer.visible = true
+    else
+        m.shadowLayer.visible = false
+    end if
+end sub
+
+sub paint(poster as object, colorValue as string, uri as string, origin as object, w as float, h as float)
+    if colorValue = "" or w <= 0 or h <= 0
+        poster.visible = false
+        return
+    end if
+    c = kitColor(colorValue)
+    poster.uri = uri
+    poster.translation = origin
+    poster.width = w
+    poster.height = h
+    poster.blendColor = kitColorOpaque(c)
+    poster.opacity = kitColorAlpha(c)
+    poster.visible = true
+end sub

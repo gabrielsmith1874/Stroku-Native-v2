@@ -1,0 +1,84 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.track = m.top.findNode("track")
+    m.pill = m.top.findNode("pill")
+    m.labels = m.top.findNode("labels")
+    m.underline = m.top.findNode("underline")
+    m.items = []
+    m.hasFocus = false
+    m.top.observeField("focusedChild", "onFocusChange")
+end sub
+
+sub build()
+    m.labels.removeChildren(m.items)
+    m.items = []
+    x = 0
+    for each t in m.top.tabs
+        label = m.labels.createChild("KText")
+        label.text = t.text
+        label.variant = "bodyStrong"
+        label.translation = [x + 20, 8]
+        w = label.boundingRect().width + 40
+        label.addField("tabX", "float", false)
+        label.addField("tabW", "float", false)
+        label.tabX = x
+        label.tabW = w
+        m.items.push(label)
+        x += w + 8
+    end for
+    m.track.width = x
+    m.track.translation = [0, 58]
+    onIndex()
+end sub
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.hasFocus then return
+    m.hasFocus = focused
+    onIndex()
+end sub
+
+sub onIndex()
+    i = m.top.index
+    if i < 0 or i >= m.items.count() then return
+    for j = 0 to m.items.count() - 1
+        tone = "textMuted"
+        if j = i
+            tone = "text"
+            if m.hasFocus then tone = "textInverse"
+        end if
+        m.items[j].tone = tone
+    end for
+    cur = m.items[i]
+    m.pill.height = 44
+    m.pill.width = cur.tabW
+    if m.hasFocus then m.pill.color = "focus" else m.pill.color = ""
+    kitAnimate(m.pill, "translation", [cur.tabX, 6], { duration: kitTheme().motion.fast })
+    m.underline.width = cur.tabW - 24
+    kitAnimate(m.underline, "translation", [cur.tabX + 12, 56])
+end sub
+
+function focusRect(_args as object) as object
+    i = m.top.index
+    if i < 0 or i >= m.items.count() then return m.top.sceneBoundingRect()
+    r = m.top.sceneBoundingRect()
+    return { x: r.x + m.items[i].tabX, y: r.y, width: m.items[i].tabW, height: 60 }
+end function
+
+sub focusEnter(_args as object)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    i = m.top.index
+    if key = "right" and i < m.items.count() - 1
+        m.top.index = i + 1
+    else if key = "left" and i > 0
+        m.top.index = i - 1
+    else
+        return false
+    end if
+    m.top.changed = m.top.tabs[m.top.index].id
+    return true
+end function

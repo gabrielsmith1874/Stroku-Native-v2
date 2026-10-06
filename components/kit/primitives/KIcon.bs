@@ -1,0 +1,16 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    update()
+end sub
+
+sub update()
+    if m.top.icon = ""
+        m.top.uri = ""
+        return
+    end if
+    m.top.uri = kitIconUri(m.top.icon)
+    m.top.width = m.top.size
+    m.top.height = m.top.size
+    m.top.blendColor = kitColorOpaque(kitColor(m.top.tone))
+end sub

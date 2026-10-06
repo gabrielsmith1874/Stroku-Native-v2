@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Transient notification shown bottom-center by kitToast(); fades out after `duration` seconds and removes itself. -->
+<component name="KToast" extends="Group">
+    <interface>
+        <field id="text" type="string" value="" onChange="layout" />
+        <!-- Leading icon name; empty for none. -->
+        <field id="icon" type="string" value="info" onChange="layout" />
+        <!-- info | success | danger -->
+        <field id="tone" type="string" value="info" onChange="layout" />
+        <field id="duration" type="float" value="3" onChange="layout" />
+    </interface>
+    <children>
+        <KBox id="bg" color="surfaceRaised" borderColor="border" shadow="true" />
+        <KIcon id="glyph" size="30" />
+        <KText id="label" variant="bodyStrong" />
+        <Timer id="timer" repeat="false" />
+    </children>
+</component>

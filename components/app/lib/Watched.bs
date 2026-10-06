@@ -1,0 +1,283 @@
+' Stremio library `state.watched` for series:
+'   "{sid}:{season}:{episode}:{N}:{base64(zlib(bitfield))}"
+' Bit i (least significant bit first) marks meta.videos[i] watched. Stremio
+' writes compressed zlib, so decoding needs a full inflate; we write stored
+' (uncompressed) blocks, which every zlib reader accepts.
+
+' -> {sid, season, episode, count, watched: [indices]} or invalid.
+function watchedDecode(value as string) as object
+    parts = value.Split(":")
+    n = parts.count()
+    if n < 5 then return invalid
+    ' Parse from the right: series ids such as "kitsu:123" contain colons.
+    sidParts = []
+    for i = 0 to n - 5
+        sidParts.push(parts[i])
+    end for
+    count = Val(parts[n - 2])
+    bytes = CreateObject("roByteArray")
+    bytes.FromBase64String(parts[n - 1])
+    bits = watchedInflateZlib(bytes)
+    watched = []
+    for i = 0 to count - 1
+        b = Int(i / 8)
+        if b < bits.count() and (bits[b] and watchedBit(i mod 8)) <> 0 then watched.push(i)
+    end for
+    return { sid: sidParts.join(":"), season: Int(Val(parts[n - 4])), episode: Int(Val(parts[n - 3])), count: count, watched: watched }
+end function
+
+function watchedEncode(sid as string, season as integer, episode as integer, count as integer, watched as object) as string
+    bits = CreateObject("roByteArray")
+    for j = 0 to Int((count + 7) / 8) - 1
+        bits.push(0)
+    end for
+    for each i in watched
+        if i >= 0 and i < count then bits[Int(i / 8)] = bits[Int(i / 8)] or watchedBit(i mod 8)
+    end for
+    z = watchedStoredZlib(bits)
+    return sid + ":" + season.ToStr() + ":" + episode.ToStr() + ":" + count.ToStr() + ":" + z.ToBase64String()
+end function
+
+function watchedBit(i as integer) as integer
+    return [1, 2, 4, 8, 16, 32, 64, 128][i]
+end function
+
+' ---------------------------------------------------------------- zlib
+
+function watchedStoredZlib(data as object) as object
+    out = CreateObject("roByteArray")
+    out.push(120)
+    out.push(1)
+    out.push(1)
+    n = data.count()
+    out.push(n mod 256)
+    out.push(Int(n / 256) mod 256)
+    nn = 65535 - n
+    out.push(nn mod 256)
+    out.push(Int(nn / 256) mod 256)
+    a = 1
+    b = 0
+    for i = 0 to n - 1
+        out.push(data[i])
+        a = (a + data[i]) mod 65521
+        b = (b + a) mod 65521
+    end for
+    out.push(Int(b / 256) mod 256)
+    out.push(b mod 256)
+    out.push(Int(a / 256) mod 256)
+    out.push(a mod 256)
+    return out
+end function
+
+' Skips the 2-byte header and 4-byte Adler-32 trailer.
+function watchedInflateZlib(bytes as object) as object
+    if bytes.count() < 6 then return CreateObject("roByteArray")
+    raw = CreateObject("roByteArray")
+    for i = 2 to bytes.count() - 5
+        raw.push(bytes[i])
+    end for
+    return watchedInflate(raw)
+end function
+
+function watchedReadBit(r as object) as integer
+    if r.byte >= r.data.count() then return 0
+    bit = Int(r.data[r.byte] / watchedBit(r.bit)) mod 2
+    r.bit += 1
+    if r.bit = 8
+        r.bit = 0
+        r.byte += 1
+    end if
+    return bit
+end function
+
+function watchedReadBits(r as object, n as integer) as integer
+    v = 0
+    p = 1
+    for i = 0 to n - 1
+        v += watchedReadBit(r) * p
+        p *= 2
+    end for
+    return v
+end function
+
+' Canonical Huffman table keyed by "length-code".
+function watchedHuffman(lengths as object) as object
+    maxLen = 0
+    for each l in lengths
+        if l > maxLen then maxLen = l
+    end for
+    counts = []
+    nextCode = []
+    for i = 0 to maxLen
+        counts.push(0)
+        nextCode.push(0)
+    end for
+    for each l in lengths
+        if l > 0 then counts[l] += 1
+    end for
+    code = 0
+    for bits = 1 to maxLen
+        code = (code + counts[bits - 1]) * 2
+        nextCode[bits] = code
+    end for
+    table = {}
+    for symbol = 0 to lengths.count() - 1
+        l = lengths[symbol]
+        if l > 0
+            table[l.ToStr() + "-" + nextCode[l].ToStr()] = symbol
+            nextCode[l] += 1
+        end if
+    end for
+    return { table: table, maxLen: maxLen }
+end function
+
+function watchedSymbol(r as object, h as object) as integer
+    code = 0
+    for l = 1 to h.maxLen
+        code = code * 2 + watchedReadBit(r)
+        key = l.ToStr() + "-" + code.ToStr()
+        if h.table.DoesExist(key) then return h.table[key]
+    end for
+    return -1
+end function
+
+function watchedLength(r as object, sym as integer) as integer
+    if sym <= 264 then return sym - 254
+    if sym = 285 then return 258
+    extra = Int((sym - 261) / 4)
+    bases = [0, 11, 19, 35, 67, 131]
+    return bases[extra] + (sym - (261 + extra * 4)) * watchedPow2(extra) + watchedReadBits(r, extra)
+end function
+
+function watchedDistance(r as object, sym as integer) as integer
+    if sym <= 3 then return sym + 1
+    extra = Int(sym / 2) - 1
+    base = watchedPow2(extra + 1) + 1 + (sym mod 2) * watchedPow2(extra)
+    return base + watchedReadBits(r, extra)
+end function
+
+function watchedPow2(n as integer) as integer
+    v = 1
+    for i = 1 to n
+        v *= 2
+    end for
+    return v
+end function
+
+function watchedInflate(data as object) as object
+    r = { data: data, byte: 0, bit: 0 }
+    out = CreateObject("roByteArray")
+    final = 0
+    while final = 0
+        final = watchedReadBit(r)
+        btype = watchedReadBits(r, 2)
+        if btype = 0
+            ' Stored blocks start at the next byte boundary after the 3 header
+            ' bits. The old app reset the bit index without advancing, which
+            ' read the header byte as LEN.
+            if r.bit <> 0
+                r.byte += 1
+                r.bit = 0
+            end if
+            if r.byte + 4 > data.count() then return out
+            n = data[r.byte] + data[r.byte + 1] * 256
+            r.byte += 4
+            for i = 0 to n - 1
+                if r.byte < data.count() then out.push(data[r.byte])
+                r.byte += 1
+            end for
+        else if btype = 1 or btype = 2
+            tables = watchedTables(r, btype)
+            if not watchedBlock(r, out, tables.lit, tables.dist) then return out
+        else
+            return out
+        end if
+    end while
+    return out
+end function
+
+function watchedTables(r as object, btype as integer) as object
+    if btype = 1
+        lit = []
+        for i = 0 to 287
+            if i < 144
+                lit.push(8)
+            else if i < 256
+                lit.push(9)
+            else if i < 280
+                lit.push(7)
+            else
+                lit.push(8)
+            end if
+        end for
+        dist = []
+        for i = 0 to 31
+            dist.push(5)
+        end for
+        return { lit: watchedHuffman(lit), dist: watchedHuffman(dist) }
+    end if
+    numLit = watchedReadBits(r, 5) + 257
+    numDist = watchedReadBits(r, 5) + 1
+    numLen = watchedReadBits(r, 4) + 4
+    order = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+    clens = []
+    for i = 0 to 18
+        clens.push(0)
+    end for
+    for i = 0 to numLen - 1
+        clens[order[i]] = watchedReadBits(r, 3)
+    end for
+    ch = watchedHuffman(clens)
+    lengths = []
+    while lengths.count() < numLit + numDist
+        sym = watchedSymbol(r, ch)
+        if sym < 0 then exit while
+        if sym <= 15
+            lengths.push(sym)
+        else
+            value = 0
+            rep = 0
+            if sym = 16
+                if lengths.count() > 0 then value = lengths[lengths.count() - 1]
+                rep = watchedReadBits(r, 2) + 3
+            else if sym = 17
+                rep = watchedReadBits(r, 3) + 3
+            else
+                rep = watchedReadBits(r, 7) + 11
+            end if
+            for j = 1 to rep
+                lengths.push(value)
+            end for
+        end if
+    end while
+    lit = []
+    dist = []
+    for i = 0 to numLit - 1
+        lit.push(lengths[i])
+    end for
+    for i = 0 to numDist - 1
+        dist.push(lengths[numLit + i])
+    end for
+    return { lit: watchedHuffman(lit), dist: watchedHuffman(dist) }
+end function
+
+' Decodes one compressed block into out; false on corrupt data.
+function watchedBlock(r as object, out as object, lit as object, dist as object) as boolean
+    while true
+        sym = watchedSymbol(r, lit)
+        if sym < 0 then return false
+        if sym = 256 then return true
+        if sym < 256
+            out.push(sym)
+        else
+            n = watchedLength(r, sym)
+            d = watchedDistance(r, watchedSymbol(r, dist))
+            start = out.count() - d
+            if start < 0 then return false
+            for j = 0 to n - 1
+                out.push(out[start + j])
+            end for
+        end if
+    end while
+    return true
+end function

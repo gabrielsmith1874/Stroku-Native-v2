@@ -1,0 +1,53 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.art = m.top.findNode("art")
+    m.poster = m.top.findNode("poster")
+    m.ring = m.top.findNode("ring")
+    m.title = m.top.findNode("title")
+    m.track = m.top.findNode("progressTrack")
+    m.fill = m.top.findNode("progressFill")
+    layout()
+end sub
+
+sub layout()
+    w = m.top.width
+    h = m.top.height
+    m.poster.width = w
+    m.poster.height = h
+    m.ring.boxWidth = w
+    m.ring.boxHeight = h
+    m.art.scaleRotateCenter = [w / 2, h / 2]
+    m.title.width = w
+    m.title.translation = [0, h + kitTheme().space["4"]]
+    m.track.translation = [12, h - 20]
+    m.track.width = w - 24
+    m.track.height = 6
+    m.fill.translation = [12, h - 20]
+    m.fill.height = 6
+    onItem()
+end sub
+
+sub onItem()
+    item = m.top.item
+    if item = invalid then return
+    m.title.text = kitDefault(item.title, "")
+    progress = kitDefault(item.progress, 0)
+    m.track.visible = progress > 0
+    m.fill.visible = progress > 0
+    m.fill.width = (m.top.width - 24) * kitClamp(progress, 0, 1)
+    if m.top.load then m.poster.uri = kitDefault(item.poster, "")
+end sub
+
+sub onLoad()
+    if m.top.load and m.top.item <> invalid then m.poster.uri = kitDefault(m.top.item.poster, "")
+end sub
+
+sub onFocused()
+    f = m.top.focused
+    m.ring.visible = f
+    if f then m.title.tone = "text" else m.title.tone = "textMuted"
+    s = 1.0
+    if f then s = kitTheme().focus.scale
+    kitAnimate(m.art, "scale", [s, s])
+end sub

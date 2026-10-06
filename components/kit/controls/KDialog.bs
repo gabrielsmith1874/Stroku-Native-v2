@@ -1,0 +1,81 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.panel = m.top.findNode("panel")
+    m.panelBg = m.top.findNode("panelBg")
+    m.titleText = m.top.findNode("titleText")
+    m.messageText = m.top.findNode("messageText")
+    m.bodySlot = m.top.findNode("bodySlot")
+    m.actionRow = m.top.findNode("actionRow")
+    m.buttons = []
+    layout()
+end sub
+
+sub layout()
+    pad = 48
+    w = m.top.panelWidth
+    inner = w - pad * 2
+    y = pad
+
+    m.titleText.text = m.top.title
+    m.titleText.width = inner
+    m.titleText.translation = [pad, y]
+    if m.top.title <> "" then y += m.titleText.boundingRect().height + 16
+
+    m.messageText.text = m.top.message
+    m.messageText.width = inner
+    m.messageText.translation = [pad, y]
+    if m.top.message <> "" then y += m.messageText.boundingRect().height + 24
+
+    m.bodySlot.removeChildrenIndex(m.bodySlot.getChildCount(), 0)
+    if m.top.body <> invalid
+        m.bodySlot.appendChild(m.top.body)
+        m.bodySlot.translation = [pad, y]
+        y += m.top.bodyHeight + 24
+    end if
+
+    m.actionRow.removeChildren(m.buttons)
+    m.buttons = []
+    x = 0
+    actions = m.top.actions
+    if actions = invalid then actions = []
+    for i = 0 to actions.count() - 1
+        a = actions[i]
+        b = m.actionRow.createChild("KButton")
+        b.id = "action_" + a.id
+        b.text = a.text
+        b.icon = kitDefault(a.icon, "")
+        b.variant = kitDefault(a.variant, "secondary")
+        b.translation = [x, 0]
+        b.addField("actionId", "string", false)
+        b.actionId = a.id
+        b.observeFieldScoped("pressed", "onAction")
+        x += b.width + 16
+        m.buttons.push(b)
+        if i = 0 then m.top.initialFocus = b.id
+    end for
+    m.actionRow.translation = [pad, y]
+    if m.buttons.count() > 0 then y += m.buttons[0].height
+    h = y + pad
+
+    m.panelBg.width = w
+    m.panelBg.height = h
+    m.panel.translation = [(1920 - w) / 2, (1080 - h) / 2]
+end sub
+
+sub onAction(event as object)
+    finish(event.getRoSGNode().actionId)
+end sub
+
+sub finish(result as string)
+    kitCloseModal(m.top)
+    m.top.result = result
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "back"
+        finish("back")
+        return true
+    end if
+    return false
+end function

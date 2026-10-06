@@ -1,0 +1,263 @@
+# Decision log
+
+Architecture decisions that shape this codebase. Newest last. Each entry is
+permanent: to change a decision, add a new entry that supersedes the old one and
+mark the old one `Superseded by D<n>`. Never delete or rewrite history.
+
+Format:
+
+```
+## D<n>. <Title>
+Status: Accepted | Superseded by D<m>
+Date: YYYY-MM-DD
+Context: why a decision was needed.
+Decision: what we chose.
+Consequences: what this commits us to, including costs.
+```
+
+## D1. Rebuild as a separate project
+
+Status: Accepted
+Date: 2026-10-06
+Context: `Stroku-Native` grew into a 6,274-line `MainScene.brs` laid out with
+hand-placed `Rectangle`/`Label` nodes and system fonts. Restyling it in place
+would touch every screen while keeping the clunky structure.
+Decision: Build `StrokuNative2` from scratch beside it. No source is shared or
+copied; the old app stays the reference for feature behavior only.
+Consequences: Features (Stremio auth, library sync, player, subtitles,
+settings) must be re-implemented on the kit. `docs/status.md` tracks parity.
+
+## D2. BrighterScript toolchain
+
+Status: Accepted
+Date: 2026-10-06
+Context: Plain BrightScript has no imports, namespaces, classes, or static
+validation, which makes large AI-generated codebases drift silently.
+Decision: Source is BrighterScript (`.bs`), compiled by `bsc` (pinned
+`brighterscript@0.73.5`) into `out/staging` and zipped to `out/stroku2.zip`.
+`autoImportComponentScript` pairs `Foo.xml` with `Foo.bs` automatically.
+Consequences: Every build validates scopes and references. Never commit `out/`.
+
+## D3. Target FHD only
+
+Status: Accepted
+Date: 2026-10-06
+Context: The old app hand-scaled every coordinate between HD and FHD.
+Decision: `ui_resolutions=fhd`. All layout is authored in 1920x1080 and Roku
+scales it down on HD devices.
+Consequences: Thin (1-2 px) lines may soften on HD devices. Unverified on a
+real HD device; see `docs/status.md`.
+
+## D4. Design spec is the single source of truth
+
+Status: Accepted
+Date: 2026-10-06
+Context: Hex colors, sizes, and fonts scattered across XML are the main source
+of visual drift.
+Decision: `design/tokens.json` (tokens), `design/icons.json` + vendored
+`design/icons/*.svg` (icons), and `fonts/` are the only hand-edited design
+inputs. `tools/gen.mjs` emits `kitTheme()`, every shape/icon PNG, and the
+token/component docs.
+Consequences: `gen/` is gitignored and rebuilt by every build, so it cannot go
+stale. Committed docs (`docs/tokens.md`, `docs/components.md`) are checked by
+`gen --check` in `npm run verify`.
+
+## D5. Shapes are white 9-patches tinted with blendColor
+
+Status: Accepted
+Date: 2026-10-06
+Context: SceneGraph has no border-radius, borders, or shadows.
+Decision: Generate white `.9.png` fills, rings, soft shadows, and corner masks
+for each radius in the token set. Components tint them with `blendColor`.
+Rounded images use a corner-mask overlay tinted to the surface color, not
+`MaskGroup`.
+Consequences: Radii outside `kitTheme().shapeRadii` render as the largest
+generated radius that fits (`kitFitRadius`). Corner masks need the color of what is behind the image.
+`MaskGroup` was avoided because it is costly per poster and not available on
+every device.
+
+## D6. Inter static fonts
+
+Status: Accepted
+Date: 2026-10-06
+Context: Roku system fonts are the most visible "TV app" tell.
+Decision: Ship Inter 4.1 static TTFs (Regular, Medium, SemiBold) and
+InterDisplay Bold for headings, under `fonts/` with `OFL.txt`.
+Consequences: About 1.6 MB of package size. Do not use variable fonts (Roku
+font support for them is unreliable). Add weights only when a token needs one.
+
+## D7. Icons are vendored lucide SVGs
+
+Status: Accepted
+Date: 2026-10-06
+Context: Generation must be offline and reproducible.
+Decision: `npm run icons` fetches from Iconify once into `design/icons/`; the
+SVGs are committed. `gen` renders 96 px white PNGs.
+Consequences: Adding an icon is: edit `design/icons.json`, run `npm run icons`,
+commit the SVG.
+
+## D8. Emulator driven by injection, not by editing brs-engine
+
+Status: Accepted
+Date: 2026-10-06
+Context: The brs-engine checkout in `../tools/brs-engine` is an external tool
+shared with other projects.
+Decision: `tools/emu.mjs` opens the simulator page with Playwright, passes the
+zip bytes to `brs.execute` with deep-link params, sends keys with
+`brs.sendKeyPress`, and copies the 1920x1080 canvas. The app signals readiness
+by printing `[emu] <marker>`.
+Consequences: Never modify files under `../tools`. Screens that need to be
+captured must print a marker once they settle.
+
+## D9. Custom spatial focus engine
+
+Status: Accepted
+Date: 2026-10-06
+Context: Native SceneGraph focus requires each screen to hand-wire
+`setFocus` calls and key handlers, which is where most of the old app's
+complexity lived.
+Decision: `KScene` owns focus. Components declare `focusable`, and arrow keys
+not handled by a component move focus to the geometrically best candidate in
+the active scope (web TV-style spatial navigation). Containers can remember
+their last focused child (`focusMemory`) and trap focus (`focusTrap`).
+Scroll containers are scrolled to reveal the new focus.
+Consequences: App code never calls `setFocus` directly; use the kit focus API.
+The pure selection math lives in `components/kit/lib/Spatial.bs` and is unit
+tested headlessly.
+
+## D10. Focus looks: invert controls, ring cards
+
+Status: Accepted
+Date: 2026-10-06
+Context: Thick colored boxes around the focused item are the most "TV app"
+part of the old UI.
+Decision: Controls (buttons, rail tabs, chips) invert to a white fill with dark
+ink and scale to `focus.scale`. Media cards keep their artwork and get a white
+`KFocusRing` plus the same scale. Text under a focused card brightens from
+`textMuted` to `text`.
+Consequences: Every new focusable control must follow one of the two looks.
+Focus is never shown by color alone on a dark fill.
+
+## D11. Focus contract fields
+
+Status: Superseded by D18 (focus target marker only)
+Date: 2026-10-06
+Context: D9 needs a small, uniform way for components to talk to KScene.
+Decision:
+- `focusable` (native Group field): a leaf for the engine. Set it in `init()`;
+  never declare it in `<interface>`.
+- `composite=true` plus `focusRect()` and `focusEnter({rect, direction})`
+  functions: one focus target that moves focus internally (KShelf). Its
+  children are visuals only and never take native focus; it sets their
+  `focused` field.
+- `focusMemory` + `lastFocused`: re-entering lands on the last focused child.
+- `focusEntry` (node): re-entering always lands here (KRail's active tab).
+- `scrollContainer=true` plus `scrollIntoView(node)`: called on every focus
+  change inside it (KScrollView).
+Consequences: Components declare only the fields they need; KScene reads them
+through `kitIsTrue`. Contract changes must update `KScene.bs`, this entry, and
+`docs/components.md`.
+
+## D12. Stories are the unit of visual testing
+
+Status: Accepted
+Date: 2026-10-06
+Context: Agents need to open any component or screen directly and capture it.
+Decision: `components/stories/<Name>Story.xml` is the story for kit component
+`<Name>`; `story=<Name>` at launch mounts it via `KStoryHost`. The emulator
+script for its goldens lives in an `@steps` comment in the same file. A story
+that extends a `KScreen` subclass is navigated to as a screen.
+Consequences: Every kit component needs a story (lint). Stories show settled
+end states with fixture data only.
+
+## D13. Live data in manual runs, network fixtures for goldens
+
+Status: Accepted
+Date: 2026-10-06
+Context: Goldens must be deterministic; live Cinemeta changes daily.
+Decision: The app always calls real URLs. In fixture mode the emulator
+harness answers known hosts from `tests/fixtures/` (JSON responses and
+generated poster art) and fails any other external request.
+Consequences: No test-only branches in app code. Adding a data source means
+adding its fixtures.
+
+## D14. Animations are created on demand
+
+Status: Accepted
+Date: 2026-10-06
+Context: Declaring Animation nodes in every component's XML is verbose and
+duplicated.
+Decision: `kitAnimate(node, field, value, opts)` creates the Animation as a
+sibling of the target, retargets any running tween of the same node+field,
+and gives id-less targets a UUID id.
+Consequences: A target whose id is shared with a sibling will animate the
+wrong node; keep ids unique among siblings. Real-device resolution of
+`fieldToInterp` for sibling animations is not yet verified.
+
+## D15. One gate, cheapest check first
+
+Status: Accepted
+Date: 2026-10-06
+Context: An AI-driven repo drifts unless one command proves the tree is
+consistent.
+Decision: `npm run verify` runs, in order and stopping at the first failure:
+`gen --check`, `bsfmt --check`, `tools/lint.mjs`, `tools/build.mjs` (any bsc
+diagnostic fails), brs-cli unit tests, then emulator goldens for every story.
+`--fast` skips goldens for the inner loop only.
+Consequences: Goldens need the simulator and take about 45 s. Rules a script
+can check go into `tools/lint.mjs` with a `Fix:` message; AGENTS.md lists the
+rest as prose.
+
+## D16. Lint rules and the 400-line cap
+
+Status: Accepted
+Date: 2026-10-06
+Context: The old app collapsed into one 6,274-line file, and app code reached
+for raw nodes and literal colors.
+Decision: `tools/lint.mjs` enforces the rules listed under "Hard rules" in
+AGENTS.md, including a 400-line cap per `.bs` file. A single line can opt out
+with `lint-allow: <rule> <reason>`.
+Consequences: Large screens are split into child components and `lib/`
+files from the start.
+
+## D17. Brand logo drives channel art and accent
+
+Status: Accepted
+Date: 2026-10-06
+Context: The owner has an existing Stroku logo (purple tile with a white S
+and play mark).
+Decision: The square master lives in `design/brand/logo.png` (copied from
+`../website/assets/stroku-native-logo-balanced.png`). `gen` composes the
+home-screen posters, splash screens, and the rail logo from it. The accent
+token moved from `#7C5CFF` to `#A259FF` to sit with the logo's purple.
+Consequences: Replace the logo by replacing that one file and running
+`npm run gen`.
+
+## D18. `navigable` marks focus targets
+
+Status: Accepted
+Date: 2026-10-06
+Context: D11 used the native Group `focusable` field, whose behavior
+differs between brs-engine and devices. (The zero-candidates bug on the TV
+turned out to be `isSubtype("Group")`; see pitfalls.)
+Decision: Focus targets declare
+`<field id="navigable" type="boolean" value="true" />`. KScene collects
+nodes whose `navigable` is true. Everything else in D11 stands.
+Consequences: Lint rule `native-focusable` rejects reading or setting
+`focusable`. The scaffolder and docs use `navigable`.
+
+## D19. The TV is part of the gate
+
+Status: Accepted
+Date: 2026-10-06
+Context: Three bugs in one session passed every emulator check and broke on
+the Roku (base-class onKeyEvent, isSubtype("Group"), synchronous image
+loads). There is no official Roku emulator.
+Decision: `npm run device:check` sideloads and runs scripted scenarios on the
+owner's Roku, asserting the focused node through ECP `/query/app-ui` and
+watching the BrightScript console. It is required for work touching focus,
+keys, timing, or playback. bslint (`@rokucommunity/bslint`) runs as a bsc
+plugin for device-only runtime errors the emulator tolerates.
+Consequences: Device checks need the Roku on the LAN (`ROKU_HOST`) and, for
+installs, the owner's `ROKU_PASS` in their environment. Agents never type
+the password.

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Indeterminate loading spinner. Runs while visible. -->
+<component name="KSpinner" extends="Group">
+    <interface>
+        <field id="size" type="float" value="56" onChange="layout" />
+        <field id="tone" type="string" value="accentHover" onChange="layout" />
+        <!-- Rotates while true and visible. Stories set it false so goldens are stable. -->
+        <field id="spinning" type="boolean" value="true" onChange="onVisible" />
+    </interface>
+    <children>
+        <Poster id="arc" uri="pkg:/images/kit/spinner.png" />
+        <Animation id="spin" duration="0.9" repeat="true" easeFunction="linear">
+            <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, -6.2832]" fieldToInterp="arc.rotation" />
+        </Animation>
+    </children>
+</component>

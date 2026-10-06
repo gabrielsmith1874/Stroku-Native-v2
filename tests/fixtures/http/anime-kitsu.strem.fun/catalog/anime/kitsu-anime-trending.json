@@ -1,0 +1,194 @@
+{
+  "metas": [
+    {
+      "id": "fxat00",
+      "type": "anime",
+      "name": "Iron Orchard",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat00.png?title=Iron%20Orchard",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat00.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "7.4",
+      "runtime": "",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat01",
+      "type": "anime",
+      "name": "Crimson Orchard",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat01.png?title=Crimson%20Orchard",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat01.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "6.9",
+      "runtime": "",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat02",
+      "type": "anime",
+      "name": "Glass Kingdom",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat02.png?title=Glass%20Kingdom",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat02.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "6.4",
+      "runtime": "",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat03",
+      "type": "anime",
+      "name": "Golden Kingdom",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat03.png?title=Golden%20Kingdom",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat03.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "9.4",
+      "runtime": "",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat04",
+      "type": "anime",
+      "name": "Northern Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat04.png?title=Northern%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat04.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "8.9",
+      "runtime": "",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat05",
+      "type": "anime",
+      "name": "Velvet Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat05.png?title=Velvet%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat05.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "8.4",
+      "runtime": "",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat06",
+      "type": "anime",
+      "name": "Last Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat06.png?title=Last%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat06.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "7.9",
+      "runtime": "",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat07",
+      "type": "anime",
+      "name": "Paper Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat07.png?title=Paper%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat07.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "7.4",
+      "runtime": "",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat08",
+      "type": "anime",
+      "name": "Midnight Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat08.png?title=Midnight%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat08.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "6.9",
+      "runtime": "",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat09",
+      "type": "anime",
+      "name": "Silent Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat09.png?title=Silent%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat09.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "6.4",
+      "runtime": "",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat10",
+      "type": "anime",
+      "name": "Hollow Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat10.png?title=Hollow%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat10.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "9.4",
+      "runtime": "",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxat11",
+      "type": "anime",
+      "name": "Distant Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxat11.png?title=Distant%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxat11.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "8.9",
+      "runtime": "",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    }
+  ]
+}

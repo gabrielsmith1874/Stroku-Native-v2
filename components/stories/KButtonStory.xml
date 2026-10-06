@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,shot:default,key:right,sleep:300,shot:next,key:down,sleep:300,shot:down -->
+<component name="KButtonStory" extends="Group">
+    <children>
+        <KText text="Buttons" variant="h1" translation="[120, 96]" />
+        <KText text="Primary, secondary, and ghost at every size. Focus inverts to white." variant="body" tone="textMuted" translation="[120, 172]" />
+
+        <Group translation="[120, 280]">
+            <KButton text="Play" icon="play" variant="primary" size="lg" />
+            <KButton text="Add to library" icon="plus" size="lg" translation="[220, 0]" />
+            <KButton icon="more" size="lg" translation="[560, 0]" />
+            <KButton text="Trailer" icon="trailer" variant="ghost" size="lg" translation="[670, 0]" />
+        </Group>
+
+        <Group translation="[120, 420]">
+            <KButton text="Primary" variant="primary" />
+            <KButton text="Secondary" translation="[200, 0]" />
+            <KButton text="Ghost" variant="ghost" translation="[420, 0]" />
+            <KButton text="Disabled" disabled="true" translation="[600, 0]" />
+        </Group>
+
+        <Group translation="[120, 540]">
+            <KButton text="Small" variant="primary" size="sm" />
+            <KButton text="Small" size="sm" translation="[150, 0]" />
+            <KButton icon="search" size="sm" translation="[300, 0]" />
+        </Group>
+    </children>
+</component>

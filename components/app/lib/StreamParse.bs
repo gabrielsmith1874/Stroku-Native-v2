@@ -1,0 +1,216 @@
+' Stream add-on result parsing (docs/parity.md section 4). Pure functions,
+' unit tested in tests/unit/StreamParse.test.brs. Add-ons pack quality, seeds,
+' size, and tracker into free-form labels; these rules match the original app.
+
+' Keeps entries with a direct `url`, tags them with the add-on name, and counts
+' torrent-only (`infoHash` without `url`) results, which Roku cannot play.
+function streamFilterPlayable(raw as object, addonName as string) as object
+    out = { streams: [], torrentOnly: 0 }
+    if raw = invalid then return out
+    for each s in raw
+        url = streamField(s, "url").Trim()
+        if url <> ""
+            s.url = url
+            s.strokuAddonName = addonName
+            out.streams.push(s)
+        else if streamField(s, "infoHash") <> ""
+            out.torrentOnly += 1
+        end if
+    end for
+    return out
+end function
+
+' Display fields for a stream row.
+function streamCard(s as object) as object
+    meta = streamMetadataLine(s)
+    addon = streamAddonName(s)
+    return {
+        title: streamFirstLine(streamNameOr(s, "title", "name")),
+        badge: streamBadge(s),
+        addonName: addon,
+        quality: streamQuality(s),
+        seeds: streamSeeds(meta),
+        size: streamSize(meta),
+        tracker: streamTracker(meta, addon)
+    }
+end function
+
+function streamField(s as object, key as string) as string
+    if s = invalid then return ""
+    v = s[key]
+    if v = invalid then return ""
+    if type(v) <> "String" and type(v) <> "roString" then return ""
+    return v
+end function
+
+function streamNameOr(s as object, first as string, second as string) as string
+    v = streamField(s, first)
+    if v = "" then v = streamField(s, second)
+    return v
+end function
+
+function streamLines(value as string) as object
+    return value.Replace(Chr(13), "").Tokenize(Chr(10))
+end function
+
+function streamFirstLine(value as string) as string
+    lines = streamLines(value)
+    if lines.count() = 0 then return ""
+    return lines[0].Trim()
+end function
+
+' Leading "[...]" on the first line of the name, e.g. "[RD+]".
+function streamBadge(s as object) as string
+    line = streamFirstLine(streamNameOr(s, "name", "title"))
+    close = Instr(1, line, "]")
+    if Left(line, 1) = "[" and close > 1 then return Left(line, close)
+    return ""
+end function
+
+function streamAddonName(s as object) as string
+    line = streamFirstLine(streamNameOr(s, "name", "title"))
+    badge = streamBadge(s)
+    if badge <> "" then line = line.Replace(badge, "").Trim()
+    if line <> "" then return line
+    return streamField(s, "strokuAddonName")
+end function
+
+function streamQuality(s as object) as string
+    name = streamField(s, "name")
+    if name = "" then return "Direct"
+    lines = streamLines(name)
+    if lines.count() >= 2 then return lines[lines.count() - 1].Trim()
+    q = streamQualityHint(streamField(s, "title"), true)
+    if q <> "" then return q
+    q = streamQualityHint(lines[0], false)
+    if q <> "" then return q
+    return "Direct"
+end function
+
+function streamQualityHint(text as string, with480 as boolean) as string
+    t = LCase(text)
+    if Instr(1, t, "2160p") > 0 or Instr(1, t, "4k") > 0 then return "2160p"
+    if Instr(1, t, "1080p") > 0 then return "1080p"
+    if Instr(1, t, "720p") > 0 then return "720p"
+    if with480 and Instr(1, t, "480p") > 0 then return "480p"
+    return ""
+end function
+
+' First line (of title, description, name, then bingeGroup) that carries a
+' size or seed count.
+function streamMetadataLine(s as object) as string
+    sources = [streamField(s, "title"), streamField(s, "description"), streamField(s, "name")]
+    hints = s.behaviorHints
+    if hints <> invalid then sources.push(streamField(hints, "bingeGroup"))
+    for each text in sources
+        for each line in streamLines(text)
+            candidate = line.Trim()
+            if streamSize(candidate) <> "" or streamSeeds(candidate) <> "" then return candidate
+        end for
+    end for
+    return ""
+end function
+
+function streamSeeds(line as string) as string
+    if line = "" then return ""
+    tokens = line.Tokenize(" ")
+    n = tokens.count()
+    for i = 0 to n - 1
+        token = tokens[i].Trim()
+        lower = LCase(token)
+        if Instr(1, token, Chr(128100)) > 0 or lower = "seeds:" or lower = "seeders:" or lower = "peers:" or lower = "s:"
+            if i + 1 < n then return tokens[i + 1].Trim()
+        end if
+        if (lower = "seeds" or lower = "seeders" or lower = "peers") and i > 0 then return tokens[i - 1].Trim()
+    end for
+    if n >= 2 and streamIsNumeric(tokens[1]) then return tokens[1].Trim()
+    return ""
+end function
+
+function streamSize(line as string) as string
+    if line = "" then return ""
+    tokens = line.Tokenize(" ")
+    n = tokens.count()
+    for i = 0 to n - 1
+        token = tokens[i].Trim()
+        if Instr(1, token, Chr(128190)) > 0 and i + 1 < n
+            nextToken = tokens[i + 1].Trim()
+            if not streamIsSizeUnit(nextToken) and i + 2 < n and streamIsSizeUnit(tokens[i + 2]) then return nextToken + " " + tokens[i + 2].Trim()
+            return nextToken
+        end if
+        if streamIsSizeUnit(token)
+            c = Left(token, 1)
+            if c >= "0" and c <= "9" then return token
+            if i > 0 then return tokens[i - 1].Trim() + " " + token
+        end if
+    end for
+    return ""
+end function
+
+function streamTracker(line as string, addonName as string) as string
+    if line = "" then return addonName
+    tokens = line.Tokenize(" ")
+    n = tokens.count()
+    for i = 0 to n - 1
+        token = tokens[i].Trim()
+        lower = LCase(token)
+        if Instr(1, token, Chr(9881)) > 0 or lower = "tracker:" or lower = "provider:" or lower = "p:"
+            if i + 1 < n then return tokens[i + 1].Trim()
+        end if
+    end for
+    for i = 0 to n - 1
+        if streamIsSizeUnit(tokens[i])
+            for j = i + 1 to n - 1
+                c = tokens[j].Trim()
+                if c <> "" and streamHasAlnum(c) and not streamIsNumeric(c) and not streamIsLabel(c) then return c
+            end for
+        end if
+    end for
+    return addonName
+end function
+
+function streamIsSizeUnit(token as string) as boolean
+    t = LCase(token.Trim())
+    r2 = Right(t, 2)
+    r3 = Right(t, 3)
+    return r2 = "gb" or r2 = "mb" or r2 = "kb" or r3 = "gib" or r3 = "mib" or r3 = "kib"
+end function
+
+function streamIsLabel(value as string) as boolean
+    labels = { "seeds": 1, "seeders": 1, "peers": 1, "seeds:": 1, "seeders:": 1, "peers:": 1, "tracker:": 1, "provider:": 1, "size:": 1, "s:": 1, "p:": 1 }
+    return labels.DoesExist(LCase(value))
+end function
+
+function streamIsNumeric(value as string) as boolean
+    if value = "" then return false
+    hasDigit = false
+    for i = 1 to Len(value)
+        c = Mid(value, i, 1)
+        if c >= "0" and c <= "9"
+            hasDigit = true
+        else if c <> "." and c <> ","
+            return false
+        end if
+    end for
+    return hasDigit
+end function
+
+function streamHasAlnum(value as string) as boolean
+    for i = 1 to Len(value)
+        c = Mid(value, i, 1)
+        if (c >= "0" and c <= "9") or (c >= "A" and c <= "Z") or (c >= "a" and c <= "z") then return true
+    end for
+    return false
+end function
+
+' Roku streamFormat from the URL's extension; "" lets Roku sniff it.
+function streamFormat(url as string) as string
+    clean = LCase(url)
+    q = Instr(1, clean, "?")
+    if q > 0 then clean = Left(clean, q - 1)
+    if Right(clean, 5) = ".m3u8" then return "hls"
+    if Right(clean, 4) = ".mpd" then return "dash"
+    if Right(clean, 4) = ".mkv" then return "mkv"
+    if Right(clean, 4) = ".mp4" or Right(clean, 4) = ".m4v" then return "mp4"
+    return ""
+end function

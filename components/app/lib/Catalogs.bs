@@ -1,0 +1,135 @@
+' Catalog and metadata endpoints (parity sections 2.1 to 2.3, 3). Pure; tested
+' in tests/unit/Catalogs.test.brs. These hosts are fixed: installed add-ons
+' only supply streams and subtitles.
+
+' Board rows in display order. titleKey is the i18n key for the row title.
+function catalogBoardRows() as object
+    cm = "https://cinemeta-catalogs.strem.io/top/catalog/"
+    kitsu = "https://anime-kitsu.strem.fun/catalog/anime/"
+    return [
+        { titleKey: "board.row.popularMovie", url: cm + "movie/top.json", see: { type: "movie", catalog: "Popular" } },
+        { titleKey: "board.row.popularSeries", url: cm + "series/top.json", see: { type: "series", catalog: "Popular" } },
+        { titleKey: "board.row.animeTrending", url: kitsu + "kitsu-anime-trending.json", see: { type: "anime", catalog: "Popular" } },
+        { titleKey: "board.row.animePopular", url: kitsu + "kitsu-anime-popular.json", see: { type: "anime", catalog: "Popular" } },
+        { titleKey: "board.row.featuredMovie", url: cm + "movie/imdbRating.json", see: { type: "movie", catalog: "Featured" } },
+        { titleKey: "board.row.featuredSeries", url: cm + "series/imdbRating.json", see: { type: "series", catalog: "Featured" } },
+        { titleKey: "board.row.youtube", url: "https://v3-channels.strem.io/catalog/channel/top.json", see: { type: "channel", catalog: "Popular" } },
+        { titleKey: "board.row.publicDomain", url: "https://caching.stremio.net/publicdomainmovies.now.sh/catalog/movie/publicdomainmovies.json", see: { type: "movie", catalog: "Popular" } }
+    ]
+end function
+
+function catalogTypes() as object
+    return ["movie", "series", "anime", "channel"]
+end function
+
+function catalogNames() as object
+    return ["Popular", "Featured", "New"]
+end function
+
+function catalogGenres() as object
+    return ["None", "Action", "Adventure", "Animation", "Biography", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Thriller"]
+end function
+
+' Discover URL for a filter set {type, catalog, genre}. Channel and anime
+' ignore the genre.
+function catalogDiscoverUrl(f as object) as string
+    if f.type = "channel" then return "https://v3-channels.strem.io/catalog/channel/top.json"
+    if f.type = "anime"
+        id = "kitsu-anime-popular"
+        if f.catalog = "Featured" then id = "kitsu-anime-rating"
+        if f.catalog = "New" then id = "kitsu-anime-airing"
+        return "https://anime-kitsu.strem.fun/catalog/anime/" + id + ".json"
+    end if
+    sort = "top"
+    if f.catalog = "Featured" then sort = "imdbRating"
+    if f.catalog = "New" then sort = "year"
+    url = "https://cinemeta-catalogs.strem.io/top/catalog/" + f.type + "/" + sort
+    genre = kitDefault(f.genre, "None")
+    if genre <> "None" and genre <> "" then url += "/genre=" + genre.EncodeUriComponent()
+    return url + ".json"
+end function
+
+function catalogMetaUrl(contentType as string, id as string) as string
+    if LCase(Left(id, 6)) = "kitsu:" then return "https://anime-kitsu.strem.fun/meta/" + contentType + "/" + id + ".json"
+    return "https://v3-cinemeta.strem.io/meta/" + contentType + "/" + id + ".json"
+end function
+
+' The three search providers, in result-row order.
+function catalogSearchRequests(query as string) as object
+    q = query.EncodeUriComponent()
+    return [
+        { kind: "movie", url: "https://v3-cinemeta.strem.io/catalog/movie/top/search=" + q + ".json" },
+        { kind: "series", url: "https://v3-cinemeta.strem.io/catalog/series/top/search=" + q + ".json" },
+        { kind: "channel", url: "https://v3-channels.strem.io/catalog/channel/top/search=" + q + ".json" }
+    ]
+end function
+
+' "tt" followed by digits, at least 4 characters.
+function catalogIsImdbId(text as string) as boolean
+    t = LCase(text.Trim())
+    if Len(t) < 4 or Left(t, 2) <> "tt" then return false
+    for i = 3 to Len(t)
+        c = Mid(t, i, 1)
+        if c < "0" or c > "9" then return false
+    end for
+    return true
+end function
+
+' What a search box input means: "magnet", "tvdb", "manifest", "link",
+' "imdb", "query", or "empty".
+function catalogSearchKind(text as string) as string
+    t = text.Trim()
+    lower = LCase(t)
+    if t = "" then return "empty"
+    if Left(lower, 7) = "magnet:" then return "magnet"
+    if Left(lower, 5) = "tvdb:" then return "tvdb"
+    if Left(lower, 8) = "https://" and Right(lower, 14) = "/manifest.json" then return "manifest"
+    if Left(lower, 7) = "http://" or Left(lower, 8) = "https://" then return "link"
+    if catalogIsImdbId(t) then return "imdb"
+    return "query"
+end function
+
+' Catalog meta -> the item AA cards, the preview panel, and the library read.
+function catalogItem(meta as object) as object
+    genres = meta.genres
+    if genres = invalid then genres = meta.genre
+    genreList = []
+    if type(genres) = "roArray"
+        for each g in genres
+            if genreList.count() < 2 then genreList.push(g)
+        end for
+    end if
+    cast = []
+    if type(meta.cast) = "roArray"
+        for each c in meta.cast
+            if cast.count() < 3 then cast.push(c)
+        end for
+    end if
+    year = kitDefault(meta.releaseInfo, "")
+    if year = "" and meta.year <> invalid then year = meta.year.ToStr()
+    rating = meta.imdbRating
+    if rating <> invalid and type(rating) <> "String" and type(rating) <> "roString" then rating = rating.ToStr()
+    return {
+        id: kitDefault(meta.id, ""),
+        type: kitDefault(meta.type, ""),
+        title: kitDefault(meta.name, ""),
+        poster: kitDefault(meta.poster, ""),
+        background: kitDefault(meta.background, kitDefault(meta.poster, "")),
+        logo: kitDefault(meta.logo, ""),
+        year: year,
+        rating: kitDefault(rating, ""),
+        runtime: kitDefault(meta.runtime, ""),
+        genres: genreList.join(", "),
+        cast: cast.join(", "),
+        description: kitDefault(meta.description, "")
+    }
+end function
+
+function catalogItems(json as dynamic) as object
+    out = []
+    if json = invalid or type(json.metas) <> "roArray" then return out
+    for each meta in json.metas
+        if meta <> invalid and meta.id <> invalid then out.push(catalogItem(meta))
+    end for
+    return out
+end function

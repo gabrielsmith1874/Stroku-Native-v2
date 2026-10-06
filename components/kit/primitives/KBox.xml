@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Rounded rectangle with optional border and soft shadow, drawn from generated 9-patches. The building block for every surface. -->
+<component name="KBox" extends="Group">
+    <interface>
+        <field id="width" type="float" value="0" onChange="update" />
+        <field id="height" type="float" value="0" onChange="update" />
+        <!-- Corner radius in px; renders as the largest generated radius that fits. -->
+        <field id="radius" type="float" value="12" onChange="update" />
+        <!-- Fill color token or 0xRRGGBBAA; empty for no fill. -->
+        <field id="color" type="string" value="surface" onChange="update" />
+        <!-- Border color token or 0xRRGGBBAA; empty for no border. -->
+        <field id="borderColor" type="string" value="" onChange="update" />
+        <!-- Soft drop shadow (shadow tokens) for raised surfaces. -->
+        <field id="shadow" type="boolean" value="false" onChange="update" />
+    </interface>
+    <children>
+        <Poster id="shadowLayer" visible="false" />
+        <Poster id="fill" />
+        <Poster id="border" visible="false" />
+    </children>
+</component>
