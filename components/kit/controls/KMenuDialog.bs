@@ -1,0 +1,68 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.panel = m.top.findNode("panel")
+    m.panelBg = m.top.findNode("panelBg")
+    m.titleText = m.top.findNode("titleText")
+    m.list = m.top.findNode("list")
+    m.list.observeField("selected", "onSelected")
+    layout()
+end sub
+
+sub layout()
+    pad = 12
+    w = m.top.panelWidth
+    options = m.top.options
+    if options = invalid then options = []
+    y = pad
+    m.titleText.visible = m.top.title <> ""
+    if m.titleText.visible
+        m.titleText.text = UCase(m.top.title)
+        m.titleText.width = w - 48
+        m.titleText.translation = [24, 20]
+        y = 60
+    end if
+    items = []
+    for i = 0 to options.count() - 1
+        icon = "blank"
+        if i = m.top.current then icon = "check"
+        items.push({ title: options[i], icon: icon, kind: "value" })
+    end for
+    ' At most eight rows show; the rest scroll.
+    visible = kitClamp(items.count(), 1, 8)
+    listHeight = visible * 64 - 4
+    m.list.width = w - pad * 2
+    m.list.viewportHeight = listHeight
+    m.list.translation = [pad, y]
+    m.list.items = items
+    if m.top.current >= 0 and m.top.current < items.count() then m.list.focusIndex = m.top.current
+    h = y + listHeight + pad
+    m.panelBg.width = w
+    m.panelBg.height = h
+    anchor = m.top.anchor
+    if anchor <> invalid and anchor.count() = 2
+        ' Keep the panel on screen.
+        m.panel.translation = [kitClamp(anchor[0], 48, 1872 - w), kitClamp(anchor[1], 48, 1032 - h)]
+    else
+        m.panel.translation = [(1920 - w) / 2, (1080 - h) / 2]
+    end if
+end sub
+
+sub onSelected(event as object)
+    finish(event.getData())
+end sub
+
+sub finish(index as integer)
+    kitCloseModal(m.top)
+    m.top.chosen = index
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "back"
+        finish(-1)
+        return true
+    end if
+    ' A dropdown is a dead end sideways.
+    return key = "left" or key = "right"
+end function

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Dropdown menu as a modal: a panel of options with the current one checked, placed under `anchor` (a chip or button) or centered. Show it with kitShowModal(menu); it closes itself and sets `chosen` to the picked index, or -1 when dismissed with Back. Long lists scroll. -->
+<component name="KMenuDialog" extends="Group">
+    <interface>
+        <!-- Optional heading above the options. -->
+        <field id="title" type="string" value="" onChange="layout" />
+        <!-- Option labels. -->
+        <field id="options" type="array" onChange="layout" />
+        <!-- Index of the checked option; -1 for none. -->
+        <field id="current" type="integer" value="-1" onChange="layout" />
+        <!-- Scene position [x, y] of the panel's top-left; empty to center. -->
+        <field id="anchor" type="array" onChange="layout" />
+        <!-- Panel width in px. -->
+        <field id="panelWidth" type="float" value="420" onChange="layout" />
+        <!-- The picked index, or -1 for Back. -->
+        <field id="chosen" type="integer" alwaysNotify="true" />
+        <!-- Modals trap focus; KScene only searches the top overlay. -->
+        <field id="initialFocus" type="string" value="list" />
+    </interface>
+    <children>
+        <KBox id="scrim" width="1920" height="1080" radius="0" color="scrim" opacity="0.5" />
+        <Group id="panel">
+            <KBox id="panelBg" radius="20" color="surfaceRaised" borderColor="border" shadow="true" />
+            <KText id="titleText" variant="overline" tone="textSubtle" />
+            <KList id="list" rowHeight="60" gap="4" />
+        </Group>
+    </children>
+</component>

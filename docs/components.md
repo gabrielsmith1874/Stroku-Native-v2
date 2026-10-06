@@ -3,7 +3,7 @@
 
 - **cards**: KPosterCard
 - **collections**: KGrid, KList, KScrollView, KShelf
-- **controls**: KButton, KChip, KDialog, KInputDialog, KKeyboard, KListItem, KRail, KRailItem, KSpinner, KStatus, KSwitch, KTabs, KToast
+- **controls**: KButton, KChip, KDialog, KInputDialog, KKeyboard, KListItem, KMenuDialog, KRail, KRailItem, KSpinner, KStatus, KSwitch, KTabs, KToast
 - **core**: KFetch, KScene, KScreen, KStoryHost
 - **primitives**: KBox, KFocusRing, KGradient, KIcon, KImage, KText
 
@@ -37,6 +37,7 @@ Extends `Group`. Story: `KGridStory`.
 | `itemHeight` | float | `330` | Card artwork height in px. |
 | `rowStride` | float | `420` | Vertical distance between rows in px, including card titles. |
 | `gap` | float | `24` | Horizontal space between cards in px. |
+| `anchorRow` | integer | `1` | Rows kept above the focused row once the grid scrolls. |
 | `viewportHeight` | float | `800` | Visible height in px. |
 | `focusIndex` | integer | `0` | Index of the current card. |
 | `selected` | integer |  | Fires with the card index on OK. |
@@ -201,10 +202,26 @@ Extends `Group`. Story: `KListStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `item` | assocarray |  | {title, subtitle?, icon?, value?, kind?: "nav" | "toggle" | "value" | "header" | "info", on?, disabled?} |
+| `item` | assocarray |  | {title, subtitle?, icon? ("blank" reserves the column), value?, kind?: "nav" | "toggle" | "value" | "header" | "info", on?, disabled?} |
 | `width` | float | `900` |  |
 | `rowHeight` | float | `88` | Row height in px; headers draw shorter. |
 | `focused` | boolean | `false` |  |
+
+### KMenuDialog
+
+Dropdown menu as a modal: a panel of options with the current one checked, placed under `anchor` (a chip or button) or centered. Show it with kitShowModal(menu); it closes itself and sets `chosen` to the picked index, or -1 when dismissed with Back. Long lists scroll.
+
+Extends `Group`. Story: `DiscoverPageStory`.
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `title` | string | `` | Optional heading above the options. |
+| `options` | array |  | Option labels. |
+| `current` | integer | `-1` | Index of the checked option; -1 for none. |
+| `anchor` | array |  | Scene position [x, y] of the panel's top-left; empty to center. |
+| `panelWidth` | float | `420` | Panel width in px. |
+| `chosen` | integer |  | The picked index, or -1 for Back. |
+| `initialFocus` | string | `list` | Modals trap focus; KScene only searches the top overlay. |
 
 ### KRail
 

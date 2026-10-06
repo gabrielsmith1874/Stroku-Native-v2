@@ -193,7 +193,8 @@ async function shot(page, file, errors) {
             return { url: c.toDataURL('image/png'), lit };
         });
     let prev = null;
-    for (let attempt = 0; attempt < 12; attempt++) {
+    // About 5 s: under full-suite load, late image loads can repaint for a while.
+    for (let attempt = 0; attempt < 30; attempt++) {
         const frame = await grab();
         if (frame.lit && prev && frame.url === prev.url) {
             fs.writeFileSync(file, Buffer.from(frame.url.split(',')[1], 'base64'));

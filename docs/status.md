@@ -27,6 +27,10 @@
 - Library tab (signed-out prompt, preview, saved and previously watched
   rows), Calendar tab (upcoming and recent episodes of library series,
   detail panel), and the Stremio link dialog (code, polling, cancel).
+- Discover tab (compact preview, Type / Catalog / Genre chips with
+  KMenuDialog dropdowns, 7-column grid, search results as rows), rail
+  Search (KInputDialog routed by kind: titles, IMDb id, manifest install,
+  direct link), and the `contentId` deep link.
 - Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
   Srt, Addons, Library, Catalogs, Series, Player, Calendar, SetupHttp. 68
   unit tests.
@@ -49,12 +53,12 @@ keys or playback):
 2. Device-check the phone setup server (POST from a phone to
    http://<roku-ip>:8324) and keyboard entry with the Roku mobile app
    (literal keys).
-3. Discover, Search (custom keyboard), Settings, subtitle settings, UI
-   scale, support panel, exit/stop dialogs, deep link.
+3. Settings (KTabs + KList + detail panel; KMenuDialog for choices),
+   subtitle settings, quick actions, UI scale, support panel with QR.
 
 Other:
-- Search and Support rail items navigate to SearchScreen / SupportScreen,
-  which do not exist yet (KScene logs "unknown screen").
+- The Support rail item navigates to SupportScreen, which does not exist
+  yet (KScene logs "unknown screen").
 - Claude Code hooks: block edits to `gen/`, `out/`, goldens; run
   `verify --fast` on stop.
 

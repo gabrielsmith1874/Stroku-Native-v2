@@ -1,4 +1,6 @@
 import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
 
 sub init()
     m.pages = m.top.findNode("pages")
@@ -7,7 +9,7 @@ sub init()
     ' Tab id -> page component. Unbuilt tabs show PlaceholderPage.
     m.components = {
         board: "BoardPage",
-        discover: "PlaceholderPage",
+        discover: "DiscoverPage",
         library: "LibraryPage",
         calendar: "CalendarPage",
         addons: "AddonsPage",
@@ -43,6 +45,9 @@ sub onActive()
         ' Start in Board's content, not on the rail's first icon.
         m.top.initialFocus = "watch"
         showTab("board")
+        ' Deep link (parity section 0): only an http(s) contentId, at launch.
+        p = m.top.params
+        if p <> invalid and LCase(Left(kitDefault(p.contentId, ""), 4)) = "http" then appPlayExternal(p.contentId)
     end if
 end sub
 
@@ -75,7 +80,7 @@ end sub
 sub onRail(event as object)
     id = event.getData()
     if id = "search"
-        kitNavigate("SearchScreen")
+        openSearch()
     else if id = "support"
         kitNavigate("SupportScreen")
     else if id = m.top.tab
@@ -84,6 +89,20 @@ sub onRail(event as object)
         ' Switching keeps focus on the rail (parity section 1).
         showTab(id)
     end if
+end sub
+
+sub openSearch()
+    d = CreateObject("roSGNode", "KInputDialog")
+    d.title = kitTr("dialog.search.title")
+    d.message = kitTr("dialog.search.message")
+    d.doneText = kitTr("common.search")
+    d.observeFieldScoped("result", "onSearchResult")
+    kitShowModal(d)
+end sub
+
+sub onSearchResult(event as object)
+    r = event.getData()
+    if r.action = "done" then appSearch(r.text)
 end sub
 
 sub openTab(args as object)

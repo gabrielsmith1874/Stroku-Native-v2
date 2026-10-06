@@ -18,6 +18,8 @@
         <field id="rowStride" type="float" value="420" />
         <!-- Horizontal space between cards in px. -->
         <field id="gap" type="float" value="24" />
+        <!-- Rows kept above the focused row once the grid scrolls. -->
+        <field id="anchorRow" type="integer" value="1" />
         <!-- Visible height in px. -->
         <field id="viewportHeight" type="float" value="800" />
         <!-- Index of the current card. -->
