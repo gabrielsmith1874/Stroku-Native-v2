@@ -51,21 +51,21 @@ Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
 
-1. Run `addon-playback` on the TV (first stream from the owner's add-ons
-   for the first Popular movie: play, pause, resume, fast-forward, stop). It
-   needs a build with `debug=nosync` (this commit or later) so test
-   playback never writes to the owner's Stremio history.
+1. `addon-playback` passed on the TV with the owner's Real-Debrid stream
+   (play, pause, resume, fast-forward, stop), but fails about every other
+   back-to-back run: the source reports `finished` at 0 s. 69d9e5d turns
+   that into a playback error; it needs a sideload and a rerun.
 2. Still manual on the TV: subtitles, audio and speed menus, next episode,
    and progress sync with a real release; 720p on a Roku player.
 
 ## Not verified
 
-- `device:check` is green on the Hisense TV (1080p UI) for build 25d5d53,
-  all 11 scenarios: shell focus, Back and exit, series and streams, player
-  overlay keys, Discover filter menu, quick actions plus scale slider,
-  language switch, signed-in Library and Calendar, and Search. The signed-in
-  scenarios need the TV linked to a Stremio account with saved titles,
-  history, and series.
+- `device:check` on the Hisense TV (1080p UI), builds 25d5d53 to ba281fb: 12
+  of 13 scenarios green every run (shell, Back and exit, series and streams,
+  player overlay keys, Discover filters, quick actions and scale slider,
+  language switch, signed-in Library and Calendar, Search, phone setup
+  server); `addon-playback` is flaky as above. Signed-in scenarios need the
+  TV linked to a Stremio account with saved titles, history, and series.
 - 720p (HD UI) is not verified on hardware. D22 adds an HD shape set; a
   check needs a Roku player with Display type set to 720p, since the
   emulator cannot show Roku's FHD-to-HD scaling.
