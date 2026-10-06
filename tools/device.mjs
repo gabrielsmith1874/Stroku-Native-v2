@@ -18,7 +18,8 @@ import fs from 'node:fs';
 const KEYS = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'Select', ok: 'Select', back: 'Back', info: 'Info', options: 'Info', play: 'Play', rev: 'Rev', fwd: 'Fwd', replay: 'InstantReplay', home: 'Home' };
 const ERROR_RE = /BRIGHTSCRIPT: ERROR|Runtime Error|Type Mismatch|Backtrace|Brightscript Debugger>|\[kit\] (unknown|navigate: unknown)/i;
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const BUILD_FILE = 'out/staging/build.txt';
+const sleep = (ms) =>new Promise((r) => setTimeout(r, ms));
 
 export async function focusedNode(host) {
     const xml = await (await fetch(`http://${host}:8060/query/app-ui`)).text();
@@ -59,6 +60,14 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
             since = log.length;
             launched = true;
             await ecp(`/launch/dev${q ? `?${q}` : ''}`);
+            const local = fs.existsSync(BUILD_FILE) ? fs.readFileSync(BUILD_FILE, 'utf8').trim() : '';
+            const start = Date.now();
+            let stamp = null;
+            while (!stamp && Date.now() - start < 15000) {
+                stamp = log.slice(since).match(/\[app\] build (\S+)/)?.[1];
+                if (!stamp) await sleep(100);
+            }
+            if (local && stamp !== local) errors.push(`TV runs build ${stamp ?? '(none)'}, out/ has ${local}: sideload out/stroku2.zip first`);
         } else if (kind === 'key') {
             await ecp(`/keypress/${KEYS[arg.toLowerCase()] ?? arg}`);
             await sleep(250);

@@ -2,6 +2,7 @@
 ' onKeyEvent on devices (docs/pitfalls.md), so app setup lives in Main. Main
 ' also runs the phone setup server, which needs the main thread's event loop.
 sub Main(args as object)
+    print "[app] build " + ReadAsciiFile("pkg:/build.txt").Trim()
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")
     screen.setMessagePort(port)
