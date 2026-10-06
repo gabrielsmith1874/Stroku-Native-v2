@@ -359,7 +359,7 @@
     },
     {
       "name": "addon-playback",
-      "$comment": "Plays the first stream the owner's add-ons return for the first Popular movie; fails if that release is not Roku-playable.",
+      "$comment": "Plays the first stream the owner's add-ons return for the first Popular movie; fails if that release is not Roku-playable. If the owner has progress on it, the Resume dialog is answered with Start over.",
       "params": {
         "debug": "focus,nosync"
       },
@@ -373,6 +373,9 @@
         "wait:streams",
         "sleep:4000",
         "key:ok",
+        "sleep:3000",
+        "when:focused=KButton#action_resume:right",
+        "when:focused=KButton#action_start:ok",
         "wait:playing",
         "sleep:3000",
         "expect:player=play",

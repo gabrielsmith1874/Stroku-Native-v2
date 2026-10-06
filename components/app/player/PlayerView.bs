@@ -149,6 +149,9 @@ sub stopPlayback(_args = {} as object)
 end sub
 
 sub endPlayback(reason as string, message as string)
+    ' Logged for device checks; the stream URL may carry an add-on key, so it
+    ' is never printed.
+    print "[app] playback ended: " + reason + " code=" + StrI(m.video.errorCode).Trim() + " " + message
     stopPlayback()
     m.top.ended = { reason: reason, message: message }
 end sub
