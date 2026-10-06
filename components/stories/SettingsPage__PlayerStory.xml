@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:settings,sleep:800,key:up,key:right,key:right,sleep:600,key:down,sleep:500,shot:player,key:options,sleep:900,shot:star-opens-subtitles -->
+<component name="SettingsPage__PlayerStory" extends="SettingsPage">
+</component>

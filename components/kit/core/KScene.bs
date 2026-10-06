@@ -190,11 +190,12 @@ function isAncestor(ancestor as object, node as object) as boolean
     return false
 end function
 
+' Visible relative to root; root itself may still be fading in.
 function isShownWithin(node as object, root as object) as boolean
     n = node
     while n <> invalid
-        if kitIsGroup(n) and (not n.visible or n.opacity <= 0.01) then return false
         if n.isSameNode(root) then return true
+        if kitIsGroup(n) and (not n.visible or n.opacity <= 0.01) then return false
         n = n.getParent()
     end while
     return false
@@ -279,7 +280,9 @@ function back(_args = {} as object) as boolean
     prev.visible = true
     kitAnimate(prev, "opacity", 1.0)
     prev.active = true
-    focusFirst(prev)
+    ' Returning lands where the user left, e.g. the poster that opened a title.
+    last = prev.lastFocused
+    if kitIsTrue(prev.focusMemory) and last <> invalid and isShownWithin(last, prev) then focusNode(last) else focusFirst(prev)
     return true
 end function
 

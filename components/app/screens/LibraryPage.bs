@@ -13,6 +13,7 @@ sub init()
         shelf.observeField("focusedItem", "onFocusedItem")
         shelf.observeField("selected", "onSelected")
         shelf.observeField("contextAction", "onContextAction")
+        shelf.handlesContext = true
     end for
     m.watchButton.observeField("pressed", "onWatch")
     m.saveButton.observeField("pressed", "onSave")

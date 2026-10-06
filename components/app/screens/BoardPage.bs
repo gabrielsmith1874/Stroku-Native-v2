@@ -37,6 +37,7 @@ sub onActive()
         shelf.observeFieldScoped("selected", "onSelected")
         shelf.observeFieldScoped("focusedItem", "onFocusedItem")
         shelf.observeFieldScoped("contextAction", "onContextAction")
+        shelf.handlesContext = true
         m.shelfByUrl[row.url] = shelf
         y += 470
         kitFetch(row.url, "onCatalog")

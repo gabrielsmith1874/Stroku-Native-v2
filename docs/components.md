@@ -42,6 +42,7 @@ Extends `Group`. Story: `KGridStory`.
 | `focusIndex` | integer | `0` | Index of the current card. |
 | `selected` | integer |  | Fires with the card index on OK. |
 | `nearEnd` | boolean |  | Fires when focus is within two rows of the end. |
+| `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
 | `composite` | boolean | `true` |  |
 
@@ -64,6 +65,7 @@ Extends `Group`. Story: `KListStory`.
 | `viewportHeight` | float | `720` | Visible height in px; rows beyond it scroll into view. |
 | `focusIndex` | integer | `-1` | Index of the current row. |
 | `selected` | integer |  | Fires with the row index on OK. |
+| `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed. |
 | `composite` | boolean | `true` |  |
 
@@ -106,6 +108,7 @@ Extends `Group`. Story: `KShelfStory`.
 | `selected` | integer |  | Fires with the index on OK. |
 | `height` | float | `0` | Total height including header and card titles. Read-only. |
 | `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. |
+| `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
 | `composite` | boolean | `true` |  |
 
