@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:600,shot:default,key:down,key:right,key:right,sleep:600,shot:moved -->
+<component name="KGridStory" extends="Group">
+    <children>
+        <KText text="Grid" variant="h1" translation="[120, 60]" />
+        <KGrid id="grid" translation="[120, 160]" columns="7" itemWidth="190" itemHeight="285" rowStride="370" viewportHeight="900" />
+    </children>
+</component>

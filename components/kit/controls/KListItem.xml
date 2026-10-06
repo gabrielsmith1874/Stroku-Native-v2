@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Row for KList: optional leading icon, title with optional subtitle, and a trailing value, switch, or chevron. Item renderer only; KList sets `item`, `width`, and `focused`. Focus inverts the row to white (D10). -->
+<component name="KListItem" extends="Group">
+    <interface>
+        <!-- {title, subtitle?, icon?, value?, kind?: "nav" | "toggle" | "value" | "header" | "info", on?, disabled?} -->
+        <field id="item" type="assocarray" onChange="layout" />
+        <field id="width" type="float" value="900" onChange="layout" />
+        <!-- Row height in px; headers draw shorter. -->
+        <field id="rowHeight" type="float" value="88" onChange="layout" />
+        <field id="focused" type="boolean" value="false" onChange="paint" />
+    </interface>
+    <children>
+        <KBox id="bg" radius="16" color="" />
+        <KIcon id="glyph" size="32" />
+        <KText id="title" variant="bodyStrong" maxLines="1" />
+        <KText id="subtitle" variant="caption" tone="textMuted" maxLines="1" />
+        <KText id="value" variant="label" tone="textMuted" horizAlign="right" maxLines="1" />
+        <KIcon id="chevron" icon="chevronRight" size="28" tone="textSubtle" />
+        <KSwitch id="switch" visible="false" />
+    </children>
+</component>

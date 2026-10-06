@@ -1,0 +1,121 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+
+sub init()
+    m.page = m.top.findNode("page")
+    m.shelves = m.top.findNode("shelves")
+    m.rail = m.top.findNode("rail")
+    m.rail.items = [
+        { id: "board", icon: "home", label: "Board" },
+        { id: "discover", icon: "discover", label: "Discover" },
+        { id: "library", icon: "library", label: "Library" },
+        { id: "calendar", icon: "calendar", label: "Calendar" },
+        { id: "addons", icon: "addons", label: "Add-ons" },
+        { id: "settings", icon: "settings", label: "Settings" }
+    ]
+    m.rail.logoUri = "pkg:/images/brand/logo.png"
+    m.rail.activeId = "board"
+    m.rail.observeField("activated", "onTab")
+
+    layoutActions()
+    for each id in ["play", "save", "info"]
+        m.top.findNode(id).observeField("pressed", "onAction")
+    end for
+
+    m.top.initialFocus = "play"
+    m.catalogs = catalogBoardRows()
+    m.shelfByUrl = {}
+    m.settle = m.top.findNode("settle")
+    m.settle.observeField("fire", "onSettled")
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active or m.started = true then return
+    m.started = true
+    y = 0
+    for each c in m.catalogs
+        shelf = m.shelves.createChild("KShelf")
+        shelf.title = kitTr(c.titleKey)
+        shelf.viewportWidth = 1920 - 176
+        shelf.translation = [0, y]
+        shelf.observeField("selected", "onShelfSelected")
+        url = c.url
+        m.shelfByUrl[url] = shelf
+        y += 470
+        kitFetch(url, "onCatalog")
+    end for
+    m.page.callFunc("updateVisibility", {})
+end sub
+
+sub layoutActions()
+    x = 0
+    for each id in ["play", "save", "info"]
+        b = m.top.findNode(id)
+        b.translation = [x, 0]
+        x += b.width + kitTheme().space["4"]
+    end for
+end sub
+
+sub onCatalog(event as object)
+    res = event.getData()
+    if not res.ok
+        kitToast("Could not load a catalog (" + res.error + ")", { tone: "danger", icon: "offline" })
+        return
+    end if
+    items = catalogItems(res.json)
+    shelf = m.shelfByUrl[res.url]
+    if shelf <> invalid
+        shelf.items = items
+        m.page.callFunc("updateVisibility", {})
+    end if
+    ' The first catalog feeds the hero.
+    if m.hero = invalid and items.count() > 0 and res.url = m.catalogs[0].url
+        showHero(items[0])
+        m.settle.control = "start"
+    end if
+end sub
+
+sub showHero(item as object)
+    m.hero = item
+    m.top.findNode("backdrop").uri = item.background
+    logo = m.top.findNode("logo")
+    title = m.top.findNode("heroTitle")
+    logo.uri = item.logo
+    logo.visible = item.logo <> ""
+    title.text = item.title
+    title.visible = item.logo = ""
+    parts = []
+    if item.rating <> "" then parts.push(item.rating)
+    if item.year <> "" then parts.push(item.year)
+    if item.runtime <> "" then parts.push(item.runtime)
+    if item.genres <> "" then parts.push(item.genres)
+    m.top.findNode("star").visible = item.rating <> ""
+    metaText = m.top.findNode("metaText")
+    metaText.text = parts.join("   ·   ")
+    if item.rating = "" then metaText.translation = [0, -2] else metaText.translation = [38, -2]
+    m.top.findNode("description").text = item.description
+end sub
+
+sub onShelfSelected(event as object)
+    shelf = event.getRoSGNode()
+    item = shelf.items[event.getData()]
+    showHero(item)
+    kitFocus(m.top.findNode("play"))
+end sub
+
+sub onAction(event as object)
+    id = event.getRoSGNode().id
+    if id = "play" then kitToast("Streams arrive in the next milestone", { icon: "play" })
+    if id = "save" then kitToast("Added to your library", { icon: "check", tone: "success" })
+    if id = "info" then kitToast("Details screen is next", { icon: "info" })
+end sub
+
+sub onTab(event as object)
+    id = event.getData()
+    if id <> "board" then kitToast(id + " is not built yet", { icon: "info" })
+end sub
+
+sub onSettled()
+    kitReady("board")
+end sub

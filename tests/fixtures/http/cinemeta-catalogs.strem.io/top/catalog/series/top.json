@@ -1,0 +1,194 @@
+{
+  "metas": [
+    {
+      "id": "fxst00",
+      "type": "series",
+      "name": "Glass Signal",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst00.png?title=Glass%20Signal",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst00.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "6.7",
+      "runtime": "",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst01",
+      "type": "series",
+      "name": "Golden Signal",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst01.png?title=Golden%20Signal",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst01.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "6.2",
+      "runtime": "",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst02",
+      "type": "series",
+      "name": "Northern Orchard",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst02.png?title=Northern%20Orchard",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst02.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "9.2",
+      "runtime": "",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst03",
+      "type": "series",
+      "name": "Velvet Orchard",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst03.png?title=Velvet%20Orchard",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst03.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "8.7",
+      "runtime": "",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst04",
+      "type": "series",
+      "name": "Last Orchard",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst04.png?title=Last%20Orchard",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst04.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "8.2",
+      "runtime": "",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst05",
+      "type": "series",
+      "name": "Paper Kingdom",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst05.png?title=Paper%20Kingdom",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst05.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "7.7",
+      "runtime": "",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst06",
+      "type": "series",
+      "name": "Midnight Kingdom",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst06.png?title=Midnight%20Kingdom",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst06.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "7.2",
+      "runtime": "",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst07",
+      "type": "series",
+      "name": "Silent Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst07.png?title=Silent%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst07.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "6.7",
+      "runtime": "",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst08",
+      "type": "series",
+      "name": "Hollow Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst08.png?title=Hollow%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst08.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "6.2",
+      "runtime": "",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst09",
+      "type": "series",
+      "name": "Distant Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst09.png?title=Distant%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst09.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "9.2",
+      "runtime": "",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst10",
+      "type": "series",
+      "name": "Iron Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst10.png?title=Iron%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst10.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "8.7",
+      "runtime": "",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxst11",
+      "type": "series",
+      "name": "Crimson Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxst11.png?title=Crimson%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxst11.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "8.2",
+      "runtime": "",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    }
+  ]
+}

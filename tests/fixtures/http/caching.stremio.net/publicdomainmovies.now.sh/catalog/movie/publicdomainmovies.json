@@ -1,0 +1,194 @@
+{
+  "metas": [
+    {
+      "id": "fxmp00",
+      "type": "movie",
+      "name": "Midnight Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp00.png?title=Midnight%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp00.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "8.8",
+      "runtime": "140 min",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp01",
+      "type": "movie",
+      "name": "Silent Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp01.png?title=Silent%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp01.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "8.3",
+      "runtime": "95 min",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp02",
+      "type": "movie",
+      "name": "Hollow Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp02.png?title=Hollow%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp02.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "7.8",
+      "runtime": "110 min",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp03",
+      "type": "movie",
+      "name": "Distant Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp03.png?title=Distant%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp03.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "7.3",
+      "runtime": "125 min",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp04",
+      "type": "movie",
+      "name": "Iron Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp04.png?title=Iron%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp04.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "6.8",
+      "runtime": "140 min",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp05",
+      "type": "movie",
+      "name": "Crimson Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp05.png?title=Crimson%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp05.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "6.3",
+      "runtime": "95 min",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp06",
+      "type": "movie",
+      "name": "Glass Circuit",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp06.png?title=Glass%20Circuit",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp06.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "9.3",
+      "runtime": "110 min",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp07",
+      "type": "movie",
+      "name": "Golden Circuit",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp07.png?title=Golden%20Circuit",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp07.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "8.8",
+      "runtime": "125 min",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp08",
+      "type": "movie",
+      "name": "Northern Lantern",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp08.png?title=Northern%20Lantern",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp08.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "8.3",
+      "runtime": "140 min",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp09",
+      "type": "movie",
+      "name": "Velvet Lantern",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp09.png?title=Velvet%20Lantern",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp09.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "7.8",
+      "runtime": "95 min",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp10",
+      "type": "movie",
+      "name": "Last Lantern",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp10.png?title=Last%20Lantern",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp10.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "7.3",
+      "runtime": "110 min",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxmp11",
+      "type": "movie",
+      "name": "Paper Atlas",
+      "poster": "https://fixtures.stroku.test/art/poster/fxmp11.png?title=Paper%20Atlas",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxmp11.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "6.8",
+      "runtime": "125 min",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    }
+  ]
+}

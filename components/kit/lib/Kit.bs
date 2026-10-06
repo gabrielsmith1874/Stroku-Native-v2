@@ -1,0 +1,9 @@
+' One import for the whole kit runtime. Components start with:
+'   import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/kit/gen/Theme.bs"
+import "pkg:/components/kit/gen/Locale.bs"
+import "pkg:/components/kit/lib/Util.bs"
+import "pkg:/components/kit/lib/Motion.bs"
+import "pkg:/components/kit/lib/Focus.bs"
+import "pkg:/components/kit/lib/Spatial.bs"
+import "pkg:/components/kit/lib/Http.bs"

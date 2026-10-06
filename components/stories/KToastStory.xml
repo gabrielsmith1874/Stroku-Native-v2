@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:400,shot:default -->
+<component name="KToastStory" extends="Group">
+    <interface>
+        <!-- Set once the toast is shown; KStoryHost waits for it. -->
+        <field id="ready" type="boolean" value="false" />
+    </interface>
+    <children>
+        <KText text="Toasts appear bottom-center and fade out." variant="body" tone="textMuted" translation="[120, 80]" />
+        <Timer id="start" duration="0.1" repeat="false" control="start" />
+    </children>
+</component>

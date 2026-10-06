@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Eased alpha ramp from transparent to `color`, used for scrims over imagery. `direction` names where the solid end sits. -->
+<component name="KGradient" extends="Poster">
+    <interface>
+        <!-- toBottom | toTop | toRight | toLeft: the edge that is fully `color`. -->
+        <field id="direction" type="string" value="toBottom" onChange="update" />
+        <field id="color" type="string" value="bg" onChange="update" />
+    </interface>
+</component>

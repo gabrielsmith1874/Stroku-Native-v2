@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Modal dialog over a scrim: title, message, optional body node, and a row of action buttons. Show it with kitShowModal(dialog); it closes itself and sets `result` to the chosen action id, or "back" when dismissed with Back. -->
+<component name="KDialog" extends="Group">
+    <interface>
+        <field id="title" type="string" value="" onChange="layout" />
+        <!-- Body text under the title. -->
+        <field id="message" type="string" value="" onChange="layout" />
+        <!-- Array of {id, text, variant?, icon?}; the first is focused. -->
+        <field id="actions" type="array" onChange="layout" />
+        <!-- Panel width in px. -->
+        <field id="panelWidth" type="float" value="880" onChange="layout" />
+        <!-- Extra content placed between the message and the actions; set its height via bodyHeight. -->
+        <field id="body" type="node" onChange="layout" />
+        <!-- Height reserved for `body` in px. -->
+        <field id="bodyHeight" type="float" value="0" onChange="layout" />
+        <!-- The chosen action id, or "back". -->
+        <field id="result" type="string" alwaysNotify="true" />
+        <!-- Modals trap focus; KScene only searches the top overlay. -->
+        <field id="initialFocus" type="string" value="" />
+    </interface>
+    <children>
+        <KBox id="scrim" width="1920" height="1080" radius="0" color="scrim" />
+        <Group id="panel">
+            <KBox id="panelBg" radius="24" color="surfaceRaised" borderColor="border" shadow="true" />
+            <KText id="titleText" variant="h2" wrap="true" maxLines="2" />
+            <KText id="messageText" variant="body" tone="textMuted" wrap="true" maxLines="6" lineSpacing="6" />
+            <Group id="bodySlot" />
+            <Group id="actionRow" />
+        </Group>
+    </children>
+</component>

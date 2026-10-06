@@ -1,0 +1,23 @@
+{
+  "rootDir": ".",
+  "files": [
+    "manifest",
+    "source/**/*",
+    "components/**/*",
+    "fonts/**/*",
+    {
+      "src": "gen/**/*",
+      "dest": ""
+    }
+  ],
+  "stagingDir": "out/staging",
+  "outFile": "out/stroku2.zip",
+  "createPackage": true,
+  "retainStagingDir": true,
+  "autoImportComponentScript": true,
+  "sourceMap": false,
+  "diagnosticFilters": [],
+  "plugins": [
+    "@rokucommunity/bslint"
+  ]
+}

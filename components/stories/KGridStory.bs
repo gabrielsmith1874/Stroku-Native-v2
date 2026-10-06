@@ -1,0 +1,8 @@
+sub init()
+    items = []
+    for i = 0 to 20
+        title = "Title " + StrI(i + 1).Trim()
+        items.push({ title: title, poster: "https://fixtures.stroku.test/art/poster/grid" + StrI(i).Trim() + ".png?title=" + title.EncodeUriComponent() })
+    end for
+    m.top.findNode("grid").items = items
+end sub

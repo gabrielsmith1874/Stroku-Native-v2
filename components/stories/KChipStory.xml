@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KTabs -->
+<!-- @steps wait:ready,shot:default,key:right,sleep:400,shot:tab-moved,key:down,sleep:400,shot:chip-focused -->
+<component name="KChipStory" extends="Group">
+    <children>
+        <KText text="Tabs and chips" variant="h1" translation="[120, 80]" />
+        <KTabs id="tabs" translation="[120, 200]" />
+        <Group id="chips" translation="[120, 340]">
+            <KChip text="Installed" selected="true" />
+            <KChip text="All" translation="[180, 0]" />
+            <KChip text="Add addon" icon="plus" translation="[300, 0]" />
+            <KChip text="Search addons" icon="search" translation="[500, 0]" />
+        </Group>
+    </children>
+</component>

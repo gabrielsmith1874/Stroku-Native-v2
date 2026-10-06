@@ -1,0 +1,21 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    grid = m.top.findNode("grid")
+    names = kitTheme().icons
+    for i = 0 to names.count() - 1
+        x = (i mod 8) * 210
+        y = Int(i / 8) * 150
+        icon = grid.createChild("KIcon")
+        icon.icon = names[i]
+        icon.size = 48
+        icon.translation = [x + 60, y]
+        label = grid.createChild("KText")
+        label.text = names[i]
+        label.variant = "caption"
+        label.tone = "textMuted"
+        label.width = 168
+        label.horizAlign = "center"
+        label.translation = [x, y + 64]
+    end for
+end sub

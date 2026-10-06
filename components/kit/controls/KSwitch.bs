@@ -1,0 +1,25 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.track = m.top.findNode("track")
+    m.knob = m.top.findNode("knob")
+    m.knob.translation = [4, 4]
+    paint()
+end sub
+
+sub paint()
+    on = m.top.on
+    if on
+        m.track.color = "accent"
+        m.knob.color = "onAccent"
+    else if m.top.inverse
+        m.track.color = "inverseTrack"
+        m.knob.color = "textInverse"
+    else
+        m.track.color = "surfaceHover"
+        m.knob.color = "textMuted"
+    end if
+    x = 4
+    if on then x = 32
+    kitAnimate(m.knob, "translation", [x, 4], { duration: kitTheme().motion.fast })
+end sub

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Pill button with optional leading icon. Focus inverts it to a white pill and scales it up slightly (D10). Observe `pressed` for OK. -->
+<component name="KButton" extends="Group">
+    <interface>
+        <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
+        <field id="navigable" type="boolean" value="true" />
+        <field id="text" type="string" value="" onChange="layout" />
+        <!-- Leading icon name; empty for none. -->
+        <field id="icon" type="string" value="" onChange="layout" />
+        <!-- primary | secondary | ghost -->
+        <field id="variant" type="string" value="secondary" onChange="paint" />
+        <!-- sm | md | lg (control height tokens) -->
+        <field id="size" type="string" value="md" onChange="layout" />
+        <!-- Fixed width in px; 0 sizes to content. -->
+        <field id="fixedWidth" type="float" value="0" onChange="layout" />
+        <field id="disabled" type="boolean" value="false" onChange="paint" />
+        <!-- Fires on OK. -->
+        <field id="pressed" type="boolean" alwaysNotify="true" />
+        <!-- Laid-out size. Read-only. -->
+        <field id="width" type="float" value="0" />
+        <field id="height" type="float" value="0" />
+    </interface>
+    <children>
+        <KBox id="bg" />
+        <KIcon id="glyph" />
+        <KText id="label" variant="label" />
+    </children>
+</component>

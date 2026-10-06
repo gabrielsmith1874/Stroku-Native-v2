@@ -1,0 +1,21 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.arc = m.top.findNode("arc")
+    m.spin = m.top.findNode("spin")
+    m.top.observeField("visible", "onVisible")
+    layout()
+    onVisible()
+end sub
+
+sub layout()
+    s = m.top.size
+    m.arc.width = s
+    m.arc.height = s
+    m.arc.scaleRotateCenter = [s / 2, s / 2]
+    m.arc.blendColor = kitColorOpaque(kitColor(m.top.tone))
+end sub
+
+sub onVisible()
+    if m.top.visible and m.top.spinning then m.spin.control = "start" else m.spin.control = "stop"
+end sub

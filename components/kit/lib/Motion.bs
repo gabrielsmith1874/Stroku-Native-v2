@@ -1,0 +1,63 @@
+' Field tweens on the render thread. kitAnimate(node, "opacity", 1.0) replaces
+' any running tween of the same node+field, so rapid focus changes retarget
+' smoothly instead of queueing.
+'
+' Animations are created as siblings of the target (children of its parent)
+' because an interpolator resolves "id.field" by searching from the
+' Animation's parent. The target gets a generated id when it has none; a
+' target with an id that a sibling shares will animate the wrong node.
+
+function kitAnimate(target as object, field as string, toValue as dynamic, opts = {} as object) as object
+    parent = target.getParent()
+    if parent = invalid
+        target.setField(field, toValue)
+        return invalid
+    end if
+    theme = kitTheme()
+    duration = kitDefault(opts.duration, theme.motion.base)
+    if duration <= 0
+        kitStopAnimation(target, field)
+        target.setField(field, toValue)
+        return invalid
+    end if
+    if target.id = ""
+        ' Must be unique among the parent's descendants, and every component
+        ' scope has its own m, so a per-scope counter would collide.
+        target.id = "kitAnim" + CreateObject("roDeviceInfo").GetRandomUUID()
+    end if
+
+    key = target.id + "." + field
+    if m.kitAnims = invalid then m.kitAnims = {}
+    anim = m.kitAnims[key]
+    if anim <> invalid
+        anim.control = "stop"
+        if anim.getParent() <> invalid then anim.getParent().removeChild(anim)
+    end if
+
+    fromValue = target.getField(field)
+    anim = CreateObject("roSGNode", "Animation")
+    anim.duration = duration
+    anim.easeFunction = kitDefault(opts.easing, theme.motion.easing)
+    anim.repeat = false
+    interp = anim.createChild(kitInterpolatorType(toValue))
+    interp.key = [0.0, 1.0]
+    interp.keyValue = [fromValue, toValue]
+    interp.fieldToInterp = key
+    parent.appendChild(anim)
+    m.kitAnims[key] = anim
+    anim.control = "start"
+    return anim
+end function
+
+sub kitStopAnimation(target as object, field as string)
+    if m.kitAnims = invalid or target.id = "" then return
+    anim = m.kitAnims[target.id + "." + field]
+    if anim <> invalid then anim.control = "stop"
+end sub
+
+function kitInterpolatorType(value as dynamic) as string
+    t = type(value)
+    if t = "roArray" then return "Vector2DFieldInterpolator"
+    if t = "String" or t = "roString" then return "ColorFieldInterpolator"
+    return "FloatFieldInterpolator"
+end function

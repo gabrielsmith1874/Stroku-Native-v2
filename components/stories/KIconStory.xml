@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every icon in design/icons.json, so a missing or broken render shows up in goldens. -->
+<component name="KIconStory" extends="Group">
+    <children>
+        <KText text="Icons" variant="h1" translation="[120, 80]" />
+        <Group id="grid" translation="[120, 200]" />
+    </children>
+</component>

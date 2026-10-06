@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc On/off switch drawn inside rows (KListItem); not focusable on its own. The knob slides when `on` changes. -->
+<component name="KSwitch" extends="Group">
+    <interface>
+        <!-- Current state. -->
+        <field id="on" type="boolean" value="false" onChange="paint" />
+        <!-- True when the owning row is focused; switches to inverse colors. -->
+        <field id="inverse" type="boolean" value="false" onChange="paint" />
+    </interface>
+    <children>
+        <KBox id="track" width="64" height="36" radius="18" />
+        <KBox id="knob" width="28" height="28" radius="14" translation="[4, 4]" />
+    </children>
+</component>

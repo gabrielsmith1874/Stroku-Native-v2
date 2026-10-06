@@ -1,0 +1,14 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.top.ellipsizeOnBoundary = true
+    applyStyle()
+end sub
+
+sub applyStyle()
+    if m.variant = invalid or m.variant <> m.top.variant
+        m.top.font = kitFont(m.top.variant)
+        m.variant = m.top.variant
+    end if
+    m.top.color = kitColor(m.top.tone)
+end sub

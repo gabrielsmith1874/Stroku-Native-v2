@@ -1,0 +1,139 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.track = m.top.findNode("track")
+    m.rows = []
+    m.items = []
+    m.offset = 0
+    m.hasFocus = false
+    m.top.observeField("focusedChild", "onFocusChange")
+end sub
+
+sub build()
+    m.track.removeChildren(m.rows)
+    m.rows = []
+    items = m.top.items
+    if items = invalid then items = []
+    ' Local copy: reading an array field copies it on every access.
+    m.items = items
+    stride = m.top.rowHeight + m.top.gap
+    for i = 0 to items.count() - 1
+        row = m.track.createChild(m.top.itemComponent)
+        row.width = m.top.width
+        row.rowHeight = m.top.rowHeight
+        row.item = items[i]
+        row.translation = [0, i * stride]
+        m.rows.push(row)
+    end for
+    overhang = 24
+    m.top.clippingRect = [-overhang, -overhang, m.top.width + overhang * 2, m.top.viewportHeight + overhang * 2]
+    m.offset = 0
+    m.track.translation = [0, 0]
+    i = m.top.focusIndex
+    if i < 0 or i >= m.rows.count() or not selectable(i) then i = nextSelectable(-1, 1)
+    m.top.focusIndex = i
+    onFocusIndex()
+end sub
+
+function selectable(i as integer) as boolean
+    item = m.items[i]
+    if item = invalid then return false
+    if kitIsTrue(item.disabled) then return false
+    return item.kind <> "header" and item.kind <> "info"
+end function
+
+' Next selectable index from `start` in `dir` (1 or -1), or -1 when none.
+function nextSelectable(start as integer, dir as integer) as integer
+    i = start + dir
+    while i >= 0 and i < m.rows.count()
+        if selectable(i) then return i
+        i += dir
+    end while
+    return -1
+end function
+
+sub updateItem(args as object)
+    i = args.index
+    if i < 0 or i >= m.rows.count() then return
+    m.rows[i].item = args.item
+    ' The `items` field is left as built; writing it back would rebuild every row.
+    m.items[i] = args.item
+end sub
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.hasFocus then return
+    m.hasFocus = focused
+    onFocusIndex()
+end sub
+
+sub onFocusIndex()
+    for i = 0 to m.rows.count() - 1
+        m.rows[i].focused = m.hasFocus and i = m.top.focusIndex
+    end for
+    scrollToFocus()
+end sub
+
+sub scrollToFocus()
+    i = m.top.focusIndex
+    if i < 0 then return
+    stride = m.top.rowHeight + m.top.gap
+    y = i * stride
+    vh = m.top.viewportHeight
+    offset = m.offset
+    ' Keep one row of context above and below the focused row when possible.
+    if y - stride < offset then offset = y - stride
+    if y + m.top.rowHeight + stride > offset + vh then offset = y + m.top.rowHeight + stride - vh
+    maxOffset = m.rows.count() * stride - m.top.gap - vh
+    if maxOffset < 0 then maxOffset = 0
+    offset = kitClamp(offset, 0, maxOffset)
+    if offset <> m.offset
+        m.offset = offset
+        kitAnimate(m.track, "translation", [0, -offset])
+    end if
+end sub
+
+function focusRect(_args as object) as object
+    i = m.top.focusIndex
+    if i < 0 or i >= m.rows.count() then return m.top.sceneBoundingRect()
+    return m.rows[i].sceneBoundingRect()
+end function
+
+sub focusEnter(args as object)
+    if m.rows.count() = 0 then return
+    cy = args.rect.y + args.rect.height / 2
+    best = m.top.focusIndex
+    bestDist = -1
+    for i = 0 to m.rows.count() - 1
+        if selectable(i)
+            r = m.rows[i].sceneBoundingRect()
+            visible = r.y + r.height > 0 and r.y < 1080
+            d = Abs(r.y + r.height / 2 - cy)
+            if visible and (bestDist < 0 or d < bestDist)
+                best = i
+                bestDist = d
+            end if
+        end if
+    end for
+    ' Entering from above or below starts at that edge of the list.
+    if args.direction = "down" then best = nextSelectable(-1, 1)
+    if args.direction = "up" then best = nextSelectable(m.rows.count(), -1)
+    if best >= 0 then m.top.focusIndex = best
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    i = m.top.focusIndex
+    if key = "down" or key = "up"
+        dir = 1
+        if key = "up" then dir = -1
+        n = nextSelectable(i, dir)
+        if n < 0 then return false
+        m.top.focusIndex = n
+        return true
+    else if key = "OK" and i >= 0
+        m.top.selected = i
+        return true
+    end if
+    return false
+end function

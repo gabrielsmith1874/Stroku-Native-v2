@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Titled horizontal row of cards. One focus target for the engine (composite): left/right move within the row and scroll it smoothly, up/down leave it. Only cards near the viewport download their images. -->
+<component name="KShelf" extends="Group">
+    <interface>
+        <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
+        <field id="navigable" type="boolean" value="true" />
+        <field id="title" type="string" value="" onChange="onTitle" />
+        <!-- Array of item AAs handed to each card's `item` field. -->
+        <field id="items" type="array" onChange="build" />
+        <!-- Card component; it must expose item, width, height, focused, load. -->
+        <field id="itemComponent" type="string" value="KPosterCard" />
+        <!-- Card size in px, passed to each card's width/height. -->
+        <field id="itemWidth" type="float" value="220" />
+        <!-- Card artwork height in px; cards may draw a title below it. -->
+        <field id="itemHeight" type="float" value="330" />
+        <!-- Space between cards in px. -->
+        <field id="gap" type="float" value="24" />
+        <!-- Visible row width in px; cards beyond it are scrolled to. -->
+        <field id="viewportWidth" type="float" value="1680" />
+        <!-- Index of the current card; kept while the row is unfocused. -->
+        <field id="focusIndex" type="integer" value="0" onChange="onFocusIndex" />
+        <!-- Fires with the index on OK. -->
+        <field id="selected" type="integer" alwaysNotify="true" />
+        <!-- Total height including header and card titles. Read-only. -->
+        <field id="height" type="float" value="0" />
+        <!-- False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. -->
+        <field id="inView" type="boolean" value="true" onChange="updateWindow" />
+        <field id="composite" type="boolean" value="true" />
+        <function name="focusRect" />
+        <function name="focusEnter" />
+    </interface>
+    <children>
+        <KText id="header" variant="h3" />
+        <Group id="track" />
+    </children>
+</component>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:600,shot:default -->
+<component name="KImageStory" extends="Group">
+    <children>
+        <KText text="Images" variant="h1" translation="[120, 80]" />
+        <KImage width="220" height="330" radius="0" uri="https://fixtures.stroku.test/art/poster/img0.png?title=Square" translation="[120, 200]" />
+        <KImage width="220" height="330" radius="12" uri="https://fixtures.stroku.test/art/poster/img1.png?title=Rounded" translation="[380, 200]" />
+        <KImage width="220" height="330" radius="24" uri="https://fixtures.stroku.test/art/poster/img2.png?title=Large" translation="[640, 200]" />
+        <KImage width="220" height="330" radius="12" uri="" translation="[900, 200]" />
+        <KImage width="640" height="360" radius="16" uri="https://fixtures.stroku.test/art/backdrop/img3.png" translation="[1160, 200]" />
+        <KText text="Placeholder" variant="caption" tone="textMuted" translation="[900, 546]" />
+    </children>
+</component>

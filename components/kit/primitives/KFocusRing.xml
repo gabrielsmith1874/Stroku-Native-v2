@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Focus ring that hugs a box of the given size and radius, offset by the focus.ringGap token. Place it at the box's origin (same translation) and toggle `visible`. -->
+<component name="KFocusRing" extends="Group">
+    <interface>
+        <!-- Width of the box the ring surrounds. -->
+        <field id="boxWidth" type="float" value="0" onChange="update" />
+        <!-- Height of the box the ring surrounds. -->
+        <field id="boxHeight" type="float" value="0" onChange="update" />
+        <!-- Radius of the box the ring surrounds. -->
+        <field id="radius" type="float" value="12" onChange="update" />
+        <field id="tone" type="string" value="focus" onChange="update" />
+    </interface>
+    <children>
+        <Poster id="ring" />
+    </children>
+</component>

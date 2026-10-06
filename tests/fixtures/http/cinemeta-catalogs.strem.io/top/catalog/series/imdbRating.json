@@ -1,0 +1,194 @@
+{
+  "metas": [
+    {
+      "id": "fxsi00",
+      "type": "series",
+      "name": "Hollow Kingdom",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi00.png?title=Hollow%20Kingdom",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi00.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "8.1",
+      "runtime": "",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi01",
+      "type": "series",
+      "name": "Distant Kingdom",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi01.png?title=Distant%20Kingdom",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi01.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "7.6",
+      "runtime": "",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi02",
+      "type": "series",
+      "name": "Iron Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi02.png?title=Iron%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi02.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "7.1",
+      "runtime": "",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi03",
+      "type": "series",
+      "name": "Crimson Frontier",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi03.png?title=Crimson%20Frontier",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi03.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "6.6",
+      "runtime": "",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi04",
+      "type": "series",
+      "name": "Glass Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi04.png?title=Glass%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi04.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "6.1",
+      "runtime": "",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi05",
+      "type": "series",
+      "name": "Golden Archive",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi05.png?title=Golden%20Archive",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi05.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "9.1",
+      "runtime": "",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi06",
+      "type": "series",
+      "name": "Northern Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi06.png?title=Northern%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi06.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "8.6",
+      "runtime": "",
+      "genres": [
+        "Drama",
+        "Mystery"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi07",
+      "type": "series",
+      "name": "Velvet Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi07.png?title=Velvet%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi07.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "8.1",
+      "runtime": "",
+      "genres": [
+        "Animation",
+        "Family"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi08",
+      "type": "series",
+      "name": "Last Garden",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi08.png?title=Last%20Garden",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi08.png",
+      "logo": "",
+      "releaseInfo": "2020",
+      "imdbRating": "7.6",
+      "runtime": "",
+      "genres": [
+        "Crime",
+        "Drama"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi09",
+      "type": "series",
+      "name": "Paper Circuit",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi09.png?title=Paper%20Circuit",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi09.png",
+      "logo": "",
+      "releaseInfo": "2018",
+      "imdbRating": "7.1",
+      "runtime": "",
+      "genres": [
+        "Action",
+        "Adventure"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi10",
+      "type": "series",
+      "name": "Midnight Circuit",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi10.png?title=Midnight%20Circuit",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi10.png",
+      "logo": "",
+      "releaseInfo": "2024",
+      "imdbRating": "6.6",
+      "runtime": "",
+      "genres": [
+        "Comedy"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    },
+    {
+      "id": "fxsi11",
+      "type": "series",
+      "name": "Silent Lantern",
+      "poster": "https://fixtures.stroku.test/art/poster/fxsi11.png?title=Silent%20Lantern",
+      "background": "https://fixtures.stroku.test/art/backdrop/fxsi11.png",
+      "logo": "",
+      "releaseInfo": "2022",
+      "imdbRating": "6.1",
+      "runtime": "",
+      "genres": [
+        "Sci-Fi",
+        "Thriller"
+      ],
+      "description": "A quiet town keeps a secret that the new archivist cannot ignore. As the winter closes in, every answer opens a door nobody meant to unlock."
+    }
+  ]
+}

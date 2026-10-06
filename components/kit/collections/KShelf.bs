@@ -1,0 +1,148 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.header = m.top.findNode("header")
+    m.track = m.top.findNode("track")
+    m.cards = []
+    m.items = []
+    m.offset = 0
+    m.hasFocus = false
+    m.top.observeField("focusedChild", "onFocusChange")
+end sub
+
+sub onTitle()
+    m.header.text = m.top.title
+end sub
+
+function headerHeight() as float
+    if m.top.title = "" then return 0
+    return 64
+end function
+
+' Cards are created lazily as the row scrolls (see updateWindow): building a
+' whole catalog at once stalls the render thread when several rows arrive
+' together.
+sub build()
+    m.track.removeChildren(m.cards)
+    m.cards = []
+    items = m.top.items
+    if items = invalid then items = []
+    m.items = items
+    m.track.translation = [0, headerHeight()]
+    m.top.height = headerHeight() + m.top.itemHeight + 56
+    ' Cards scrolled past the row start are clipped just outside the focus
+    ' ring; the right side stays open so the row runs off the screen edge.
+    overhang = 40
+    m.top.clippingRect = [-overhang, -overhang, m.top.viewportWidth + 2000, m.top.height + overhang * 2]
+    m.offset = 0
+    i = m.top.focusIndex
+    if i >= m.items.count() then m.top.focusIndex = 0
+    updateWindow()
+end sub
+
+sub ensureCards(count as integer)
+    if count > m.items.count() then count = m.items.count()
+    stride = m.top.itemWidth + m.top.gap
+    for i = m.cards.count() to count - 1
+        card = m.track.createChild(m.top.itemComponent)
+        card.width = m.top.itemWidth
+        card.height = m.top.itemHeight
+        card.item = m.items[i]
+        card.translation = [i * stride, 0]
+        m.cards.push(card)
+    end for
+end sub
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.hasFocus then return
+    m.hasFocus = focused
+    card = currentCard()
+    if card <> invalid then card.focused = focused
+end sub
+
+sub onFocusIndex()
+    scrollToFocus()
+    for i = 0 to m.cards.count() - 1
+        m.cards[i].focused = m.hasFocus and i = m.top.focusIndex
+    end for
+end sub
+
+function currentCard() as object
+    i = m.top.focusIndex
+    if i < 0 or i >= m.cards.count() then return invalid
+    return m.cards[i]
+end function
+
+' Reveal scrolling: the row only moves when the focused card would leave the
+' viewport, and it always leaves half a card of the next item peeking.
+sub scrollToFocus()
+    stride = m.top.itemWidth + m.top.gap
+    x = m.top.focusIndex * stride
+    peek = m.top.itemWidth / 2
+    vw = m.top.viewportWidth
+    offset = m.offset
+    if x - offset < 0 then offset = x
+    if x + m.top.itemWidth + peek - offset > vw then offset = x + m.top.itemWidth + peek - vw
+    maxOffset = m.items.count() * stride - m.top.gap - vw
+    if maxOffset < 0 then maxOffset = 0
+    offset = kitClamp(offset, 0, maxOffset)
+    if offset <> m.offset
+        m.offset = offset
+        kitAnimate(m.track, "translation", [-offset, headerHeight()])
+    end if
+    updateWindow()
+end sub
+
+sub updateWindow()
+    stride = m.top.itemWidth + m.top.gap
+    first = Int(m.offset / stride) - 1
+    last = Int((m.offset + m.top.viewportWidth) / stride) + 2
+    ensureCards(last + 3)
+    if not m.top.inView then return
+    for i = 0 to m.cards.count() - 1
+        if i >= first and i <= last then m.cards[i].load = true
+    end for
+end sub
+
+function focusRect(_args as object) as object
+    card = currentCard()
+    if card = invalid then return m.top.sceneBoundingRect()
+    return card.sceneBoundingRect()
+end function
+
+' Entering from another row picks the visible card closest to where focus was.
+sub focusEnter(args as object)
+    if m.cards.count() = 0 then return
+    cx = args.rect.x + args.rect.width / 2
+    best = m.top.focusIndex
+    bestDist = -1
+    for i = 0 to m.cards.count() - 1
+        r = m.cards[i].sceneBoundingRect()
+        inView = r.x + r.width > 0 and r.x < 1920
+        if inView
+            d = Abs(r.x + r.width / 2 - cx)
+            if bestDist < 0 or d < bestDist
+                best = i
+                bestDist = d
+            end if
+        end if
+    end for
+    m.top.focusIndex = best
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    i = m.top.focusIndex
+    if key = "right" and i < m.items.count() - 1
+        m.top.focusIndex = i + 1
+        return true
+    else if key = "left" and i > 0
+        m.top.focusIndex = i - 1
+        return true
+    else if key = "OK" and m.cards.count() > 0
+        m.top.selected = i
+        return true
+    end if
+    return false
+end function

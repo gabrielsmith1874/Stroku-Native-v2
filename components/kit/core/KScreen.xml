@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Base for every screen pushed with kitNavigate. KScene sets `params` before `active` turns true; build or focus content when `active` becomes true, since the screen is not in the scene before then. -->
+<component name="KScreen" extends="Group">
+    <interface>
+        <!-- Arguments passed to kitNavigate. -->
+        <field id="params" type="assocarray" />
+        <!-- True while this is the top screen. -->
+        <field id="active" type="boolean" value="false" />
+        <!-- id of the node to focus first; empty picks the top-left focusable. -->
+        <field id="initialFocus" type="string" value="" />
+        <!-- Screens remember their last focused node for back navigation. -->
+        <field id="focusMemory" type="boolean" value="true" />
+        <field id="lastFocused" type="node" />
+    </interface>
+</component>

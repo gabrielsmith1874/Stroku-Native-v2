@@ -1,0 +1,71 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.glyph = m.top.findNode("glyph")
+    m.label = m.top.findNode("label")
+    m.isFocused = false
+    m.top.observeField("focusedChild", "onFocusChange")
+    layout()
+end sub
+
+sub layout()
+    h = 44
+    padX = 20
+    m.label.text = m.top.text
+    hasIcon = m.top.icon <> ""
+    m.glyph.visible = hasIcon
+    m.glyph.icon = m.top.icon
+    x = padX
+    if hasIcon
+        m.glyph.translation = [x, (h - 22) / 2]
+        x += 22 + 8
+    end if
+    m.label.height = h
+    m.label.vertAlign = "center"
+    m.label.translation = [x, 0]
+    w = Int(x + m.label.boundingRect().width + padX + 0.5)
+    m.bg.width = w
+    m.bg.height = h
+    m.bg.radius = h / 2
+    m.top.width = w
+    m.top.height = h
+    m.top.scaleRotateCenter = [w / 2, h / 2]
+    paint()
+end sub
+
+sub paint()
+    if m.isFocused
+        m.bg.color = "focus"
+        m.bg.borderColor = ""
+        ink = "textInverse"
+    else if m.top.selected
+        m.bg.color = "accentSoft"
+        m.bg.borderColor = "accent"
+        ink = "text"
+    else
+        m.bg.color = "surfaceRaised"
+        m.bg.borderColor = "border"
+        ink = "textMuted"
+    end if
+    m.label.tone = ink
+    m.glyph.tone = ink
+end sub
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.isFocused then return
+    m.isFocused = focused
+    paint()
+    s = 1.0
+    if focused then s = kitTheme().focus.scale
+    kitAnimate(m.top, "scale", [s, s], { duration: kitTheme().motion.fast })
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "OK"
+        m.top.pressed = true
+        return true
+    end if
+    return false
+end function

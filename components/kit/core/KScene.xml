@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Root scene of a kit app. Owns focus (spatial navigation, focus memory, scroll-into-view), the screen stack with transitions, modals, and toasts. Apps extend it and set initialScreen. -->
+<component name="KScene" extends="Scene">
+    <interface>
+        <!-- Deep-link/launch args from Main. `story=<Name>` opens that story instead of initialScreen. -->
+        <field id="launchArgs" type="assocarray" onChange="onLaunchArgs" />
+        <!-- Screen component opened at launch. -->
+        <field id="initialScreen" type="string" value="" />
+        <!-- The focused node. Read-only. -->
+        <field id="focused" type="node" />
+        <function name="focusNode" />
+        <function name="navigate" />
+        <function name="back" />
+        <function name="showModal" />
+        <function name="closeModal" />
+        <function name="toast" />
+        <function name="moveFocus" />
+    </interface>
+    <children>
+        <Rectangle id="kitBackground" width="1920" height="1080" />
+        <Group id="kitScreens" />
+        <Group id="kitOverlays" />
+        <Group id="kitToasts" />
+    </children>
+</component>

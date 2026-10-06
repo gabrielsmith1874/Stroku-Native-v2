@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Label using the kit type scale. Set `variant` and `tone` instead of fonts and colors; all Label fields (width, wrap, maxLines, horizAlign) still apply. -->
+<component name="KText" extends="Label">
+    <interface>
+        <!-- Type scale entry: display, h1, h2, h3, body, bodyStrong, label, caption, captionStrong, overline. -->
+        <field id="variant" type="string" value="body" onChange="applyStyle" />
+        <!-- Color token or 0xRRGGBBAA. -->
+        <field id="tone" type="string" value="text" onChange="applyStyle" />
+    </interface>
+</component>

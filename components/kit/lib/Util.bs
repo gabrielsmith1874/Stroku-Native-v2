@@ -1,0 +1,93 @@
+' Small shared helpers. Everything above kitFitRadius is pure and unit tested
+' with brs-cli; the rest reads kitTheme().
+
+' Optional contract fields read as invalid on nodes that do not declare them;
+' comparing invalid with a boolean is a runtime error on devices.
+function kitIsTrue(value as dynamic) as boolean
+    if value = invalid then return false
+    t = type(value)
+    if t = "Boolean" or t = "roBoolean" then return value
+    return false
+end function
+
+function kitClamp(value as float, lo as float, hi as float) as float
+    if value < lo then return lo
+    if value > hi then return hi
+    return value
+end function
+
+' "0xRRGGBBAA" -> "0xRRGGBBFF". Posters are tinted with an opaque blendColor and
+' carry alpha through opacity instead, so translucent tokens render the same on
+' every device.
+function kitColorOpaque(color as string) as string
+    if Len(color) < 10 then return color
+    return Left(color, 8) + "FF"
+end function
+
+function kitColorAlpha(color as string) as float
+    if Len(color) < 10 then return 1.0
+    return Val(Mid(color, 9, 2), 16) / 255.0
+end function
+
+function kitDefault(value as dynamic, fallback as dynamic) as dynamic
+    if value = invalid then return fallback
+    return value
+end function
+
+' Largest generated radius that fits a w x h box at or below `radius`. 9-patch
+' corners never scale, so a corner larger than half the box would overflow.
+function kitFitRadius(radius as float, w as float, h as float, available as object) as integer
+    cap = radius
+    if w / 2 < cap then cap = w / 2
+    if h / 2 < cap then cap = h / 2
+    best = available[0]
+    for each r in available
+        if r <= cap and r > best then best = r
+    end for
+    return best
+end function
+
+function kitShapeUri(shape as string, radius as integer) as string
+    return "pkg:/images/kit/shape/" + shape + "-" + StrI(radius).Trim() + ".9.png"
+end function
+
+function kitRingUri(radius as integer, width as integer) as string
+    return "pkg:/images/kit/shape/ring-" + StrI(radius).Trim() + "-" + StrI(width).Trim() + ".9.png"
+end function
+
+function kitIconUri(name as string) as string
+    return "pkg:/images/kit/icons/" + name + ".png"
+end function
+
+' Token name ("textMuted") or literal color ("0xRRGGBBAA") -> color string.
+function kitColor(value as string) as string
+    if Left(value, 2) = "0x" then return value
+    c = kitTheme().color[value]
+    if c = invalid then return "0xFF00FFFF" ' loud magenta: unknown token
+    return c
+end function
+
+function kitFont(variant as string) as object
+    spec = kitTheme().font[variant]
+    if spec = invalid then spec = kitTheme().font.body
+    font = CreateObject("roSGNode", "Font")
+    font.uri = spec.uri
+    font.size = spec.size
+    return font
+end function
+
+' Prints "[kit] msg" when the app was launched with debug=focus (KScene sets
+' the global flag). Use for traces worth keeping in the code.
+sub kitDebug(msg as string)
+    g = m.global
+    if g = invalid or not g.hasField("kitDebug") then return
+    if g.kitDebug = true then print "[kit] " + msg
+end sub
+
+' True for Group and every node type derived from it (Poster, Label,
+' components...). isSubtype("Group") alone is false for a plain Group on
+' devices, though brs-engine returns true.
+function kitIsGroup(node as object) as boolean
+    if node = invalid then return false
+    return node.subtype() = "Group" or node.isSubtype("Group")
+end function

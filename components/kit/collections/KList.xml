@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Vertical list of rows (KListItem by default). One focus target for the engine (composite): up/down move between selectable rows and scroll the list inside its viewport; header and info rows are skipped. -->
+<component name="KList" extends="Group">
+    <interface>
+        <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
+        <field id="navigable" type="boolean" value="true" />
+        <!-- Array of item AAs handed to each row's `item`. Rows with kind "header" or "info" or disabled=true are not selectable. -->
+        <field id="items" type="array" onChange="build" />
+        <!-- Row component; it must expose item, width, rowHeight, focused. -->
+        <field id="itemComponent" type="string" value="KListItem" />
+        <field id="width" type="float" value="900" />
+        <!-- Height of each row in px. -->
+        <field id="rowHeight" type="float" value="88" />
+        <!-- Space between rows in px. -->
+        <field id="gap" type="float" value="12" />
+        <!-- Visible height in px; rows beyond it scroll into view. -->
+        <field id="viewportHeight" type="float" value="720" />
+        <!-- Index of the current row. -->
+        <field id="focusIndex" type="integer" value="-1" onChange="onFocusIndex" />
+        <!-- Fires with the row index on OK. -->
+        <field id="selected" type="integer" alwaysNotify="true" />
+        <field id="composite" type="boolean" value="true" />
+        <function name="focusRect" />
+        <function name="focusEnter" />
+        <!-- Replace one row's item without rebuilding the list. -->
+        <function name="updateItem" />
+    </interface>
+    <children>
+        <Group id="track" />
+    </children>
+</component>

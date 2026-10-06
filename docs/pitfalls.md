@@ -1,0 +1,135 @@
+# Pitfalls
+
+Traps hit in past sessions, with the fix. Add an entry the moment you lose
+time to something non-obvious. Group by area; keep each entry to symptom,
+cause, fix.
+
+## Tooling
+
+- **Editing JS through Python string literals corrupts regexes.** ``
+  becomes a backspace and `
+` a newline. Use the Edit tool, or raw strings,
+  for code containing backslashes.
+- **Device logs without a password:** `tools/device.mjs` launches the dev
+  channel and sends keys over ECP (port 8060) and reads the BrightScript
+  console on port 8085. Sideloading still needs the developer password,
+  which only the owner enters (`npm run sideload`).
+
+- **Playwright "Executable doesn't exist" for chrome-headless-shell.**
+  Cause: a newer Playwright expects a browser build that is not installed.
+  Fix: `playwright` is pinned to `1.62.1` (exact), matching the installed
+  `chromium-1234`. Upgrade only together with `npx playwright install chromium`.
+- **`git` in `../tools/brs-engine` fails with "dubious ownership".**
+  Do not work around it; that checkout is read-only for this project (D8).
+- **`npm start` in brs-engine opens a desktop browser window.** Its script
+  passes `--open`. `tools/emu.mjs` runs `webpack serve --no-open` from
+  `packages/browser` instead and reuses a server already on port 6502.
+- **`brs-cli` prints `'wmic' is not recognized` on Windows.** Harmless noise.
+- **The old repo's `.gitignore` ignores `*.md` and `*.png`.** Never copy it;
+  it would silently drop docs and golden screenshots.
+
+- **bsc: "Cannot use reserved word 'run' as an identifier".** A Task's
+  `functionName` cannot be `run`; KFetch uses `fetch`.
+
+## Emulator vs device
+
+- **Remote images fail only in the emulator with "Failed to execute 'send' on
+  'XMLHttpRequest'".** `images.metahub.space` answers 307 to
+  `live.metahub.space` without CORS headers; the simulator downloads with
+  browser XHR, a Roku does not care. `tools/emu.mjs` routes every external
+  request through Node and adds CORS headers. Do not "fix" image URLs in app
+  code for this.
+- **"frame never settled" or a blank golden.** The simulator occasionally
+  exposes a blank frame, so shots wait for two identical, non-blank frames.
+  A story with a perpetual animation (a spinning KSpinner) can never settle;
+  pause it in the story (`spinning="false"`).
+- **A golden recorded the wrong state.** The emulator dropped a key while
+  the render thread was busy loading images, and `--update` saved what was
+  on screen. In story runs KScene prints `[emu] key:<name>` for every key
+  release; the harness waits for it and resends once. Look at every new
+  golden before accepting it.
+- **Key presses sent quickly are dropped.** `brs.sendKeyPress` holds the key
+  for 300 ms by default and a press that starts during the hold is
+  swallowed. The harness holds for 50 ms and waits 150 ms between keys.
+- **A visible color change passed the goldens.** pixelmatch's default-ish
+  threshold (0.1) ignored a 16-unit shift in `accent`. The simulator is
+  deterministic, so `tools/shots.mjs` compares at threshold 0 with a 0.05%
+  pixel budget. Do not loosen it to make a flaky story pass; fix the story.
+- **Runtime crashes look like this in the simulator log:**
+  `pkg:/...brs(7,10-20): 'Dot' Operator attempted with invalid BrightScript
+  Component or interface reference.`, then `BackTrace:` and finally
+  `Finished 'Stroku' execution [EXIT_BRIGHTSCRIPT_CRASH]`. The harness fails
+  on these lines. The file names in the backtrace can be wrong (it blamed
+  `source/main.brs` for a component's `init`); trust the function names.
+- **XML component errors do not stop the emulator.** It logs
+  `Error creating XML component X` and renders without X. The harness treats
+  that line as a failure.
+
+- The simulator caps at 30 fps and has no texture-memory pressure. A smooth
+  animation in the emulator is not proof it is smooth on a low-end Roku.
+- The `#display` element is drawn scaled down; screenshots must copy the
+  canvas backing store (see `shot()` in `tools/emu.mjs`), not use
+  `locator.screenshot()`.
+- `brs.execute` immediately after page load can race the engine mounting its
+  data volume; `emu.mjs` waits for `brs.execute` to exist plus 500 ms.
+
+## SceneGraph / BrightScript
+
+- **Remote keys do nothing on a Roku but work in the emulator.** Assumed
+  cause first: a device may not call a base component's `onKeyEvent` for a
+  subclass (brs-engine does). Not proven; the real cause turned out to be
+  `focusable` (next entry), but the guard stays because it is cheap. The app ran as `AppScene extends KScene`, so KScene never saw arrow
+  keys. Main creates `KScene` directly and lint rule `extends-key-handler`
+  forbids extending any component that defines `onKeyEvent`.
+
+- **Arrows do nothing on a TV; debug trace shows `candidates=0`.**
+  `node.isSubtype("Group")` is false for a plain `Group` on a Roku (true only
+  for derived types), while brs-engine returns true. The focus search skipped
+  every plain Group, so nothing inside one was found. Use `kitIsGroup(node)`;
+  lint rule `issubtype-group` enforces it. Found with `debug=focus` on the TV.
+- **Do not rely on the native `focusable` field for kit focus.** brs-engine
+  refuses to redeclare it ("Attempt to add duplicate field focusable") and its
+  device behavior is unverified; kit targets declare `navigable` (D18).
+- **Hairline seam inside a pill or card.** A 9-patch drawn at a fractional
+  width or height leaves a gap where the stretch region meets a corner.
+  `KBox`/`KImage` round sizes to whole pixels; do the same for any Poster
+  showing a `.9.png`.
+- **Generated node ids collide across component instances.** `m` is per
+  component scope, so a per-scope counter yields the same id in every
+  instance. Use `GetRandomUUID()` (see `kitAnimate`).
+- **A screen cannot focus or measure itself in `init()`.** It is not in the
+  scene yet (`m.top.getScene()` is invalid). Build and focus when `active`
+  turns true (`KScreen`).
+- **Spatial nav jumping to a far-off rail icon instead of the row below.**
+  Scoring a very wide candidate (a shelf extends far off screen) by its
+  center distance makes it lose. `kitSpatialPick` scores the distance from
+  the origin's center to the candidate's extent; keep the regression test.
+- **Avoid `continue for` and negative Poster `scale`.** Neither is
+  dependable across Roku OS versions; Spatial.bs uses a flag, gradients ship
+  one image per direction.
+
+- **9-patch corners are drawn at their native pixel size; they never scale.**
+  A pill of height h needs a corner radius of exactly h/2, so `gen` emits a
+  shape for every `control` height / 2. A radius not in `shapeRadii`
+  renders as the largest generated one that fits (`kitFitRadius`).
+- **Reading an associative array from `m.global` copies it on every access.**
+  Never store the theme on `m.global`; `kitTheme()` caches per component
+  scope in `m`.
+- **Comparing `invalid` with a boolean raises a Type Mismatch on Roku
+  devices, but brs-engine silently returns false.** The emulator will not
+  catch this. Read optional contract fields through `kitIsTrue()` instead of
+  `node.focusable = true`.
+- **Focus lands on a `KStoryHost` or an `Animation` after navigation.**
+  `kitAnimate` adds Animation nodes beside their targets, so the screen and
+  overlay layers contain Animations too. KScene finds screens and modals by
+  type (`lastGroup`), never by child index.
+- **A screen that navigates while activating loses focus.** `navigate` sets
+  `active` (which may push another screen) and only focuses the new screen
+  if it is still on top. Use `replace=true` for hand-offs like the story host.
+- **A positioned helper resets its own translation.** A component that
+  offsets itself (the old `KFocusRing`) fights the caller's `translation`.
+  Offset an inner child instead and leave `m.top.translation` to the caller.
+- **Watched marks written as stored zlib blocks decoded wrong in the old app.**
+  Its inflate reset the bit index on a stored block without moving to the
+  next byte, so it read the header byte as LEN. `watchedInflate` aligns
+  first; the stored-block unit test covers it.

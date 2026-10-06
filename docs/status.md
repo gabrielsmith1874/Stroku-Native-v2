@@ -1,0 +1,56 @@
+# Status
+
+## Current state
+
+- Kit verified in the emulator and, for focus and keys, on the owner's Roku
+  TV (Hisense 43" Roku TV, OS 15.3.4, 10.0.0.241): tokens, generated shapes,
+  icons, Inter fonts, brand logo, KScene focus engine + router + modals +
+  toasts, primitives, controls (KButton, KChip, KTabs, KSwitch, KListItem,
+  KRail, KRailItem, KToast, KDialog, KSpinner), collections (KShelf, KList,
+  KGrid, KScrollView), KPosterCard, KFetch.
+- Board screen: eight live catalog rows (parity section 2.1 URLs), hero,
+  rail with logo, lazy card creation, viewport-aware image loading.
+- Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
+  Srt, Addons, Library, Catalogs. 47 unit tests.
+- Localization: six languages imported from the old app (`design/i18n`),
+  `kitTr`/`kitTrFormat`/`kitTrOption`.
+- Gate: `npm run verify` green (gen check, format, lint, build with bslint,
+  unit tests, 12 stories / 26 goldens). `npm run device:check` green on the
+  TV (`board-focus-moves`, 7 expectations).
+
+## Open work
+
+Parity, in this order (details in `docs/parity.md`; tick its checklist as
+items land with a story, goldens, and a device scenario where they touch
+keys or playback):
+
+1. App services on `m.global` (AddonService, AccountService, StreamService)
+   built on the pure libraries; network fixtures for api.strem.io,
+   link.stremio.com, v3-cinemeta meta, and a fake add-on host.
+2. Series episodes screen, stream lookup and picker, no-streams screen.
+3. Player (split from the start: screen, overlay, menus, subtitle renderer).
+4. Add-ons tab, add by URL, phone setup server on port 8324.
+5. Account link flow, Library, progress sync, Calendar.
+6. Discover, Search (custom keyboard), Settings, subtitle settings, UI
+   scale, support panel, exit/stop dialogs, deep link.
+
+Other:
+- Shell: one screen hosting the rail and tab pages (Back on a tab goes to
+  Board; Board asks to exit). Board currently lives alone.
+- Claude Code hooks: block edits to `gen/`, `out/`, goldens; run
+  `verify --fast` on stop.
+
+## Not verified
+
+- On device: generated 9-patch shapes and Inter fonts look right to the
+  owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
+  UI scaling (D3), and memory with many shelves are not measured.
+- Shelf cards are created lazily but never recycled.
+- `ROKU_PASS` is not set in the agent environment, so device:check runs with
+  `--no-install` after the owner sideloads.
+
+## Last session
+
+2026-10-06: project created; kit, tooling, gate, Board, brand, device gate,
+bslint. Device bugs fixed: base-class onKeyEvent (guarded), isSubtype("Group")
+on plain Groups, synchronous image loads in the emulator. Nothing committed.

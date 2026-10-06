@@ -1,0 +1,40 @@
+' Client-side focus and navigation API. Every call is forwarded to KScene,
+' which owns focus, the screen stack, and overlays (see docs/decisions.md D9).
+' App and kit code use these instead of setFocus().
+
+function kitScene() as object
+    return m.top.getScene()
+end function
+
+sub kitFocus(node as object)
+    kitScene().callFunc("focusNode", node)
+end sub
+
+' replace=true swaps out the current screen instead of stacking on it.
+sub kitNavigate(screen as string, params = {} as object, replace = false as boolean)
+    kitScene().callFunc("navigate", { screen: screen, params: params, replace: replace })
+end sub
+
+sub kitBack()
+    kitScene().callFunc("back", {})
+end sub
+
+sub kitToast(text as string, opts = {} as object)
+    opts.text = text
+    kitScene().callFunc("toast", opts)
+end sub
+
+' Prints the marker tools/emu.mjs waits on. Call once a state has settled.
+sub kitReady(marker = "ready" as string)
+    print "[emu] " + marker
+end sub
+
+' Shows a modal (KDialog or any Group) over everything; it traps focus until
+' kitCloseModal(node) or Back.
+sub kitShowModal(node as object)
+    kitScene().callFunc("showModal", node)
+end sub
+
+sub kitCloseModal(node as object)
+    kitScene().callFunc("closeModal", node)
+end sub

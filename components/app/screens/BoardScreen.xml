@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Home board: featured hero over the backdrop, then catalog shelves. -->
+<component name="BoardScreen" extends="KScreen">
+    <children>
+        <KScrollView id="page">
+            <Group id="hero">
+                <KImage id="backdrop" width="1920" height="900" radius="0" placeholder="" />
+                <KGradient id="scrimLeft" direction="toLeft" color="bg" width="1240" height="900" />
+                <KGradient id="scrimBottom" direction="toBottom" color="bg" translation="[0, 420]" width="1920" height="480" />
+                <KImage id="logo" translation="[176, 200]" width="620" height="200" radius="0" placeholder="" displayMode="scaleToFit" />
+                <KText id="heroTitle" variant="display" translation="[176, 260]" width="1000" maxLines="2" wrap="true" />
+                <Group id="meta" translation="[176, 432]">
+                    <KIcon id="star" icon="star" size="26" tone="rating" />
+                    <KText id="metaText" variant="label" tone="textMuted" translation="[38, -2]" />
+                </Group>
+                <KText id="description" variant="body" tone="textMuted" translation="[176, 486]" width="860" wrap="true" maxLines="3" lineSpacing="6" />
+                <Group id="actions" translation="[176, 650]">
+                    <KButton id="play" text="Watch now" icon="play" variant="primary" size="lg" />
+                    <KButton id="save" text="My list" icon="plus" size="lg" />
+                    <KButton id="info" icon="info" size="lg" />
+                </Group>
+            </Group>
+            <Group id="shelves" translation="[176, 820]" />
+        </KScrollView>
+        <KRail id="rail" />
+        <Timer id="settle" duration="2.5" repeat="false" />
+    </children>
+</component>

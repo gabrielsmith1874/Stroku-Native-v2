@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Remote or package image with a placeholder, a fade-in on load, and rounded corners painted by a corner mask in `maskColor` (the color behind the image, D5). Decodes at display size to save texture memory. -->
+<component name="KImage" extends="Group">
+    <interface>
+        <field id="uri" type="string" value="" onChange="onUri" />
+        <field id="width" type="float" value="0" onChange="layout" />
+        <field id="height" type="float" value="0" onChange="layout" />
+        <field id="radius" type="float" value="12" onChange="layout" />
+        <!-- Color token or 0xRRGGBBAA of whatever is behind the image; paints the corners. -->
+        <field id="maskColor" type="string" value="bg" onChange="layout" />
+        <!-- Placeholder fill while loading or on failure; empty for none. -->
+        <field id="placeholder" type="string" value="surfaceRaised" onChange="layout" />
+        <!-- scaleToZoom (crop to fill) | scaleToFit | noScale -->
+        <field id="displayMode" type="string" value="scaleToZoom" onChange="layout" />
+        <!-- Poster loadStatus: none | loading | ready | failed. Read-only. -->
+        <field id="loadStatus" type="string" value="none" />
+    </interface>
+    <children>
+        <KBox id="placeholderBox" radius="0" />
+        <Poster id="image" opacity="0" />
+        <Poster id="mask" visible="false" />
+    </children>
+</component>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). Observe `activated` for the chosen tab id. -->
+<component name="KRail" extends="Group">
+    <interface>
+        <!-- Array of {id, icon, label}. -->
+        <field id="items" type="array" onChange="build" />
+        <!-- id of the active tab. -->
+        <field id="activeId" type="string" value="" onChange="onActive" />
+        <!-- Fires with a tab id on OK. -->
+        <field id="activated" type="string" alwaysNotify="true" />
+        <!-- App logo shown at the top of the rail. -->
+        <field id="logoUri" type="string" value="" onChange="onLogo" />
+        <!-- The active tab; KScene lands here when focus enters the rail. -->
+        <field id="focusEntry" type="node" />
+    </interface>
+    <children>
+        <KBox id="bg" color="bg" radius="0" />
+        <KGradient id="edge" direction="toLeft" color="bg" />
+        <Poster id="logo" width="64" height="64" />
+        <Group id="list" />
+    </children>
+</component>

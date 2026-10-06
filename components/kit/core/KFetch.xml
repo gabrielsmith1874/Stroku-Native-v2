@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Background HTTP JSON request. Use kitFetch(url, "handler") rather than creating it directly; the handler receives the response AA {ok, status, json, error, url}. -->
+<component name="KFetch" extends="Task">
+    <interface>
+        <!-- {url, timeoutMs?} -->
+        <field id="request" type="assocarray" />
+        <!-- {ok, status, json, error, url} -->
+        <field id="response" type="assocarray" />
+    </interface>
+</component>

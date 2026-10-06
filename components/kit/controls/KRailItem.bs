@@ -1,0 +1,44 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.glyph = m.top.findNode("glyph")
+    m.dot = m.top.findNode("dot")
+    m.isFocused = false
+    m.top.scaleRotateCenter = [36, 36]
+    m.top.observeField("focusedChild", "onFocusChange")
+    paint()
+end sub
+
+sub paint()
+    m.glyph.icon = m.top.icon
+    m.dot.visible = m.top.active
+    if m.isFocused
+        m.bg.color = "focus"
+        m.glyph.tone = "textInverse"
+    else if m.top.active
+        m.bg.color = "accentSoft"
+        m.glyph.tone = "accentHover"
+    else
+        m.bg.color = ""
+        m.glyph.tone = "textSubtle"
+    end if
+end sub
+
+sub onFocusChange()
+    focused = m.top.hasFocus()
+    if focused = m.isFocused then return
+    m.isFocused = focused
+    paint()
+    s = 1.0
+    if focused then s = kitTheme().focus.scale
+    kitAnimate(m.top, "scale", [s, s], { duration: kitTheme().motion.fast })
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if press and key = "OK"
+        m.top.pressed = true
+        return true
+    end if
+    return false
+end function

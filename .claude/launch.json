@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "brs-engine",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["run", "start", "-w", "brs-engine", "--prefix", "G:/Codebase/Stroku/tools/brs-engine"],
+      "port": 6502,
+      "url": "http://localhost:6502"
+    },
+    {
+      "name": "website",
+      "runtimeExecutable": "npm.cmd",
+      "runtimeArgs": ["run", "dev", "--prefix", "G:/Codebase/Stroku/Stroku-Native/website"],
+      "port": 3000,
+      "url": "http://localhost:3000"
+    }
+  ]
+}

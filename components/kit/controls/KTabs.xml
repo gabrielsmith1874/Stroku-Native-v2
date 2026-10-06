@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Horizontal tab bar with a sliding underline. One focus target (composite): left/right change the tab immediately and fire `changed`. -->
+<component name="KTabs" extends="Group">
+    <interface>
+        <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
+        <field id="navigable" type="boolean" value="true" />
+        <!-- Array of {id, text}. -->
+        <field id="tabs" type="array" onChange="build" />
+        <!-- Index of the active tab. -->
+        <field id="index" type="integer" value="0" onChange="onIndex" />
+        <!-- Fires with the new tab id. -->
+        <field id="changed" type="string" alwaysNotify="true" />
+        <field id="composite" type="boolean" value="true" />
+        <function name="focusRect" />
+        <function name="focusEnter" />
+    </interface>
+    <children>
+        <KBox id="track" height="2" radius="0" color="border" />
+        <KBox id="pill" radius="22" color="" />
+        <Group id="labels" />
+        <KBox id="underline" height="4" radius="0" color="accent" />
+    </children>
+</component>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KFocusRing,KGradient -->
+<component name="KBoxStory" extends="Group">
+    <children>
+        <KText text="Surfaces" variant="h1" translation="[120, 80]" />
+        <KBox width="280" height="180" radius="8" color="surface" translation="[120, 200]" />
+        <KBox width="280" height="180" radius="12" color="surfaceRaised" borderColor="border" translation="[440, 200]" />
+        <KBox width="280" height="180" radius="16" color="surfaceRaised" shadow="true" translation="[760, 200]" />
+        <KBox width="280" height="180" radius="24" color="accentSoft" borderColor="accent" translation="[1080, 200]" />
+        <KBox width="280" height="52" radius="26" color="accent" translation="[1400, 200]" />
+        <KBox width="52" height="52" radius="26" color="surfaceInverse" translation="[1400, 280]" />
+
+        <KText text="Focus ring" variant="h3" translation="[120, 440]" />
+        <KBox width="280" height="180" radius="12" color="surfaceRaised" translation="[120, 500]" />
+        <KFocusRing boxWidth="280" boxHeight="180" radius="12" translation="[120, 500]" />
+        <KBox width="280" height="52" radius="26" color="surfaceRaised" translation="[440, 500]" />
+        <KFocusRing boxWidth="280" boxHeight="52" radius="26" translation="[440, 500]" />
+
+        <KText text="Gradients" variant="h3" translation="[120, 740]" />
+        <KBox width="1600" height="160" radius="0" color="accent" translation="[120, 800]" />
+        <KGradient direction="toRight" color="bg" width="400" height="160" translation="[120, 800]" />
+        <KGradient direction="toLeft" color="bg" width="400" height="160" translation="[520, 800]" />
+        <KGradient direction="toBottom" color="bg" width="400" height="160" translation="[920, 800]" />
+        <KGradient direction="toTop" color="bg" width="400" height="160" translation="[1320, 800]" />
+    </children>
+</component>

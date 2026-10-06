@@ -1,0 +1,32 @@
+{
+  "name": "stroku-native-2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stroku for Roku, rebuilt on a custom SceneGraph UI kit",
+  "scripts": {
+    "gen": "node tools/gen.mjs",
+    "icons": "node tools/fetch-icons.mjs",
+    "build": "node tools/build.mjs",
+    "emu": "node tools/emu.mjs",
+    "test:unit": "node tools/test-unit.mjs",
+    "lint": "node tools/lint.mjs",
+    "fmt": "bsfmt \"components/**/*.bs\" \"source/**/*.bs\" --write",
+    "fmt:check": "bsfmt \"components/**/*.bs\" \"source/**/*.bs\" --check",
+    "shots": "node tools/shots.mjs",
+    "verify": "node tools/verify.mjs",
+    "new": "node tools/new.mjs",
+    "sideload": "npm run build && node tools/sideload.mjs",
+    "device:check": "node tools/device-check.mjs",
+    "device": "node tools/device.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@rokucommunity/bslint": "^0.8.46",
+    "brighterscript": "^0.73.5",
+    "brighterscript-formatter": "^1.8.3",
+    "pixelmatch": "^7.2.0",
+    "playwright": "1.62.1",
+    "pngjs": "^7.0.0"
+  }
+}

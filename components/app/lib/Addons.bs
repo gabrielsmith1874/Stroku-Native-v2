@@ -1,0 +1,123 @@
+' Stremio add-on manifest rules (parity sections 2.6 and 4). Pure; tested in
+' tests/unit/Addons.test.brs.
+
+function addonIsString(v as dynamic) as boolean
+    return type(v) = "String" or type(v) = "roString"
+end function
+
+function addonText(aa as object, key as string) as string
+    if aa = invalid then return ""
+    v = aa[key]
+    if addonIsString(v) then return v
+    return ""
+end function
+
+' A manifest Stroku can use: id, name, and a stream or subtitles resource.
+function addonIsValidManifest(manifest as dynamic) as boolean
+    if type(manifest) <> "roAssociativeArray" then return false
+    if addonText(manifest, "id") = "" or addonText(manifest, "name") = "" then return false
+    return addonHasResource(manifest, "stream") or addonHasResource(manifest, "subtitles")
+end function
+
+function addonHasResource(manifest as object, resource as string) as boolean
+    resources = manifest.resources
+    if resources = invalid then return false
+    for each r in resources
+        if addonIsString(r) and r = resource then return true
+        if type(r) = "roAssociativeArray" and addonText(r, "name") = resource then return true
+    end for
+    return false
+end function
+
+' Whether the add-on serves `resource` for this content type and id, honoring
+' manifest-level and resource-level `types` and `idPrefixes`.
+function addonSupports(manifest as object, resource as string, contentType as string, id as string) as boolean
+    resources = manifest.resources
+    if resources = invalid then return false
+    for each r in resources
+        if addonIsString(r) and r = resource then return addonMatches(manifest, contentType, id)
+        if type(r) = "roAssociativeArray" and addonText(r, "name") = resource
+            return addonMatches(manifest, contentType, id) and addonMatches(r, contentType, id)
+        end if
+    end for
+    return false
+end function
+
+function addonMatches(filters as object, contentType as string, id as string) as boolean
+    types = filters.types
+    if types <> invalid and not addonListHas(types, contentType) then return false
+    prefixes = filters.idPrefixes
+    if prefixes = invalid then return true
+    if addonIsString(prefixes) then prefixes = [prefixes]
+    if prefixes.count() = 0 then return true
+    for each p in prefixes
+        text = p.ToStr()
+        if LCase(Left(id, Len(text))) = LCase(text) then return true
+    end for
+    return false
+end function
+
+function addonListHas(values as dynamic, expected as string) as boolean
+    if addonIsString(values) then return LCase(values) = LCase(expected)
+    for each v in values
+        if LCase(v.ToStr()) = LCase(expected) then return true
+    end for
+    return false
+end function
+
+function addonIsManifestUrl(url as string) as boolean
+    lower = LCase(url.Trim())
+    return Left(lower, 8) = "https://" and Right(lower, 14) = "/manifest.json"
+end function
+
+' {url, baseUrl, manifest}; baseUrl drops "/manifest.json".
+function addonBuild(url as string, manifest as object) as object
+    return { url: url, baseUrl: Left(url, Len(url) - Len("/manifest.json")), manifest: manifest }
+end function
+
+function addonResourceUrl(addon as object, resource as string, contentType as string, id as string) as string
+    return addon.baseUrl + "/" + resource + "/" + contentType + "/" + id + ".json"
+end function
+
+' Debrid keys hide in add-on URLs as credential-looking words or long opaque
+' segments. A false positive only hides a URL; a false negative leaks an
+' account, so this errs toward hiding.
+function addonUrlLooksPrivate(url as string) as boolean
+    if url = "" then return false
+    lower = LCase(url)
+    for each marker in ["token", "apikey", "api_key", "password", "secret", "rdkey", "premiumize", "realdebrid", "alldebrid"]
+        if Instr(1, lower, marker) > 0 then return true
+    end for
+    rest = url
+    scheme = Instr(1, rest, "://")
+    if scheme > 0 then rest = Mid(rest, scheme + 3)
+    start = 1
+    for i = 1 to Len(rest) + 1
+        c = Mid(rest, i, 1)
+        alnum = (c >= "0" and c <= "9") or (c >= "A" and c <= "Z") or (c >= "a" and c <= "z")
+        if not alnum
+            if i - start >= 20 then return true
+            start = i + 1
+        end if
+    end for
+    return false
+end function
+
+function addonHost(url as string) as string
+    rest = url
+    scheme = Instr(1, rest, "://")
+    if scheme > 0 then rest = Mid(rest, scheme + 3)
+    slash = Instr(1, rest, "/")
+    if slash > 0 then rest = Left(rest, slash - 1)
+    return rest
+end function
+
+' Lowercase substring match over "name types description".
+function addonMatchesQuery(manifest as object, query as string) as boolean
+    q = LCase(query.Trim())
+    if q = "" then return true
+    types = ""
+    if manifest.types <> invalid and type(manifest.types) = "roArray" then types = manifest.types.join(" ")
+    hay = LCase(addonText(manifest, "name") + " " + types + " " + addonText(manifest, "description"))
+    return Instr(1, hay, q) > 0
+end function

@@ -1,0 +1,116 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.glyph = m.top.findNode("glyph")
+    m.title = m.top.findNode("title")
+    m.subtitle = m.top.findNode("subtitle")
+    m.value = m.top.findNode("value")
+    m.chevron = m.top.findNode("chevron")
+    m.switch = m.top.findNode("switch")
+    layout()
+end sub
+
+function rowKind() as string
+    item = m.top.item
+    if item = invalid or item.kind = invalid then return "nav"
+    return item.kind
+end function
+
+sub layout()
+    item = m.top.item
+    if item = invalid then return
+    w = m.top.width
+    h = m.top.rowHeight
+    k = rowKind()
+    padX = 28
+    m.bg.width = w
+    m.bg.height = h
+    m.top.scaleRotateCenter = [w / 2, h / 2]
+
+    x = padX
+    hasIcon = item.icon <> invalid and item.icon <> ""
+    m.glyph.visible = hasIcon
+    if hasIcon
+        m.glyph.icon = item.icon
+        m.glyph.translation = [x, (h - 32) / 2]
+        x += 32 + 20
+    end if
+
+    m.title.text = kitDefault(item.title, "")
+    subtitle = kitDefault(item.subtitle, "")
+    m.subtitle.text = subtitle
+    m.subtitle.visible = subtitle <> ""
+
+    trailing = 0
+    m.chevron.visible = k = "nav"
+    m.switch.visible = k = "toggle"
+    m.value.visible = item.value <> invalid and item.value <> ""
+    if m.chevron.visible
+        m.chevron.translation = [w - padX - 28, (h - 28) / 2]
+        trailing = 28 + 16
+    else if m.switch.visible
+        m.switch.on = kitIsTrue(item.on)
+        m.switch.translation = [w - padX - 64, (h - 36) / 2]
+        trailing = 64 + 16
+    end if
+    valueWidth = 0
+    if m.value.visible
+        m.value.text = item.value
+        valueWidth = (w - x - padX - trailing) * 0.45
+        m.value.width = valueWidth
+        m.value.height = h
+        m.value.vertAlign = "center"
+        m.value.translation = [w - padX - trailing - valueWidth, 0]
+        valueWidth += 16
+    end if
+
+    textWidth = w - x - padX - trailing - valueWidth
+    m.title.width = textWidth
+    m.subtitle.width = textWidth
+    if k = "header"
+        m.title.variant = "overline"
+        m.title.translation = [x, h - 40]
+        m.subtitle.visible = false
+    else
+        m.title.variant = "bodyStrong"
+        if m.subtitle.visible
+            m.title.translation = [x, h / 2 - 34]
+            m.subtitle.translation = [x, h / 2 + 4]
+        else
+            m.title.translation = [x, (h - 32) / 2]
+        end if
+    end if
+    paint()
+end sub
+
+sub paint()
+    item = m.top.item
+    if item = invalid then return
+    f = m.top.focused
+    k = rowKind()
+    if f
+        m.bg.color = "focus"
+        ink = "textInverse"
+        muted = "textInverse"
+    else if k = "header" or k = "info"
+        m.bg.color = ""
+        ink = "text"
+        muted = "textMuted"
+    else
+        m.bg.color = "surface"
+        ink = "text"
+        muted = "textMuted"
+    end if
+    if k = "header" and not f then ink = "textSubtle"
+    m.title.tone = ink
+    m.glyph.tone = ink
+    m.subtitle.tone = muted
+    m.value.tone = muted
+    m.chevron.tone = muted
+    m.switch.inverse = f
+    if kitIsTrue(item.disabled) then m.top.opacity = 0.45 else m.top.opacity = 1.0
+    s = 1.0
+    if f then s = 1.02
+    kitAnimate(m.top, "scale", [s, s], { duration: kitTheme().motion.fast })
+end sub

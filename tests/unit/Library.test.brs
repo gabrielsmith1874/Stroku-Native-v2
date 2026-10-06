@@ -1,0 +1,84 @@
+function test_new_item_matches_stremio_shape() as string
+    item = libraryNewItem({ id: "tt1", title: "Movie", type: "movie", poster: "p" }, false, "2026-10-06T00:00:00Z")
+    err = assertEqual(item.posterShape, "poster", "posterShape")
+    if err <> "" then return err
+    err = assertEqual(item._ctime, "2026-10-06T00:00:00Z", "_ctime")
+    if err <> "" then return err
+    err = assertEqual(item._id, "tt1", "_id")
+    if err <> "" then return err
+    err = assertEqual(item.name, "Movie", "name from title")
+    if err <> "" then return err
+    if item.state.video_id <> invalid then return "video_id should be null"
+    return assertEqual(item.state.timesWatched, 0, "timesWatched")
+end function
+
+function test_toggle_adds_then_removes() as string
+    first = libraryToggle(invalid, { id: "tt1", name: "A", type: "movie" }, "t1")
+    if first.removing then return "first toggle should add"
+    second = libraryToggle(first.change, {}, "t2")
+    if not second.removing then return "second toggle should remove"
+    if not second.change.removed then return "removed flag"
+    third = libraryToggle(second.change, {}, "t3")
+    if third.removing then return "third toggle should re-add"
+    return assertEqual(third.change._mtime, "t3", "mtime")
+end function
+
+function test_saved_and_watched_filters() as string
+    saved = { removed: false, temp: false, state: libraryEmptyState() }
+    temp = { removed: false, temp: true, state: { lastWatched: "2026-01-01", timeOffset: 5000 } }
+    gone = { removed: true, temp: false, state: { lastWatched: "2026-01-01" } }
+    if not libraryIsSaved(saved) or libraryIsSaved(temp) or libraryIsSaved(gone) then return "saved filter"
+    if libraryIsWatched(saved) or not libraryIsWatched(temp) or libraryIsWatched(gone) then return "watched filter"
+    return ""
+end function
+
+function test_sort_newest_falls_back_to_mtime() as string
+    items = [
+        { _id: "a", _mtime: "2026-01-01", state: { lastWatched: invalid } },
+        { _id: "b", _mtime: "2025-01-01", state: { lastWatched: "2026-05-01" } },
+        { _id: "c", _mtime: "2026-03-01", state: invalid }
+    ]
+    sorted = librarySortNewest(items)
+    return assertEqual(sorted[0]._id + sorted[1]._id + sorted[2]._id, "bca", "order")
+end function
+
+function test_progress_and_resume_bounds() as string
+    item = { state: { duration: 100000, timeOffset: 30000, video_id: "tt1" } }
+    if Abs(libraryProgress(item) - 0.3) > 0.001 then return "progress 0.3"
+    err = assertEqual(libraryResumeSeconds(item, "tt1"), 30, "resume")
+    if err <> "" then return err
+    err = assertEqual(libraryResumeSeconds(item, "tt2"), 0, "other video")
+    if err <> "" then return err
+    item.state.timeOffset = 95000
+    if libraryProgress(item) <> 0 then return "progress hidden past 90%"
+    err = assertEqual(libraryResumeSeconds(item, "tt1"), 0, "no resume past 90%")
+    if err <> "" then return err
+    item.state.timeOffset = 8000
+    return assertEqual(libraryResumeSeconds(item, "tt1"), 0, "no resume under 10 s")
+end function
+
+function test_progress_movie_finish_marks_watched() as string
+    item = libraryNewItem({ id: "tt1", type: "movie" }, false, "t0")
+    libraryApplyProgress(item, { contentId: "tt1", type: "movie", positionSec: 600, durationSec: 6000, finished: false }, "t1")
+    err = assertEqual(item.state.timeOffset, 600000, "offset ms")
+    if err <> "" then return err
+    libraryApplyProgress(item, { contentId: "tt1", type: "movie", positionSec: 5500, durationSec: 6000, finished: false }, "t2")
+    err = assertEqual(item.state.timeOffset, 0, "offset reset past 90%")
+    if err <> "" then return err
+    err = assertEqual(item.state.watched, "tt1", "watched")
+    if err <> "" then return err
+    return assertEqual(item.state.timesWatched, 1, "timesWatched")
+end function
+
+function test_progress_series_sets_episode_bit() as string
+    videos = [{ id: "tt9:1:1", season: 1, episode: 1 }, { id: "tt9:1:2", season: 1, episode: 2 }, { id: "tt9:1:3", season: 1, episode: 3 }]
+    item = libraryNewItem({ id: "tt9", type: "series" }, false, "t0")
+    args = { contentId: "tt9:1:2", type: "series", positionSec: 0, durationSec: 100, finished: true, seriesId: "tt9", videos: videos }
+    libraryApplyProgress(item, args, "t1")
+    args.contentId = "tt9:1:3"
+    libraryApplyProgress(item, args, "t2")
+    ids = libraryWatchedIds(item, videos)
+    if ids.DoesExist("tt9:1:1") then return "episode 1 should not be watched"
+    if not ids.DoesExist("tt9:1:2") or not ids.DoesExist("tt9:1:3") then return "episodes 2 and 3 watched"
+    return assertEqual(Left(item.state.watched, 10), "tt9:1:3:3:", "header")
+end function

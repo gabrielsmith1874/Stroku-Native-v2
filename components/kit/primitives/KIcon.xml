@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Tinted icon from design/icons.json. -->
+<component name="KIcon" extends="Poster">
+    <interface>
+        <!-- Icon name from design/icons.json. -->
+        <field id="icon" type="string" value="" onChange="update" />
+        <!-- Rendered size in px (square). -->
+        <field id="size" type="float" value="32" onChange="update" />
+        <!-- Color token or 0xRRGGBBAA. -->
+        <field id="tone" type="string" value="text" onChange="update" />
+    </interface>
+</component>
