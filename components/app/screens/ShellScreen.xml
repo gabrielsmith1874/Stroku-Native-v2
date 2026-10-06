@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Root screen: the navigation rail and the tab pages (created on first visit and kept). Back on a tab returns to Board; Back on Board asks to exit. Shows service notices as toasts. -->
+<!-- @doc Root screen: the navigation rail and the tab pages (created on first visit and kept). Back on a tab returns to Board; Back on Board asks to exit. Shows service notices as toasts. An unused * opens the quick actions. -->
 <component name="ShellScreen" extends="KScreen">
     <interface>
         <!-- Id of the visible tab. -->
@@ -7,6 +7,9 @@
         <!-- KScene asks the top screen first when Back is pressed. -->
         <field id="handlesBack" type="boolean" value="true" />
         <function name="handleBack" />
+        <!-- KScene offers it the options (*) key when nothing focused used it. -->
+        <field id="handlesOptions" type="boolean" value="true" />
+        <function name="handleOptions" />
         <!-- openTab({id, params?}) switches tab and focuses into it. -->
         <function name="openTab" />
     </interface>

@@ -14,9 +14,9 @@
         <field id="shadow" type="boolean" value="false" onChange="update" />
     </interface>
     <children>
-        <Poster id="shadowLayer" visible="false" />
-        <Rectangle id="flat" visible="false" />
-        <Poster id="fill" />
-        <Poster id="border" visible="false" />
+        <Poster id="kitBoxShadow" visible="false" />
+        <Rectangle id="kitBoxFlat" visible="false" />
+        <Poster id="kitBoxFill" />
+        <Poster id="kitBoxBorder" visible="false" />
     </children>
 </component>

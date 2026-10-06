@@ -1,10 +1,10 @@
 import "pkg:/components/kit/lib/Kit.bs"
 
 sub init()
-    m.shadowLayer = m.top.findNode("shadowLayer")
-    m.fill = m.top.findNode("fill")
-    m.border = m.top.findNode("border")
-    m.flat = m.top.findNode("flat")
+    m.shadowLayer = m.top.findNode("kitBoxShadow")
+    m.fill = m.top.findNode("kitBoxFill")
+    m.border = m.top.findNode("kitBoxBorder")
+    m.flat = m.top.findNode("kitBoxFlat")
     update()
 end sub
 

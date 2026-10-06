@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:settings,sleep:1200,shot:dialog,key:down,key:down,key:ok,sleep:700,shot:preset-menu -->
+<component name="SettingsPage__SubtitlesStory" extends="SettingsPage">
+</component>

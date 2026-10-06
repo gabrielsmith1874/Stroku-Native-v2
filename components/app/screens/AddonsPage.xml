@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @doc Add-ons tab (parity section 2.6): Installed / All views with a detail panel, add by URL (keyboard or phone), local search, reload, install, share (private URLs hidden), and uninstall. -->
 <component name="AddonsPage" extends="KScreen">
+    <interface>
+        <!-- KScene (top screen) or the shell (tab) offers it an unused * first. -->
+        <field id="handlesOptions" type="boolean" value="true" />
+        <function name="handleOptions" />
+    </interface>
     <children>
         <KText id="heading" variant="h1" translation="[176, 72]" />
         <Group id="toolbar" translation="[176, 160]">

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Horizontal slider with a value label. Focus target: Left/Right step `value` live, * resets it to `resetValue`, OK fires `committed`, Back fires `cancelled` (the owner restores the old value). -->
+<component name="KSlider" extends="Group">
+    <interface>
+        <field id="navigable" type="boolean" value="true" />
+        <!-- Lower end of the range. -->
+        <field id="min" type="float" value="0" onChange="render" />
+        <!-- Upper end of the range. -->
+        <field id="max" type="float" value="100" onChange="render" />
+        <!-- Change per Left/Right press. -->
+        <field id="step" type="float" value="5" />
+        <!-- Current value; changes live while adjusting. -->
+        <field id="value" type="float" value="0" onChange="render" />
+        <!-- Value * jumps to. -->
+        <field id="resetValue" type="float" value="0" />
+        <!-- Shown after the number, e.g. "%". -->
+        <field id="suffix" type="string" value="" onChange="render" />
+        <field id="width" type="float" value="400" onChange="render" />
+        <!-- Fires on OK. -->
+        <field id="committed" type="boolean" alwaysNotify="true" />
+        <!-- Fires on Back. -->
+        <field id="cancelled" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <KText id="label" variant="h3" />
+        <KBox id="track" height="8" radius="4" color="borderStrong" translation="[0, 64]" />
+        <KBox id="fill" height="8" radius="4" color="accent" translation="[0, 64]" />
+        <KBox id="knob" width="28" height="28" radius="14" color="text" />
+    </children>
+</component>

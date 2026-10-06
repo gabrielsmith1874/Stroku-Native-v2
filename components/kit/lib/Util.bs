@@ -37,6 +37,9 @@ end function
 ' Largest generated radius that fits a w x h box at or below `radius`. 9-patch
 ' corners never scale, so a corner larger than half the box would overflow.
 function kitFitRadius(radius as float, w as float, h as float, available as object) as integer
+    ' A 9-patch cannot shrink below its corners plus stretch (16 px for the
+    ' smallest radius, 4); thinner shapes such as 8 px bars draw flat.
+    if w < 16 or h < 16 then return 0
     cap = radius
     if w / 2 < cap then cap = w / 2
     if h / 2 < cap then cap = h / 2

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Settings tab (parity section 2.6): General / Interface / Player tabs over a list of rows with a detail panel for the focused row. Choices open a KMenuDialog; UI scale uses a KSlider in the detail panel; * on the Player tab opens the subtitle settings dialog. params {section, subtitles?} preselects a tab (quick actions). -->
+<component name="SettingsPage" extends="KScreen">
+    <interface>
+        <!-- The shell offers it an unused * first. -->
+        <field id="handlesOptions" type="boolean" value="true" />
+        <function name="handleOptions" />
+    </interface>
+    <children>
+        <KText id="heading" variant="h1" translation="[176, 64]" />
+        <KTabs id="tabs" translation="[176, 148]" />
+        <KList id="list" translation="[176, 236]" width="1000" rowHeight="76" gap="8" viewportHeight="760" />
+        <Group id="detail" translation="[1236, 236]">
+            <KBox width="588" height="420" radius="24" color="surface" />
+            <KText id="detailTitle" variant="h3" translation="[32, 32]" width="524" wrap="true" maxLines="2" />
+            <KText id="detailValue" variant="label" tone="accentHover" translation="[32, 124]" width="524" maxLines="1" />
+            <KText id="detailHint" variant="body" tone="textMuted" translation="[32, 172]" width="524" wrap="true" maxLines="5" lineSpacing="6" />
+            <KText id="detailAction" variant="captionStrong" tone="textSubtle" translation="[32, 372]" width="524" />
+            <KSlider id="slider" translation="[32, 200]" width="524" min="70" max="110" step="5" resetValue="100" suffix="%" visible="false" />
+        </Group>
+        <KText id="footer" variant="caption" tone="textSubtle" translation="[1236, 680]" width="588" wrap="true" maxLines="3" lineSpacing="8" />
+    </children>
+</component>

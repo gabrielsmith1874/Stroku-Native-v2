@@ -1,0 +1,4 @@
+' Opens the subtitle settings dialog the way the quick actions do.
+sub init()
+    m.top.params = { section: "player", subtitles: true }
+end sub

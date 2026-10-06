@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @doc Stream lookup and picker (parity section 4): waits for add-on manifests, queries every matching add-on in parallel, keeps direct URLs, and lists them. Choosing a stream fetches subtitles, offers to resume, then opens the player. Back cancels. -->
 <component name="StreamsScreen" extends="KScreen">
+    <interface>
+        <!-- KScene (top screen) or the shell (tab) offers it an unused * first. -->
+        <field id="handlesOptions" type="boolean" value="true" />
+        <function name="handleOptions" />
+    </interface>
     <children>
         <KImage id="backdrop" width="1920" height="1080" radius="0" placeholder="" />
         <KBox width="1920" height="1080" radius="0" color="scrim" />

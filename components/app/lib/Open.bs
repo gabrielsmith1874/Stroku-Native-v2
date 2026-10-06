@@ -1,3 +1,5 @@
+import "pkg:/components/app/lib/App.bs"
+
 ' Where selecting a title goes (parity section 1): series open their episode
 ' screen; everything else goes straight to the stream lookup. There is no
 ' movie details screen in the original app.
@@ -47,4 +49,21 @@ sub appSearch(text as string)
     else
         appOpenTab("discover", { search: text.Trim() })
     end if
+end sub
+
+' The add-on manifest URL dialog (Add-ons tab, quick actions). The result
+' handler lives here too, so every importer shares it.
+sub appAskManifest()
+    d = CreateObject("roSGNode", "KInputDialog")
+    d.title = kitTr("dialog.manifest.title")
+    d.message = kitTr("dialog.manifest.message")
+    d.placeholder = "https://.../manifest.json"
+    d.doneText = kitTr("common.install")
+    d.observeFieldScoped("result", "appOnManifestResult")
+    kitShowModal(d)
+end sub
+
+sub appOnManifestResult(event as object)
+    r = event.getData()
+    if r.action = "done" then m.global.addons.callFunc("install", { url: r.text })
 end sub

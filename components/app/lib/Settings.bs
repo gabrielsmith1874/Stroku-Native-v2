@@ -1,0 +1,134 @@
+' Settings rows and choices (parity section 2.6). Pure; tested in
+' tests/unit/Settings.test.brs. Values are stored in canonical English and
+' labelled through the locale.
+
+' Choice rows: the preference they edit, the stored values, and the locale
+' prefix that labels them.
+function settingsChoice(id as string) as dynamic
+    langs = ["English", "Spanish", "French", "German", "Italian", "Portuguese"]
+    colors = ["White", "Yellow", "Cyan", "Green", "Black"]
+    table = {
+        language: { key: "interfaceLanguage", values: langs, prefix: "language.native" },
+        defaultLanguage: { key: "defaultSubtitleLanguage", values: ["English", "Spanish", "French", "German", "Italian", "Portuguese", "None"], prefix: "language" },
+        defaultAudio: { key: "defaultAudioTrack", values: ["English", "Original", "Spanish", "French", "German", "Any"], prefix: "language" },
+        outlineColor: { key: "subtitleOutlineColor", values: ["White", "Black", "Yellow", "Cyan", "Green"], prefix: "subtitle.color" },
+        textSize: { key: "subtitleTextSize", values: ["Small", "Medium", "Large"], prefix: "subtitle.size" },
+        textColor: { key: "subtitleTextColor", values: colors, prefix: "subtitle.color" },
+        background: { key: "subtitleBackdropOpacity", values: ["Off", "25%", "50%", "75%", "100%"], prefix: "subtitle.backdrop" },
+        subtitleMode: { key: "subtitleDefaultMode", values: ["Default language", "Last selected"], prefix: "subtitle.mode" },
+        preset: { key: "subtitleRenderMode", values: ["Below video", "Native"], prefix: "subtitle.preset" },
+        position: { key: "subtitlePosition", values: ["Bottom bar", "Low", "Higher"], prefix: "subtitle.position" },
+        font: { key: "subtitleFont", values: ["Default", "Sans Serif Proportional", "Serif Proportional", "Casual", "Small Caps"], prefix: "subtitle.font" }
+    }
+    return table[id]
+end function
+
+function settingsChoiceLabel(choice as object, value as string) as string
+    return kitTrOption(choice.prefix, value)
+end function
+
+function settingsChoiceLabels(choice as object) as object
+    out = []
+    for each v in choice.values
+        out.push(settingsChoiceLabel(choice, v))
+    end for
+    return out
+end function
+
+function settingsChoiceIndex(choice as object, value as string) as integer
+    for i = 0 to choice.values.count() - 1
+        if choice.values[i] = value then return i
+    end for
+    return -1
+end function
+
+' UI scale: 70 to 110 percent in steps of 5.
+function settingsScaleStep(percent as integer, direction as integer) as integer
+    return kitClamp(percent + direction * 5, 70, 110)
+end function
+
+function settingsTabs() as object
+    return [
+        { id: "general", text: kitTr("settings.tab.general") },
+        { id: "interface", text: kitTr("settings.tab.interface") },
+        { id: "player", text: kitTr("settings.tab.player") }
+    ]
+end function
+
+' ctx: {prefs, signedIn, version, build, development, display}
+' -> KListItem AAs plus {id, hint, choice?}.
+function settingsRows(section as string, ctx as object) as object
+    p = ctx.prefs
+    rows = []
+    if section = "general"
+        rows.push(settingsHeader("settings.general.header.account"))
+        if ctx.signedIn
+            rows.push(settingsRow("account", "settings.general.stremioAccount", "value", kitTr("settings.general.connected"), "settings.general.stremioAccount.hintConnected"))
+            rows.push(settingsRow("refreshLibrary", "settings.general.refreshLibrary", "nav", "", "settings.general.refreshLibrary.hint"))
+            rows.push(settingsRow("disconnect", "settings.general.disconnect", "nav", "", "settings.general.disconnect.hint"))
+        else
+            rows.push(settingsRow("account", "settings.general.stremioAccount", "nav", kitTr("settings.general.notConnected"), "settings.general.stremioAccount.hintSignedOut"))
+        end if
+        rows.push(settingsHeader("settings.general.header.about"))
+        rows.push(settingsRow("version", "settings.general.appVersion", "value", ctx.version, "settings.general.appVersion.hint"))
+        build = ctx.build
+        if ctx.development then build += "  (" + kitTr("settings.general.development") + ")"
+        rows.push(settingsRow("build", "settings.general.channelBuild", "value", build, "settings.general.channelBuild.hint"))
+        rows.push(settingsHeader("settings.general.header.help"))
+        for each id in ["support", "source", "terms", "privacy", "coffee"]
+            rows.push(settingsRow(id, "settings.general." + id, "nav", "", "settings.general." + id + ".hint"))
+        end for
+    else if section = "interface"
+        rows.push(settingsHeader("settings.interface.header.appearance"))
+        rows.push(settingsChoiceRow("language", "settings.interface.language", p))
+        rows.push(settingsRow("uiScale", "settings.interface.uiScale", "value", p.uiScalePercent + "%", "settings.interface.uiScale.hint"))
+        rows.push(settingsRow("display", "settings.interface.display", "value", ctx.display, "settings.interface.display.hint"))
+        rows.push(settingsHeader("settings.interface.header.episodes"))
+        blur = settingsRow("blur", "settings.interface.blurUnwatched", "toggle", "", "settings.interface.blurUnwatched.hint")
+        blur.on = p.blurUnwatchedEpisodes = "true"
+        rows.push(blur)
+    else
+        rows.push(settingsHeader("settings.player.header.subtitles"))
+        rows.push(settingsChoiceRow("defaultLanguage", "settings.player.defaultLanguage", p))
+        for each id in ["textSize", "textColor", "background", "outlineColor"]
+            rows.push(settingsChoiceRow(id, "settings.player." + id, p))
+        end for
+        rows.push(settingsHeader("settings.player.header.audio"))
+        rows.push(settingsChoiceRow("defaultAudio", "settings.player.defaultAudio", p))
+    end if
+    return rows
+end function
+
+' Rows of the subtitle settings dialog.
+function subtitleSettingsRows(p as object) as object
+    rows = [
+        settingsDialogRow("subtitleMode", "dialog.subtitle.defaultChoice", p),
+        { id: "enableByDefault", kind: "toggle", title: kitTr("dialog.subtitle.enableByDefault").Replace(": {0}", "").Replace("{0}", ""), on: p.subtitlesEnabledByDefault = "true" }
+    ]
+    for each pair in [["preset", "preset"], ["position", "position"], ["font", "font"], ["textSize", "textSize"], ["textColor", "textColor"], ["background", "backdrop"]]
+        rows.push(settingsDialogRow(pair[0], "dialog.subtitle." + pair[1], p))
+    end for
+    return rows
+end function
+
+function settingsDialogRow(id as string, key as string, p as object) as object
+    c = settingsChoice(id)
+    ' The dialog strings are "Label: {0}"; the value is shown on the right.
+    title = kitTr(key).Replace(": {0}", "").Replace("{0}", "")
+    return { id: id, kind: "value", title: title, value: settingsChoiceLabel(c, p[c.key]), choice: true }
+end function
+
+function settingsChoiceRow(id as string, titleKey as string, p as object) as object
+    c = settingsChoice(id)
+    row = settingsRow(id, titleKey, "value", settingsChoiceLabel(c, p[c.key]), titleKey + ".hint")
+    row.choice = true
+    return row
+end function
+
+function settingsRow(id as string, titleKey as string, kind as string, value as string, hintKey as string) as object
+    return { id: id, kind: kind, title: kitTr(titleKey), value: value, hint: kitTr(hintKey) }
+end function
+
+function settingsHeader(key as string) as object
+    return { kind: "header", title: kitTr(key) }
+end function

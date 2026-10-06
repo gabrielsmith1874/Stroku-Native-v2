@@ -10,6 +10,8 @@
         <field id="services" type="assocarray" />
         <!-- Set true (kitExitApp) to close the channel; Main observes it. -->
         <field id="exitRequested" type="boolean" value="false" />
+        <!-- Manual overscan scale for everything on screen (1.0 = fit), around the screen center. -->
+        <field id="uiScale" type="float" value="1.0" onChange="applyScale" />
         <!-- The focused node. Read-only. -->
         <field id="focused" type="node" />
         <function name="focusNode" />

@@ -6,14 +6,14 @@ sub init()
     m.pages = m.top.findNode("pages")
     m.rail = m.top.findNode("rail")
     m.byId = {}
-    ' Tab id -> page component. Unbuilt tabs show PlaceholderPage.
+    ' Tab id -> page component.
     m.components = {
         board: "BoardPage",
         discover: "DiscoverPage",
         library: "LibraryPage",
         calendar: "CalendarPage",
         addons: "AddonsPage",
-        settings: "PlaceholderPage"
+        settings: "SettingsPage"
     }
     m.rail.logoUri = "pkg:/images/brand/logo.png"
     m.rail.items = [
@@ -45,8 +45,11 @@ sub onActive()
         ' Start in Board's content, not on the rail's first icon.
         m.top.initialFocus = "watch"
         showTab("board")
-        ' Deep link (parity section 0): only an http(s) contentId, at launch.
+        kitScene().uiScale = Val(m.global.settings.prefs.uiScalePercent) / 100
         p = m.top.params
+        ' A language change rebuilds the shell and returns to Settings.
+        if p <> invalid and p.openTab <> invalid then openTab({ id: p.openTab, params: p })
+        ' Deep link (parity section 0): only an http(s) contentId, at launch.
         if p <> invalid and LCase(Left(kitDefault(p.contentId, ""), 4)) = "http" then appPlayExternal(p.contentId)
     end if
 end sub
@@ -157,4 +160,47 @@ end function
 
 sub onExitResult(event as object)
     if event.getData() = "exit" then kitExitApp()
+end sub
+
+' * that no page used opens the quick actions (parity section 1).
+function handleOptions(_args as object) as boolean
+    page = m.byId[m.top.tab]
+    if page <> invalid and kitIsTrue(page.handlesOptions) and page.callFunc("handleOptions", {}) = true then return true
+    account = m.global.account
+    count = m.global.addons.addons.count()
+    addLabel = kitTr("dialog.quickActions.addAddon")
+    if count > 0 then addLabel = kitTrFormat("dialog.quickActions.addAddonCount", [count])
+    if account.signedIn
+        m.quick = ["refresh", "disconnect", "addon", "subtitles"]
+        labels = [kitTr("dialog.quickActions.refreshLibrary"), kitTr("dialog.quickActions.disconnect"), addLabel, kitTr("dialog.subtitle.title")]
+    else
+        m.quick = ["connect", "addon", "subtitles"]
+        labels = [kitTr("dialog.quickActions.connect"), addLabel, kitTr("dialog.subtitle.title")]
+    end if
+    menu = CreateObject("roSGNode", "KMenuDialog")
+    menu.title = kitTr("dialog.quickActions.title")
+    menu.options = labels
+    menu.panelWidth = 560
+    menu.observeFieldScoped("chosen", "onQuickAction")
+    kitShowModal(menu)
+    return true
+end function
+
+sub onQuickAction(event as object)
+    i = event.getData()
+    if i < 0 then return
+    id = m.quick[i]
+    account = m.global.account
+    if id = "refresh"
+        kitToast(kitTr("status.refreshingLibrary"), { icon: "refresh" })
+        account.callFunc("refreshLibrary", {})
+    else if id = "disconnect"
+        account.callFunc("disconnect", {})
+    else if id = "connect"
+        account.callFunc("startLink", {})
+    else if id = "addon"
+        appAskManifest()
+    else if id = "subtitles"
+        openTab({ id: "settings", params: { section: "player", subtitles: true } })
+    end if
 end sub

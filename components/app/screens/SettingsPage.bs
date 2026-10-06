@@ -1,0 +1,237 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/Open.bs"
+import "pkg:/components/app/lib/Settings.bs"
+import "pkg:/components/app/gen/Links.bs"
+
+sub init()
+    m.list = m.top.findNode("list")
+    m.tabs = m.top.findNode("tabs")
+    m.list.observeField("focusIndex", "onFocusIndex")
+    m.list.observeField("selected", "onSelected")
+    m.tabs.observeField("changed", "onTab")
+    m.slider = m.top.findNode("slider")
+    m.slider.observeField("value", "onSliderValue")
+    m.slider.observeField("committed", "onSliderDone")
+    m.slider.observeField("cancelled", "onSliderDone")
+    m.section = "general"
+    m.rows = []
+    m.top.initialFocus = "list"
+    m.top.observeField("active", "onActive")
+    m.top.observeField("params", "onParams")
+end sub
+
+sub onActive()
+    if not m.top.active then return
+    if m.started <> true
+        m.started = true
+        m.top.findNode("heading").text = kitTr("settings.title")
+        m.tabs.tabs = settingsTabs()
+        m.global.account.observeFieldScoped("signedIn", "render")
+        m.global.settings.observeFieldScoped("prefs", "render")
+    end if
+    render()
+end sub
+
+sub onParams()
+    p = m.top.params
+    if p = invalid or p.section = invalid then return
+    for i = 0 to 2
+        if settingsTabs()[i].id = p.section then m.tabs.index = i
+    end for
+    m.section = p.section
+    render()
+    if p.subtitles = true then openSubtitleSettings()
+end sub
+
+sub onTab(event as object)
+    m.section = event.getData()
+    render()
+end sub
+
+sub render()
+    info = CreateObject("roAppInfo")
+    size = CreateObject("roDeviceInfo").GetDisplaySize()
+    ctx = {
+        prefs: m.global.settings.prefs,
+        signedIn: m.global.account.signedIn,
+        version: info.GetVersion(),
+        build: info.GetID(),
+        development: info.IsDev(),
+        display: StrI(size.w).Trim() + " x " + StrI(size.h).Trim()
+    }
+    keep = m.list.focusIndex
+    m.rows = settingsRows(m.section, ctx)
+    m.list.items = m.rows
+    if keep >= 0 and keep < m.rows.count() and m.rows[keep].kind <> "header" then m.list.focusIndex = keep
+    footer = "settings.footer.default"
+    if m.section = "player" then footer = "settings.footer.player"
+    ' The footer strings space their key hints apart for one long line; the
+    ' narrow detail column takes one hint per line.
+    m.top.findNode("footer").text = kitTr(footer).Replace("        ", Chr(10))
+    onFocusIndex()
+    kitReady("settings")
+end sub
+
+sub onFocusIndex()
+    i = m.list.focusIndex
+    if i < 0 or i >= m.rows.count() then return
+    row = m.rows[i]
+    m.top.findNode("detailTitle").text = row.title
+    value = kitDefault(row.value, "")
+    if row.kind = "toggle"
+        value = kitTr("common.off")
+        if row.on = true then value = kitTr("common.on")
+    end if
+    m.top.findNode("detailValue").text = value
+    m.top.findNode("detailHint").text = kitDefault(row.hint, "")
+    action = ""
+    if row.choice = true or row.id = "uiScale" then action = kitTr("settings.action.change")
+    if row.kind = "toggle" then action = kitTr("settings.action.toggle")
+    if row.kind = "nav" then action = kitTr("settings.action.open")
+    m.top.findNode("detailAction").text = action
+end sub
+
+' ---------------------------------------------------------------- actions
+
+sub onSelected(event as object)
+    row = m.rows[event.getData()]
+    account = m.global.account
+    if row.choice = true
+        openChoice(row, "onChoice")
+    else if row.id = "uiScale"
+        startScale()
+    else if row.id = "blur"
+        setPref("blurUnwatchedEpisodes", (not row.on).ToStr())
+    else if row.id = "account" and not account.signedIn
+        account.callFunc("startLink", {})
+    else if row.id = "refreshLibrary"
+        kitToast(kitTr("status.refreshingLibrary"), { icon: "refresh" })
+        account.callFunc("refreshLibrary", {})
+    else if row.id = "disconnect"
+        account.callFunc("disconnect", {})
+    else if row.id = "coffee"
+        kitNavigate("SupportScreen")
+    else if row.id = "support" or row.id = "source" or row.id = "terms" or row.id = "privacy"
+        showLink(row.id)
+    end if
+end sub
+
+sub openChoice(row as object, handler as string)
+    m.choiceRow = row
+    c = settingsChoice(row.id)
+    menu = CreateObject("roSGNode", "KMenuDialog")
+    menu.title = row.title
+    menu.options = settingsChoiceLabels(c)
+    menu.current = settingsChoiceIndex(c, m.global.settings.prefs[c.key])
+    menu.observeFieldScoped("chosen", handler)
+    kitShowModal(menu)
+end sub
+
+sub onChoice(event as object)
+    i = event.getData()
+    if i < 0 then return
+    c = settingsChoice(m.choiceRow.id)
+    setPref(c.key, c.values[i])
+    ' Every screen holds translated text, so a language change rebuilds the shell.
+    if c.key = "interfaceLanguage" then kitNavigate("ShellScreen", { openTab: "settings", section: "interface" }, true)
+end sub
+
+sub setPref(key as string, value as string)
+    m.global.settings.callFunc("set", { key: key, value: value })
+end sub
+
+sub showLink(id as string)
+    links = appLinks()
+    urls = {
+        support: links.supportEmail + Chr(10) + links.issues,
+        source: links.source,
+        terms: links.terms,
+        privacy: links.privacy
+    }
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = kitTr("dialog.link." + id + ".title")
+    d.message = kitTr("dialog.link." + id + ".message") + Chr(10) + urls[id]
+    d.actions = [{ id: "done", text: kitTr("common.done"), variant: "primary" }]
+    kitShowModal(d)
+end sub
+
+' ---------------------------------------------------------------- UI scale
+
+' The slider in the detail panel changes the scale live; OK saves, Back
+' reverts, * resets to 100 (parity section 2.6).
+sub startScale()
+    m.scaleStart = Int(Val(m.global.settings.prefs.uiScalePercent))
+    m.slider.value = m.scaleStart
+    m.slider.visible = true
+    m.top.findNode("detailHint").visible = false
+    m.top.findNode("detailValue").visible = false
+    kitFocus(m.slider)
+end sub
+
+sub onSliderValue()
+    if m.slider.visible then kitScene().uiScale = m.slider.value / 100
+end sub
+
+sub onSliderDone(event as object)
+    value = m.slider.value
+    if event.getField() = "cancelled" then value = m.scaleStart
+    m.slider.visible = false
+    m.top.findNode("detailHint").visible = true
+    m.top.findNode("detailValue").visible = true
+    kitScene().uiScale = value / 100
+    kitFocus(m.list)
+    setPref("uiScalePercent", StrI(Int(value)).Trim())
+end sub
+
+' ---------------------------------------------------------------- subtitles
+
+sub openSubtitleSettings()
+    m.subList = CreateObject("roSGNode", "KList")
+    m.subList.id = "subtitleList"
+    m.subList.width = 784
+    m.subList.rowHeight = 64
+    m.subList.gap = 4
+    m.subList.viewportHeight = 540
+    m.subList.items = subtitleSettingsRows(m.global.settings.prefs)
+    m.subList.observeFieldScoped("selected", "onSubtitleRow")
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = kitTr("dialog.subtitle.title")
+    d.message = kitTr("dialog.subtitle.message")
+    d.body = m.subList
+    d.bodyHeight = 540
+    d.actions = [{ id: "done", text: kitTr("common.done") }]
+    d.initialFocus = "subtitleList"
+    kitShowModal(d)
+end sub
+
+sub onSubtitleRow(event as object)
+    row = m.subList.items[event.getData()]
+    if row.kind = "toggle"
+        setPref("subtitlesEnabledByDefault", (not row.on).ToStr())
+        refreshSubtitleRows()
+    else
+        openChoice(row, "onSubtitleChoice")
+    end if
+end sub
+
+sub onSubtitleChoice(event as object)
+    i = event.getData()
+    if i < 0 then return
+    c = settingsChoice(m.choiceRow.id)
+    setPref(c.key, c.values[i])
+    refreshSubtitleRows()
+end sub
+
+sub refreshSubtitleRows()
+    rows = subtitleSettingsRows(m.global.settings.prefs)
+    for i = 0 to rows.count() - 1
+        m.subList.callFunc("updateItem", { index: i, item: rows[i] })
+    end for
+end sub
+
+' * on the Player tab opens the subtitle settings (the shell asks first).
+function handleOptions(_args as object) as boolean
+    if m.section <> "player" then return false
+    openSubtitleSettings()
+    return true
+end function

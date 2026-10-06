@@ -49,6 +49,13 @@ end sub
 
 sub focusNode(node as object)
     if node = invalid then return
+    ' While a modal is open, focus requests outside it (a page focusing itself
+    ' after opening the modal) become where focus returns when it closes.
+    modal = lastGroup(m.overlays)
+    if modal <> invalid and not isAncestor(modal, node)
+        if m.modalReturns <> invalid and m.modalReturns.count() > 0 then m.modalReturns[m.modalReturns.count() - 1] = node
+        return
+    end if
     ' On devices setFocus(true) on an ancestor of the focused node is a no-op,
     ' so release the descendant first.
     cur = m.focusedNode
@@ -358,5 +365,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "up" or key = "down" or key = "left" or key = "right" then return moveFocus(key)
     if key = "back" then return back()
+    ' Like Back, a screen can claim an options (*) key nothing else used.
+    top = topScreen()
+    if key = "options" and lastGroup(m.overlays) = invalid and top <> invalid and kitIsTrue(top.handlesOptions)
+        return top.callFunc("handleOptions", {}) = true
+    end if
     return false
 end function
+
+sub applyScale()
+    s = m.top.uiScale
+    for each layer in [m.screens, m.overlays, m.toasts]
+        layer.scaleRotateCenter = [960, 540]
+        layer.scale = [s, s]
+    end for
+end sub

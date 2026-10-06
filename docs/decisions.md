@@ -280,3 +280,19 @@ sign-in carry over.
 Consequences: Pages never define `onKeyEvent` so stories can extend them;
 row-level actions use kit events (`selected`, `contextAction`). Back on a
 tab is handled by ShellScreen through KScene's `handlesBack` hook.
+
+## D21. Screen key hooks instead of screen key handlers
+
+Status: Accepted
+Date: 2026-10-06
+Context: Quick actions (`*` anywhere nothing else uses it), the Settings
+slider, and per-screen `*` behavior needed keys at screen level, but a
+screen with `onKeyEvent` cannot be extended by its stories (device pitfall,
+lint `extends-key-handler`).
+Decision: KScene offers unused keys to the top screen through hooks:
+`handlesBack`/`handleBack` and `handlesOptions`/`handleOptions`. The shell
+passes `*` to the visible tab page first, then shows the quick actions.
+Controls that must capture keys while active are kit components (KSlider,
+KMenuDialog) that own their `onKeyEvent`.
+Consequences: Screens stay free of `onKeyEvent`. New screen-level keys get a
+hook in KScene rather than a handler on the screen.

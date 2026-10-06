@@ -1,5 +1,6 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
 
 sub init()
     m.list = m.top.findNode("list")
@@ -152,7 +153,7 @@ sub onChip(event as object)
         layoutChips()
         render()
     else if id = "add"
-        askForUrl()
+        appAskManifest()
     else if id = "search"
         askForQuery()
     else if id = "reload"
@@ -163,7 +164,7 @@ end sub
 
 sub onSelected(event as object)
     entry = m.entries[event.getData()]
-    if entry.action = "add" then askForUrl()
+    if entry.action = "add" then appAskManifest()
     if entry.action = "collection" then m.global.addons.callFunc("loadCollection", {})
     if entry.manifest = invalid then return
     m.selected = entry
@@ -219,21 +220,6 @@ sub share(entry as object)
     kitShowModal(d)
 end sub
 
-sub askForUrl()
-    d = CreateObject("roSGNode", "KInputDialog")
-    d.title = kitTr("dialog.manifest.title")
-    d.message = kitTr("dialog.manifest.message")
-    d.placeholder = "https://.../manifest.json"
-    d.doneText = kitTr("common.install")
-    d.observeFieldScoped("result", "onUrlResult")
-    kitShowModal(d)
-end sub
-
-sub onUrlResult(event as object)
-    r = event.getData()
-    if r.action = "done" then m.global.addons.callFunc("install", { url: r.text })
-end sub
-
 sub askForQuery()
     if m.view = "all" and m.global.addons.collectionState = "idle" then m.global.addons.callFunc("loadCollection", {})
     d = CreateObject("roSGNode", "KInputDialog")
@@ -251,3 +237,9 @@ sub onQueryResult(event as object)
     m.query = r.text
     render()
 end sub
+
+' * opens the add-on URL dialog (parity section 1).
+function handleOptions(_args as object) as boolean
+    appAskManifest()
+    return true
+end function
