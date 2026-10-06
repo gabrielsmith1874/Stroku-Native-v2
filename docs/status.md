@@ -60,6 +60,10 @@ Other:
 
 ## Not verified
 
+- Player key fixes (overlay focus, auto-hide after resume, menu close) and
+  the Library backdrop from fetched meta: traced on the TV with the old
+  build, fixed and green in the emulator, but `player-overlay-keys` has not
+  run against the new build yet. It needs the owner to sideload first.
 - On device: generated 9-patch shapes and Inter fonts look right to the
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
   UI scaling (D3), and memory with many shelves are not measured.

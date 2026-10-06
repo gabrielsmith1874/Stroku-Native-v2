@@ -88,6 +88,8 @@ sub onState()
         m.buttons.playPause.icon = "pause"
         m.buttons.playPause.text = kitTr("player.pause")
         if m.subtitlesApplied <> true then applyDefaultSubtitles()
+        ' The timer is held while paused; resuming must re-arm it.
+        if m.overlay.visible then restartHideTimer()
         kitReady("playing")
     else if state = "paused"
         m.buttons.playPause.icon = "play"
@@ -147,15 +149,19 @@ end sub
 
 ' ---------------------------------------------------------------- overlay and keys
 
+' While the overlay shows, PlayerView stops being a focus leaf so KScene can
+' move between its buttons and the scrubber.
 sub showOverlay()
     if m.menu.visible then return
     m.overlay.visible = true
+    m.top.navigable = false
     if not isInOverlay() then kitFocus(m.buttons.playPause)
     restartHideTimer()
 end sub
 
 sub hideOverlay()
     m.overlay.visible = false
+    m.top.navigable = true
     m.hideTimer.control = "stop"
     m.scrubber.target = -1
     kitFocus(m.top)
@@ -172,8 +178,12 @@ sub onHideTimer()
 end sub
 
 function isInOverlay() as boolean
-    f = kitScene().focused
-    return f <> invalid and not f.isSameNode(m.top)
+    n = kitScene().focused
+    while n <> invalid
+        if n.isSameNode(m.overlay) then return true
+        n = n.getParent()
+    end while
+    return false
 end function
 
 sub onFocusChange()
@@ -192,6 +202,7 @@ end sub
 
 sub scrubBy(seconds as integer)
     m.overlay.visible = true
+    m.top.navigable = false
     kitFocus(m.scrubber)
     m.scrubber.target = kitClamp(m.video.position + seconds, 0, m.video.duration)
     restartHideTimer()

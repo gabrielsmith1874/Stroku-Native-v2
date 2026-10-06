@@ -85,6 +85,56 @@
         "sleep:1500",
         "expect:focused=KShelf"
       ]
+    },
+    {
+      "name": "player-overlay-keys",
+      "$comment": "Plays the first stream of the first Popular movie with the installed add-ons. Rewinds to the start before stopping so saved progress stays under the 10 s resume threshold.",
+      "params": {
+        "debug": "focus"
+      },
+      "steps": [
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:down",
+        "sleep:1200",
+        "key:ok",
+        "wait:streams",
+        "sleep:1500",
+        "key:ok",
+        "wait:playing",
+        "sleep:1000",
+        "expect:focused=KButton#playPause",
+        "key:up",
+        "sleep:600",
+        "expect:focused=PlayerScrubber#scrubber",
+        "key:down",
+        "sleep:600",
+        "expect:focused=KButton#playPause",
+        "sleep:6500",
+        "expect:focused=PlayerView#player",
+        "key:right",
+        "sleep:600",
+        "expect:focused=PlayerScrubber#scrubber",
+        "key:back",
+        "sleep:800",
+        "expect:focused=PlayerView#player",
+        "key:replay",
+        "sleep:400",
+        "key:rev",
+        "key:rev",
+        "key:ok",
+        "sleep:1500",
+        "key:back",
+        "sleep:800",
+        "expect:focused=PlayerView#player",
+        "key:back",
+        "sleep:900",
+        "expect:focused=KButton#action_stop",
+        "key:ok",
+        "sleep:1500",
+        "expect:focused=KList#streams"
+      ]
     }
   ]
 }

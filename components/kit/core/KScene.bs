@@ -49,6 +49,10 @@ end sub
 
 sub focusNode(node as object)
     if node = invalid then return
+    ' On devices setFocus(true) on an ancestor of the focused node is a no-op,
+    ' so release the descendant first.
+    cur = m.focusedNode
+    if cur <> invalid and not cur.isSameNode(node) and isAncestor(node, cur) then cur.setFocus(false)
     node.setFocus(true)
     m.focusedNode = node
     m.top.focused = node
@@ -242,9 +246,11 @@ sub navigate(args as object)
         kitAnimate(screen, "translation", [0, 0])
     end if
     screen.active = true
-    ' Activation may itself navigate (KStoryHost does); only focus the screen
-    ' if it is still on top.
-    if screen.isSameNode(topScreen()) then focusFirst(screen)
+    ' Activation may itself navigate (KStoryHost does) or focus a child
+    ' (PlayerView's overlay); focus the screen only if it is still on top and
+    ' focus is not already inside it.
+    focusedInside = m.focusedNode <> invalid and isAncestor(screen, m.focusedNode)
+    if screen.isSameNode(topScreen()) and not focusedInside then focusFirst(screen)
 end sub
 
 ' Returns true when something was closed or popped; false lets Roku exit.
