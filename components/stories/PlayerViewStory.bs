@@ -1,0 +1,13 @@
+sub init()
+    m.top.findNode("player").session = {
+        item: { id: "fxst00", type: "series", title: "Paper Garden" },
+        type: "series",
+        id: "fxst00:1:2",
+        seriesId: "fxst00",
+        videos: [{ id: "fxst00:1:2", season: 1, episode: 2 }, { id: "fxst00:1:3", season: 1, episode: 3 }],
+        episodeLabel: "S1E2  Chapter 2",
+        stream: { url: "https://video.stroku.test/clip.mp4", name: "Stroku Test" },
+        subtitles: [{ url: "https://addon.stroku.test/subs/en.srt", lang: "eng", addon: "Stroku Test" }],
+        startAt: 0
+    }
+end sub

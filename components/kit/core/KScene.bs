@@ -224,7 +224,8 @@ sub navigate(args as object)
         print "[kit] navigate: unknown screen " + args.screen
         return
     end if
-    if args.params <> invalid and screen.hasField("params") then screen.params = args.params
+    ' Empty params leave the screen's own (stories set theirs in init).
+    if args.params <> invalid and args.params.count() > 0 and screen.hasField("params") then screen.params = args.params
 
     prev = topScreen()
     m.screens.appendChild(screen)
@@ -267,6 +268,28 @@ function back(_args = {} as object) as boolean
     prev.active = true
     focusFirst(prev)
     return true
+end function
+
+function popTo(args as object) as object
+    list = groups(m.screens)
+    target = invalid
+    for i = list.count() - 1 to 0 step -1
+        if list[i].subtype() = args.screen or list[i].isSubtype(args.screen)
+            target = list[i]
+            exit for
+        end if
+    end for
+    if target = invalid then return invalid
+    while not topScreen().isSameNode(target)
+        top = topScreen()
+        top.active = false
+        m.screens.removeChild(top)
+    end while
+    target.visible = true
+    target.opacity = 1
+    target.active = true
+    focusFirst(target)
+    return target
 end function
 
 sub hideAfter(anim as object, node as object)

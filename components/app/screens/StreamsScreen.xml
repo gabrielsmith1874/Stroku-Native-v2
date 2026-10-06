@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Stream lookup and picker (parity section 4): waits for add-on manifests, queries every matching add-on in parallel, keeps direct URLs, and lists them. Choosing a stream fetches subtitles, offers to resume, then opens the player. Back cancels. -->
+<component name="StreamsScreen" extends="KScreen">
+    <children>
+        <KImage id="backdrop" width="1920" height="1080" radius="0" placeholder="" />
+        <KBox width="1920" height="1080" radius="0" color="scrim" />
+        <KText id="title" variant="h2" translation="[120, 72]" width="1500" maxLines="1" />
+        <KText id="subtitle" variant="label" tone="textMuted" translation="[120, 128]" width="1500" maxLines="1" />
+        <KList id="streams" translation="[120, 200]" width="1680" rowHeight="128" gap="12" viewportHeight="830" itemComponent="StreamRow" visible="false" />
+        <KStatus id="status" translation="[410, 340]" />
+    </children>
+</component>

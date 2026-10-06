@@ -1,0 +1,59 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.backdrop = m.top.findNode("backdrop")
+    m.outline = m.top.findNode("outline")
+    m.main = m.top.findNode("main")
+    m.copies = []
+    for each offset in [[-2, -2], [0, -2], [2, -2], [-2, 0], [2, 0], [-2, 2], [0, 2], [2, 2]]
+        copy = m.outline.createChild("KText")
+        copy.horizAlign = "center"
+        copy.wrap = true
+        copy.maxLines = 3
+        copy.addField("offset", "array", false)
+        copy.offset = offset
+        m.copies.push(copy)
+    end for
+end sub
+
+sub restyle()
+    s = m.top.style
+    if s = invalid then return
+    for each t in m.copies
+        t.variant = s.variant
+        t.fontSize = s.size
+        t.tone = s.outline
+    end for
+    m.main.variant = s.variant
+    m.main.fontSize = s.size
+    m.main.tone = s.color
+    m.backdrop.color = s.backdrop
+    render()
+end sub
+
+sub render()
+    s = m.top.style
+    text = m.top.text
+    m.top.visible = text <> "" and s <> invalid
+    if not m.top.visible then return
+    if s.upper then text = UCase(text)
+    maxWidth = 1540
+    m.main.width = maxWidth
+    m.main.text = text
+    r = m.main.localBoundingRect()
+    ' The backdrop follows the longest line, within 360-1540 px.
+    w = r.width + 48
+    if w < 360 then w = 360
+    if w > maxWidth then w = maxWidth
+    h = r.height + 24
+    top = s.bottom - h
+    m.backdrop.width = w
+    m.backdrop.height = h
+    m.backdrop.translation = [(1920 - w) / 2, top]
+    m.main.translation = [(1920 - maxWidth) / 2, top + 12]
+    for each t in m.copies
+        t.width = maxWidth
+        t.text = text
+        t.translation = [(1920 - maxWidth) / 2 + t.offset[0], top + 12 + t.offset[1]]
+    end for
+end sub

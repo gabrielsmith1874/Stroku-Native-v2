@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:nostreams,sleep:600,shot:no-streams -->
+<component name="StreamsScreen__EmptyStory" extends="StreamsScreen">
+</component>

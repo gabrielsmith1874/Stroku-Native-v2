@@ -4,6 +4,8 @@
     <interface>
         <!-- Type scale entry: display, h1, h2, h3, body, bodyStrong, label, caption, captionStrong, overline. -->
         <field id="variant" type="string" value="body" onChange="applyStyle" />
+        <!-- Overrides the variant's font size in px; 0 keeps the variant size. -->
+        <field id="fontSize" type="float" value="0" onChange="onFontSize" />
         <!-- Color token or 0xRRGGBBAA. -->
         <field id="tone" type="string" value="text" onChange="applyStyle" />
     </interface>

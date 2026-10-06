@@ -118,6 +118,9 @@ async function routeExternal(context, fixtures, errors) {
         // The simulator page's own fonts and scripts are not app traffic; the
         // app downloads with XHR from the engine worker.
         const kind = route.request().resourceType();
+        // There is no fixture video, so in fixture mode media fails fast and
+        // deterministically instead of waiting on DNS.
+        if (kind === 'media' && fixtures) return route.fulfill({ status: 404, body: 'no fixture video' });
         if (kind !== 'xhr' && kind !== 'fetch') return route.continue();
         if (route.request().method() === 'OPTIONS') {
             return route.fulfill({ status: 204, headers: corsHeaders() });

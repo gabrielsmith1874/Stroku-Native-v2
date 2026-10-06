@@ -1,0 +1,62 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.thumb = m.top.findNode("thumb")
+    m.ring = m.top.findNode("ring")
+    m.title = m.top.findNode("title")
+    m.date = m.top.findNode("date")
+    m.description = m.top.findNode("description")
+    m.dim = m.top.findNode("dim")
+    m.track = m.top.findNode("progressTrack")
+    m.fill = m.top.findNode("progressFill")
+    m.checkBg = m.top.findNode("checkBg")
+    m.check = m.top.findNode("check")
+end sub
+
+sub layout()
+    item = m.top.item
+    if item = invalid then return
+    w = m.top.width
+    h = m.top.rowHeight
+    m.bg.width = w
+    m.bg.height = h
+    m.ring.boxWidth = w
+    m.ring.boxHeight = h
+    x = 16 + 292 + 32
+    textWidth = w - x - 32
+    m.title.text = item.title
+    m.title.width = textWidth
+    m.title.translation = [x, 24]
+    m.date.text = item.date
+    m.date.translation = [x, 70]
+    m.description.text = item.description
+    m.description.width = textWidth
+    m.description.translation = [x, 104]
+    if m.thumb.uri <> item.thumbnail then m.thumb.uri = item.thumbnail
+    m.dim.visible = kitIsTrue(item.dim)
+    progress = kitDefault(item.progress, 0)
+    m.track.visible = progress > 0
+    m.fill.visible = progress > 0
+    m.fill.width = 268 * kitClamp(progress, 0, 1)
+    watched = kitIsTrue(item.watched)
+    m.checkBg.visible = watched
+    m.check.visible = watched
+    paint()
+end sub
+
+' Media rows take the card focus look (D10): a ring and a raised surface.
+sub paint()
+    f = m.top.focused
+    m.ring.visible = f
+    ' The thumbnail's corner mask must match what is behind it.
+    if f
+        m.bg.color = "surfaceRaised"
+        m.thumb.maskColor = "surfaceRaised"
+        m.title.tone = "text"
+    else
+        m.bg.color = ""
+        m.thumb.maskColor = "bg"
+        m.title.tone = "textMuted"
+    end if
+end sub

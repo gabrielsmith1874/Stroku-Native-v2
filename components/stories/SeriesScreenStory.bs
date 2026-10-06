@@ -1,0 +1,3 @@
+sub init()
+    m.top.params = { item: { id: "fxst00", type: "series", title: "Paper Harbor", poster: "", background: "" } }
+end sub

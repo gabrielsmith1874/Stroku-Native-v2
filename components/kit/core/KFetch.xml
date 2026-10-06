@@ -2,9 +2,9 @@
 <!-- @doc Background HTTP JSON request (GET or POST with a JSON body). Use kitFetch(url, "handler", opts) rather than creating it directly; the handler receives {ok, status, json, error, url}. Errors name only the host. -->
 <component name="KFetch" extends="Task">
     <interface>
-        <!-- {url, method?, body?, timeoutMs?, tag?} -->
+        <!-- {url, method?, body?, timeoutMs?, tag?, raw?} -->
         <field id="request" type="assocarray" />
-        <!-- {ok, status, json, error, url, tag} -->
+        <!-- {ok, status, json, text (raw only), error, url, tag} -->
         <field id="response" type="assocarray" />
     </interface>
 </component>

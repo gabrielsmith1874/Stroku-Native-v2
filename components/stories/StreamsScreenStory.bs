@@ -1,0 +1,8 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Installs the fixture add-on (tools/fixtures.mjs) through the real service.
+sub init()
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    m.top.params = { item: { id: "fxmt00", type: "movie", title: "Golden Harbor", poster: "", background: "https://fixtures.stroku.test/art/backdrop/fxmt00.png" }, type: "movie", id: "fxmt00" }
+end sub

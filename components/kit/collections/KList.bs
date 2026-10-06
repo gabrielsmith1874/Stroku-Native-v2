@@ -134,6 +134,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if key = "OK" and i >= 0
         m.top.selected = i
         return true
+    else if key = "options" and i >= 0
+        m.top.contextAction = i
+        return true
     end if
     return false
 end function

@@ -25,8 +25,10 @@ end sub
 sub onManifest(event as object)
     res = event.getData()
     if res.ok and addonIsValidManifest(res.json) then m.loaded[res.url] = addonBuild(res.url, res.json)
-    m.top.pending = m.top.pending - 1
+    ' Publish before the count drops: lookups waiting on pending = 0 read
+    ' `addons` immediately.
     publish()
+    m.top.pending = m.top.pending - 1
 end sub
 
 ' Keeps registry order regardless of response order.

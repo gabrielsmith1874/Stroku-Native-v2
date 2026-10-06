@@ -1,0 +1,156 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+
+sub init()
+    m.seasonsTabs = m.top.findNode("seasons")
+    m.list = m.top.findNode("episodes")
+    m.status = m.top.findNode("status")
+    m.seasonsTabs.observeField("changed", "onSeasonChanged")
+    m.list.observeField("selected", "onEpisodeSelected")
+    m.list.observeField("contextAction", "onContextAction")
+    m.status.observeField("action", "onStatusAction")
+    m.top.initialFocus = "episodes"
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active or m.item <> invalid then return
+    m.item = m.top.params.item
+    showStatus(true, kitTrFormat("episodes.loadingFor", [m.item.title]), "")
+    kitFetch(catalogMetaUrl("series", m.item.id), "onMeta")
+    if m.global.account <> invalid then m.global.account.observeFieldScoped("library", "onLibrary")
+end sub
+
+sub onMeta(event as object)
+    res = event.getData()
+    if not res.ok or res.json.meta = invalid
+        err = res.error
+        if err = "" then err = kitTr("episodes.noneReturned")
+        showStatus(false, kitTr("episodes.unavailable"), kitTrFormat("episodes.loadFailed", [err]))
+        return
+    end if
+    meta = res.json.meta
+    videos = meta.videos
+    ' Some anime titles are typed as series but have no episodes (parity 1).
+    if type(videos) <> "roArray" or videos.count() = 0
+        kitNavigate("StreamsScreen", { item: m.item, type: "movie", id: m.item.id }, true)
+        return
+    end if
+    m.meta = meta
+    m.videos = videos
+    m.seasons = seriesSeasons(videos)
+    tabs = []
+    for each s in m.seasons
+        tabs.push({ id: StrI(s).Trim(), text: seriesSeasonLabel(s) })
+    end for
+    m.seasonsTabs.tabs = tabs
+    initial = seriesInitialSeason(m.seasons)
+    for i = 0 to m.seasons.count() - 1
+        if m.seasons[i] = initial then m.seasonsTabs.index = i
+    end for
+    renderHeader()
+    m.status.visible = false
+    m.seasonsTabs.visible = true
+    m.list.visible = true
+    renderSeason(initial)
+    kitFocus(m.list)
+    kitReady("series")
+end sub
+
+sub renderHeader()
+    full = catalogItem(m.meta)
+    m.top.findNode("backdrop").uri = full.background
+    logo = m.top.findNode("logo")
+    title = m.top.findNode("title")
+    logo.uri = full.logo
+    logo.visible = full.logo <> ""
+    title.text = full.title
+    title.visible = full.logo = ""
+    parts = []
+    for each p in [full.runtime, full.year]
+        if p <> "" then parts.push(p)
+    end for
+    if full.rating <> "" then parts.push("IMDb " + full.rating)
+    if full.genres <> "" then parts.push(full.genres)
+    m.top.findNode("info").text = parts.join("   |   ")
+    m.top.findNode("description").text = full.description
+end sub
+
+sub renderSeason(season as integer)
+    m.season = season
+    m.list.items = episodeItems()
+end sub
+
+function episodeItems() as object
+    doc = invalid
+    if m.global.account <> invalid then doc = m.global.account.library[m.item.id]
+    watched = libraryWatchedIds(doc, m.videos)
+    blur = m.global.settings = invalid or m.global.settings.prefs.blurUnwatchedEpisodes = "true"
+    current = ""
+    progress = 0
+    if doc <> invalid and doc.state <> invalid and doc.state.video_id <> invalid
+        current = doc.state.video_id
+        progress = libraryProgress(doc)
+    end if
+    items = []
+    m.episodeVideos = []
+    for each e in seriesEpisodes(m.videos, m.season)
+        v = e.video
+        isWatched = watched.DoesExist(v.id)
+        p = 0
+        if v.id = current then p = progress
+        title = kitDefault(v.name, kitDefault(v.title, ""))
+        items.push({
+            title: StrI(e.n).Trim() + ". " + title,
+            date: seriesDate(v.released),
+            description: kitDefault(v.overview, kitDefault(v.description, "")),
+            thumbnail: kitDefault(v.thumbnail, m.item.poster),
+            progress: p,
+            watched: isWatched,
+            dim: blur and not isWatched
+        })
+        m.episodeVideos.push(v)
+    end for
+    return items
+end function
+
+sub onLibrary()
+    if m.videos = invalid then return
+    items = episodeItems()
+    for i = 0 to items.count() - 1
+        m.list.callFunc("updateItem", { index: i, item: items[i] })
+    end for
+end sub
+
+sub onSeasonChanged()
+    renderSeason(m.seasons[m.seasonsTabs.index])
+end sub
+
+sub onEpisodeSelected(event as object)
+    v = m.episodeVideos[event.getData()]
+    label = "S" + StrI(seriesNum(v.season)).Trim() + "E" + StrI(seriesEpisodeNumber(v)).Trim() + "  " + kitDefault(v.name, "")
+    kitNavigate("StreamsScreen", { item: m.item, type: "series", id: v.id, seriesId: m.item.id, videos: m.videos, episodeLabel: label })
+end sub
+
+sub onContextAction()
+    m.global.account.callFunc("toggleLibrary", { item: m.item })
+end sub
+
+sub showStatus(loading as boolean, title as string, message as string)
+    m.status.loading = loading
+    m.status.title = title
+    m.status.message = message
+    if loading
+        m.status.actions = []
+    else
+        m.status.actions = [{ id: "back", text: kitTr("noStreams.back.catalog"), icon: "back" }]
+    end if
+    m.status.visible = true
+    m.seasonsTabs.visible = false
+    m.list.visible = false
+    if not loading then kitFocusInto(m.status)
+end sub
+
+sub onStatusAction()
+    kitBack()
+end sub

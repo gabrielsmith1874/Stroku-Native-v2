@@ -1,0 +1,80 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.qualityBg = m.top.findNode("qualityBg")
+    m.quality = m.top.findNode("quality")
+    m.badge = m.top.findNode("badge")
+    m.title = m.top.findNode("title")
+    m.addon = m.top.findNode("addon")
+    m.facts = m.top.findNode("facts")
+    m.factNodes = []
+end sub
+
+sub layout()
+    item = m.top.item
+    if item = invalid then return
+    w = m.top.width
+    h = m.top.rowHeight
+    m.bg.width = w
+    m.bg.height = h
+    m.top.scaleRotateCenter = [w / 2, h / 2]
+    m.quality.text = item.quality
+    m.quality.width = 0
+    qw = Int(m.quality.localBoundingRect().width + 28)
+    if qw < 96 then qw = 96
+    m.qualityBg.width = qw
+    m.quality.width = qw
+    m.badge.text = item.badge
+    m.badge.width = qw
+    x = 28 + 120 + 24
+    textWidth = w - x - 28
+    m.title.text = item.title
+    m.title.width = textWidth
+    m.title.translation = [x, 20]
+    m.addon.text = item.addonName
+    m.addon.width = textWidth
+    m.addon.translation = [x, 56]
+
+    m.facts.removeChildren(m.factNodes)
+    m.factNodes = []
+    fx = 0
+    for each fact in [["seeds", item.seeds], ["size", item.size], ["tracker", item.tracker]]
+        if fact[1] <> ""
+            icon = m.facts.createChild("KIcon")
+            icon.icon = fact[0]
+            icon.size = 22
+            icon.translation = [fx, 3]
+            label = m.facts.createChild("KText")
+            label.variant = "caption"
+            label.text = fact[1]
+            label.translation = [fx + 30, 0]
+            m.factNodes.push(icon)
+            m.factNodes.push(label)
+            fx += 30 + label.localBoundingRect().width + 28
+        end if
+    end for
+    m.facts.translation = [x, 88]
+    paint()
+end sub
+
+sub paint()
+    f = m.top.focused
+    if f
+        m.bg.color = "focus"
+        ink = "textInverse"
+        muted = "textInverse"
+    else
+        m.bg.color = "surface"
+        ink = "text"
+        muted = "textMuted"
+    end if
+    m.title.tone = ink
+    m.addon.tone = muted
+    for each n in m.factNodes
+        n.tone = muted
+    end for
+    s = 1.0
+    if f then s = 1.015
+    kitAnimate(m.top, "scale", [s, s], { duration: kitTheme().motion.fast })
+end sub

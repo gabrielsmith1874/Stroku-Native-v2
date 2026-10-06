@@ -18,11 +18,102 @@ export function fixtureResponse(rawUrl) {
         return { status: 200, contentType: type, body: fs.readFileSync(file) };
     }
     if (url.host === 'fixtures.stroku.test') {
-        const m = url.pathname.match(/^\/art\/(poster|backdrop)\/([\w-]+)\.png$/);
+        const m = url.pathname.match(/^\/art\/(poster|backdrop)\/([\w:-]+)\.png$/);
         if (!m) return null;
         return { status: 200, contentType: 'image/png', body: art(m[1], m[2], url.searchParams.get('title') ?? '') };
     }
+    const generated = dynamicFixture(url);
+    if (generated) return generated;
     return null;
+}
+
+// Responses built from the URL, for ids that cannot be file names (they
+// contain ":") or that every story needs in the same shape.
+function dynamicFixture(url) {
+    const json = (body) => ({ status: 200, contentType: 'application/json', body: Buffer.from(JSON.stringify(body)) });
+    const p = decodeURIComponent(url.pathname);
+    let m = p.match(/^\/meta\/(movie|series)\/(.+)\.json$/);
+    if (url.host === 'v3-cinemeta.strem.io' && m) return json({ meta: fixtureMeta(m[1], m[2]) });
+    if (url.host !== 'addon.stroku.test') return null;
+    if (p === '/manifest.json') return json(FIXTURE_ADDON);
+    if ((m = p.match(/^\/stream\/(\w+)\/(.+)\.json$/))) return json({ streams: fixtureStreams(m[2]) });
+    if ((m = p.match(/^\/subtitles\/(\w+)\/(.+)\.json$/))) {
+        return json({ subtitles: [
+            { id: 'en1', lang: 'eng', url: 'https://addon.stroku.test/subs/en.srt' },
+            { id: 'es1', lang: 'spa', url: 'https://addon.stroku.test/subs/es.srt' },
+        ] });
+    }
+    if (p.startsWith('/subs/')) {
+        const srt = '1\n00:00:01,000 --> 00:00:04,000\nThe archive opens at dawn.\n\n2\n00:00:05,000 --> 00:00:08,000\n<i>Nobody</i> remembers who locked it.\n';
+        return { status: 200, contentType: 'text/plain', body: Buffer.from(srt) };
+    }
+    return null;
+}
+
+export const FIXTURE_ADDON = {
+    id: 'test.stroku.addon',
+    name: 'Stroku Test',
+    version: '1.0.0',
+    description: 'Fixture add-on with direct streams and subtitles.',
+    types: ['movie', 'series'],
+    idPrefixes: ['fx', 'tt'],
+    resources: ['stream', 'subtitles'],
+};
+
+function fixtureStreams(id) {
+    const name = id.split(':')[0];
+    const url = 'https://video.stroku.test/clip.mp4';
+    return [
+        { name: '[RD+] Stroku Test\n1080p', title: `${name}.1080p.WEB-DL\n\u{1F464} 412 \u{1F4BE} 2.1 GB ⚙ TestTracker`, url },
+        { name: '[RD+] Stroku Test\n2160p', title: `${name}.2160p.HDR.REMUX\n\u{1F464} 88 \u{1F4BE} 14.2 GB ⚙ OtherTracker`, url: `${url}?hdr` },
+        { name: 'Stroku Test', title: `${name} direct 720p`, url: `${url}?direct`, behaviorHints: { proxyHeaders: { request: { 'User-Agent': 'fixture' } } } },
+        { name: 'Stroku Test\n1080p', title: 'Torrent only, no direct URL', infoHash: '0123456789abcdef0123456789abcdef01234567' },
+    ];
+}
+
+// Series get Specials plus two seasons; release dates straddle a fixed day so
+// calendar states are stable.
+function fixtureMeta(type, id) {
+    let h = 0;
+    for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const words = ['Northern', 'Silent', 'Glass', 'Paper', 'Iron', 'Velvet', 'Hollow', 'Golden'];
+    const nouns = ['Harbor', 'Signal', 'Orchard', 'Kingdom', 'Frontier', 'Archive', 'Garden', 'Circuit'];
+    const name = `${words[h % 8]} ${nouns[Math.floor(h / 8) % 8]}`;
+    const meta = {
+        id,
+        type,
+        name,
+        poster: `https://fixtures.stroku.test/art/poster/${id}.png?title=${encodeURIComponent(name)}`,
+        background: `https://fixtures.stroku.test/art/backdrop/${id}.png`,
+        releaseInfo: '2024-',
+        imdbRating: '7.8',
+        runtime: type === 'series' ? '48 min' : '112 min',
+        genres: ['Drama', 'Mystery'],
+        cast: ['Ada Vale', 'Ren Ito', 'Mara Quist', 'Theo Lind'],
+        description: 'A coastal town, a sealed archive, and a family that has kept its secrets for three generations.',
+    };
+    if (type === 'series') {
+        const videos = [];
+        const seasons = [[0, 2], [1, 8], [2, 6]];
+        let day = 0;
+        for (const [season, count] of seasons) {
+            for (let e = 1; e <= count; e++) {
+                const date = new Date(Date.UTC(2026, 0, 5) + day * 7 * 86400000);
+                day++;
+                videos.push({
+                    id: `${id}:${season}:${e}`,
+                    season,
+                    episode: e,
+                    name: season === 0 ? `Special ${e}` : `Chapter ${e}`,
+                    released: date.toISOString(),
+                    overview: `Episode ${e} of season ${season}. The archivist follows a lead that leads further back than expected.`,
+                    thumbnail: `https://fixtures.stroku.test/art/backdrop/${id}-${season}-${e}.png`,
+                });
+            }
+        }
+        meta.videos = videos;
+    }
+    return meta;
 }
 
 // Deterministic artwork: a two-stop gradient picked from the id, with the

@@ -19,7 +19,7 @@ sub build()
         label.text = t.text
         label.variant = "bodyStrong"
         label.translation = [x + 20, 8]
-        w = label.boundingRect().width + 40
+        w = label.localBoundingRect().width + 40
         label.addField("tabX", "float", false)
         label.addField("tabW", "float", false)
         label.tabX = x

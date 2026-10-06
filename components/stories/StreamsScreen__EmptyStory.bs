@@ -1,0 +1,8 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' The fixture add-on only serves movies and series, so a channel has no stream add-on.
+sub init()
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    m.top.params = { item: { id: "yt:abc", type: "channel", title: "Channel Clip", poster: "", background: "" }, type: "channel", id: "yt:abc" }
+end sub

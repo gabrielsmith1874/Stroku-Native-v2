@@ -1,0 +1,267 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Prefs.bs"
+import "pkg:/components/app/player/PlayerTracks.bs"
+
+sub init()
+    m.video = m.top.findNode("video")
+    m.overlay = m.top.findNode("overlay")
+    m.scrubber = m.top.findNode("scrubber")
+    m.menu = m.top.findNode("menu")
+    m.subs = m.top.findNode("subs")
+    m.hideTimer = m.top.findNode("hideTimer")
+    m.hideTimer.observeField("fire", "onHideTimer")
+    m.buttons = {}
+    for each id in ["playPause", "nextEpisode", "subtitles", "speed", "audio"]
+        b = m.top.findNode(id)
+        b.observeField("pressed", "onButton")
+        m.buttons[id] = b
+    end for
+    m.scrubber.observeField("seekTo", "onSeekTo")
+    m.menu.observeField("chosen", "onMenuChosen")
+    m.menu.observeField("sync", "onMenuSync")
+    m.menu.observeField("closed", "onMenuClosed")
+    m.top.observeField("focusedChild", "onFocusChange")
+    m.lastSaved = -1
+    m.speedIndex = 1
+end sub
+
+sub beginPlayback()
+    s = m.top.session
+    m.top.findNode("title").text = s.item.title
+    m.top.findNode("episode").text = kitDefault(s.episodeLabel, "")
+    m.buttons.playPause.text = kitTr("player.pause")
+    m.buttons.nextEpisode.text = kitTr("player.nextEpisode")
+    m.buttons.subtitles.text = kitTr("player.menu.subtitles")
+    m.buttons.speed.text = kitTr("player.menu.speed")
+    m.buttons.audio.text = kitTr("player.menu.audio")
+    m.nextVideo = invalid
+    if s.type = "series" and s.videos <> invalid then m.nextVideo = seriesNextVideo(s.videos, s.id)
+    m.prefs = m.global.settings.prefs
+    m.subtitleOptions = playerSubtitleOptions(s.subtitles)
+    m.syncKey = s.item.id
+    m.sync = kitDefault(prefGetJson("subtitleSyncOffsets", {})[m.syncKey], 0)
+    m.subs.style = playerSubtitleStyle(m.prefs)
+    layoutButtons()
+
+    stream = s.stream
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = stream.url
+    content.title = s.item.title
+    format = streamFormat(stream.url)
+    if format <> "" then content.streamFormat = format
+    if s.startAt > 0 then content.playStart = s.startAt
+    if m.prefs.subtitleRenderMode = "Native" then content.subtitleTracks = tracksNativeList(m.subtitleOptions)
+    headers = {}
+    hints = stream.behaviorHints
+    if hints <> invalid and hints.proxyHeaders <> invalid and type(hints.proxyHeaders.request) = "roAssociativeArray" then headers = hints.proxyHeaders.request
+    ' Headers must be set on the Video node; ContentNode headers are ignored.
+    m.video.SetHeaders(headers)
+    m.video.notificationInterval = 1
+    m.video.content = content
+    m.video.observeField("state", "onState")
+    m.video.observeField("position", "onPosition")
+    m.video.observeField("duration", "onDuration")
+    m.video.observeField("availableAudioTracks", "onAudioTracks")
+    m.video.control = "play"
+    showOverlay()
+end sub
+
+sub layoutButtons()
+    x = 0
+    for each id in ["playPause", "nextEpisode", "subtitles", "speed", "audio"]
+        b = m.buttons[id]
+        b.translation = [x, 0]
+        x += b.width + kitTheme().space["4"]
+    end for
+    m.buttons.nextEpisode.disabled = m.nextVideo = invalid
+    m.buttons.subtitles.disabled = m.subtitleOptions.count() = 0
+    m.buttons.speed.disabled = not m.video.hasField("playbackSpeed")
+    updateAudioButton()
+end sub
+
+' ---------------------------------------------------------------- video events
+
+sub onState()
+    state = m.video.state
+    if state = "playing"
+        m.buttons.playPause.icon = "pause"
+        m.buttons.playPause.text = kitTr("player.pause")
+        if m.subtitlesApplied <> true then applyDefaultSubtitles()
+        kitReady("playing")
+    else if state = "paused"
+        m.buttons.playPause.icon = "play"
+        m.buttons.playPause.text = kitTr("player.play")
+        showOverlay()
+    else if state = "finished"
+        saveProgress(true)
+        endPlayback("finished", "")
+    else if state = "error"
+        msg = m.video.errorMsg
+        if msg = invalid or msg = "" then msg = kitTr("player.error")
+        endPlayback("error", msg)
+    end if
+    layoutButtons()
+end sub
+
+sub onPosition()
+    playPos = m.video.position
+    m.scrubber.position = playPos
+    if m.cues <> invalid then m.subs.text = srtTextAt(m.cues, playPos, m.sync)
+    if Abs(playPos - m.lastSaved) >= 30
+        m.lastSaved = playPos
+        saveProgress(false)
+    end if
+end sub
+
+sub onDuration()
+    m.scrubber.duration = m.video.duration
+end sub
+
+sub saveProgress(finished as boolean)
+    account = m.global.account
+    if account = invalid or not account.signedIn then return
+    s = m.top.session
+    account.callFunc("saveProgress", {
+        item: s.item,
+        contentId: s.id,
+        type: s.type,
+        seriesId: kitDefault(s.seriesId, ""),
+        positionSec: Int(m.video.position),
+        durationSec: Int(m.video.duration),
+        finished: finished,
+        videos: s.videos
+    })
+end sub
+
+sub stopPlayback(_args = {} as object)
+    if m.stopped = true then return
+    m.stopped = true
+    m.video.control = "stop"
+end sub
+
+sub endPlayback(reason as string, message as string)
+    stopPlayback()
+    m.top.ended = { reason: reason, message: message }
+end sub
+
+' ---------------------------------------------------------------- overlay and keys
+
+sub showOverlay()
+    if m.menu.visible then return
+    m.overlay.visible = true
+    if not isInOverlay() then kitFocus(m.buttons.playPause)
+    restartHideTimer()
+end sub
+
+sub hideOverlay()
+    m.overlay.visible = false
+    m.hideTimer.control = "stop"
+    m.scrubber.target = -1
+    kitFocus(m.top)
+end sub
+
+' Auto-hide after 5 s, never while paused (parity section 5).
+sub restartHideTimer()
+    m.hideTimer.control = "stop"
+    if m.video.state <> "paused" then m.hideTimer.control = "start"
+end sub
+
+sub onHideTimer()
+    if m.video.state <> "paused" and not m.menu.visible and m.scrubber.target < 0 then hideOverlay()
+end sub
+
+function isInOverlay() as boolean
+    f = kitScene().focused
+    return f <> invalid and not f.isSameNode(m.top)
+end function
+
+sub onFocusChange()
+    if m.overlay.visible then restartHideTimer()
+end sub
+
+sub togglePause()
+    if m.video.state = "paused" then m.video.control = "resume" else m.video.control = "pause"
+end sub
+
+sub onSeekTo()
+    m.video.seek = m.scrubber.seekTo
+    m.scrubber.target = -1
+    restartHideTimer()
+end sub
+
+sub scrubBy(seconds as integer)
+    m.overlay.visible = true
+    kitFocus(m.scrubber)
+    m.scrubber.target = kitClamp(m.video.position + seconds, 0, m.video.duration)
+    restartHideTimer()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "play"
+        togglePause()
+        return true
+    else if key = "fastforward" and m.scrubber.target < 0
+        ' Fast-forward seeks at once; inside scrub mode it moves the target.
+        m.video.seek = m.video.position + 30
+        hideOverlay()
+        return true
+    end if
+    if not m.overlay.visible
+        if key = "left" or key = "replay" then scrubBy(-10)
+        if key = "right" then scrubBy(10)
+        if key = "rewind" then scrubBy(-30)
+        if key = "OK" or key = "up" or key = "down" then showOverlay()
+        if key = "back" then confirmStop()
+        return true
+    end if
+    if key = "back"
+        hideOverlay()
+        return true
+    end if
+    if key = "replay" or key = "rewind"
+        kitFocus(m.scrubber)
+        return false
+    end if
+    restartHideTimer()
+    return false
+end function
+
+sub confirmStop()
+    d = CreateObject("roSGNode", "KDialog")
+    d.title = kitTr("dialog.exitVideo.title")
+    d.message = kitTr("dialog.exitVideo.message")
+    d.actions = [
+        { id: "stop", text: kitTr("dialog.exitVideo.stop"), variant: "primary" },
+        { id: "keep", text: kitTr("dialog.exitVideo.keep") }
+    ]
+    d.observeFieldScoped("result", "onStopResult")
+    kitShowModal(d)
+end sub
+
+sub onStopResult(event as object)
+    if event.getData() = "stop"
+        saveProgress(false)
+        endPlayback("stopped", "")
+    else
+        kitFocus(m.top)
+    end if
+end sub
+
+sub onButton(event as object)
+    id = event.getRoSGNode().id
+    if id = "playPause"
+        togglePause()
+    else if id = "nextEpisode" and m.nextVideo <> invalid
+        saveProgress(false)
+        stopPlayback()
+        m.top.nextVideo = m.nextVideo
+    else if id = "subtitles"
+        openMenu("subtitles")
+    else if id = "speed"
+        openMenu("speed")
+    else if id = "audio"
+        openMenu("audio")
+    end if
+end sub

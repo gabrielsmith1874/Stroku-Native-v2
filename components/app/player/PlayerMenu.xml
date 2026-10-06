@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Side panel menu for the player (speed, audio, subtitles). Shows a list with the current choice checked; the subtitles menu also adjusts sync with Left/Right (±0.5 s, limit ±30 s) and resets it with Replay. Back closes it. -->
+<component name="PlayerMenu" extends="Group">
+    <interface>
+        <!-- {kind: "speed" | "audio" | "subtitles", title, options: [label], current: index, sync?: seconds} -->
+        <field id="config" type="assocarray" onChange="build" />
+        <!-- Fires with the chosen index. -->
+        <field id="chosen" type="integer" alwaysNotify="true" />
+        <!-- Fires with the new sync offset in seconds (subtitles menu). -->
+        <field id="sync" type="float" alwaysNotify="true" />
+        <!-- Fires when Back closes the menu. -->
+        <field id="closed" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <KBox id="panel" width="680" height="1080" radius="0" color="surfaceRaised" translation="[1240, 0]" shadow="true" />
+        <KText id="title" variant="h3" translation="[1296, 72]" width="580" />
+        <KText id="syncText" variant="label" tone="accentHover" translation="[1296, 120]" width="580" visible="false" />
+        <KList id="list" translation="[1296, 176]" width="580" rowHeight="76" gap="8" viewportHeight="840" />
+    </children>
+</component>

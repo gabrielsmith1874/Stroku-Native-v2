@@ -9,6 +9,14 @@ sub applyStyle()
     if m.variant = invalid or m.variant <> m.top.variant
         m.top.font = kitFont(m.top.variant)
         m.variant = m.top.variant
+        onFontSize()
     end if
     m.top.color = kitColor(m.top.tone)
+end sub
+
+sub onFontSize()
+    if m.top.fontSize > 0
+        m.top.font = kitFont(m.top.variant)
+        m.top.font.size = m.top.fontSize
+    end if
 end sub

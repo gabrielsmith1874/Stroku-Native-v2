@@ -15,8 +15,13 @@
 - Services on m.global: settings, addons (load, verify, install, uninstall,
   collection), account (link pairing, profile, library, toggle, progress,
   disconnect). Registry keys match the old app.
+- Series screen (season tabs, watched marks, progress, blur setting),
+  stream lookup and picker (parallel add-ons, direct-URL filter, torrent
+  count, no-streams state), subtitle lookup, resume dialog, and the player
+  (overlay, scrubber, speed/audio/subtitle menus with sync, custom SRT and
+  native captions, progress sync, next episode, stop dialog).
 - Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
-  Srt, Addons, Library, Catalogs. 47 unit tests.
+  Srt, Addons, Library, Catalogs, Series, Player. 59 unit tests.
 - Localization: six languages imported from the old app (`design/i18n`),
   `kitTr`/`kitTrFormat`/`kitTrOption`.
 - Gate: `npm run verify` green (gen check, format, lint, build with bslint,
@@ -29,11 +34,12 @@ Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
 
-1. Series episodes screen, stream lookup and picker, no-streams screen;
-   network fixtures for v3-cinemeta meta and a fake add-on host.
+1. Verify on the TV: series, streams, and real playback with the owner's
+   add-ons (seek, menus, subtitles, audio, speed, next episode, progress).
+   Scenario `open-series-and-streams` exists; playback has no scripted
+   check yet.
 2. Fixtures and stories for signed-in states (api.strem.io, link.stremio.com).
-3. Player (split from the start: screen, overlay, menus, subtitle renderer).
-4. Add-ons tab, add by URL, phone setup server on port 8324.
+3. Add-ons tab, add by URL, phone setup server on port 8324.
 5. Account link flow, Library, progress sync, Calendar.
 6. Discover, Search (custom keyboard), Settings, subtitle settings, UI
    scale, support panel, exit/stop dialogs, deep link.

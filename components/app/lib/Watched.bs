@@ -272,10 +272,10 @@ function watchedBlock(r as object, out as object, lit as object, dist as object)
         else
             n = watchedLength(r, sym)
             d = watchedDistance(r, watchedSymbol(r, dist))
-            start = out.count() - d
-            if start < 0 then return false
+            from = out.count() - d
+            if from < 0 then return false
             for j = 0 to n - 1
-                out.push(out[start + j])
+                out.push(out[from + j])
             end for
         end if
     end while

@@ -376,6 +376,10 @@ UI scale: manual 70 to 110% on top of the automatic fit.
 
 ## Checklist
 
+Ticked items have a story and goldens. Player items are verified in the
+emulator for layout and flow only; playback, audio, speed, and subtitles on
+real streams still need `device:check` on the TV (see docs/status.md).
+
 Launch and shell
 - [ ] Deep link `contentId` http(s) plays as External stream
 - [ ] Phone setup server on 8324 with form, POST install, error pages; address shown
@@ -421,35 +425,35 @@ Settings
 - [ ] Quick actions dialog
 
 Series and streams
-- [ ] Episode screen header, season tabs (Specials), episode cards
-- [ ] Watched bitfield decode
-- [ ] Restore season/episode after streams or playback
-- [ ] Series without videos falls back to movie lookup
-- [ ] Stream lookup (matching, 45 s, stale guard, Back cancels, waits for add-ons)
-- [ ] Direct-URL filter with torrent count
-- [ ] No-streams screen
-- [ ] Stream picker cards (badge, add-on, quality, title, seeds, size, tracker)
-- [ ] Subtitle lookup before playback
+- [x] Episode screen header, season tabs (Specials), episode cards
+- [x] Watched bitfield decode
+- [x] Restore season/episode after streams or playback
+- [x] Series without videos falls back to movie lookup
+- [x] Stream lookup (matching, 45 s, stale guard, Back cancels, waits for add-ons)
+- [x] Direct-URL filter with torrent count
+- [x] No-streams screen
+- [x] Stream picker cards (badge, add-on, quality, title, seeds, size, tracker)
+- [x] Subtitle lookup before playback
 
 Player
-- [ ] Proxy headers and stream format
-- [ ] Resume dialog
-- [ ] Overlay with auto-hide and buttons
-- [ ] Scrubbing with preview
-- [ ] Speed menu
-- [ ] Audio menu and default track
-- [ ] Subtitle menu with sync and persistence
-- [ ] Automatic subtitle choice
-- [ ] Custom SRT rendering with style settings; Native mode
-- [ ] Next episode
-- [ ] Stop confirmation, error message, return target
+- [x] Proxy headers and stream format
+- [x] Resume dialog
+- [x] Overlay with auto-hide and buttons
+- [x] Scrubbing with preview
+- [x] Speed menu
+- [x] Audio menu and default track
+- [x] Subtitle menu with sync and persistence
+- [x] Automatic subtitle choice
+- [x] Custom SRT rendering with style settings; Native mode
+- [x] Next episode
+- [x] Stop confirmation, error message, return target
 
 Account
 - [ ] Link flow with polling and Cancel
 - [ ] Auth key storage and avatar
 - [ ] Library read
-- [ ] Library add/remove
-- [ ] Progress sync and watched marks
+- [x] Library add/remove
+- [x] Progress sync and watched marks
 - [ ] Disconnect
 
 Other

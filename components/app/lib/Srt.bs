@@ -28,16 +28,16 @@ sub srtAddCue(cues as object, lines as object)
     end for
     if timeIndex < 0 then return
     arrow = Instr(1, lines[timeIndex], "-->")
-    start = srtTime(Left(lines[timeIndex], arrow - 1).Trim())
-    finish = srtTime(Mid(lines[timeIndex], arrow + 3).Trim())
-    if start < 0 or finish <= start then return
+    cueStart = srtTime(Left(lines[timeIndex], arrow - 1).Trim())
+    cueEnd = srtTime(Mid(lines[timeIndex], arrow + 3).Trim())
+    if cueStart < 0 or cueEnd <= cueStart then return
     body = []
     for i = timeIndex + 1 to lines.count() - 1
         clean = srtClean(lines[i])
         if clean <> "" then body.push(clean)
     end for
     if body.count() = 0 then return
-    cues.push({ start: start, finish: finish, text: body.join(Chr(10)) })
+    cues.push({ start: cueStart, finish: cueEnd, text: body.join(Chr(10)) })
 end sub
 
 ' "HH:MM:SS,mmm", "HH:MM:SS.mmm", or WebVTT "MM:SS.mmm"; trailing cue

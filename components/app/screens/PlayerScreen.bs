@@ -1,0 +1,29 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.player = m.top.findNode("player")
+    m.player.observeField("ended", "onEnded")
+    m.player.observeField("nextVideo", "onNext")
+    m.top.initialFocus = "player"
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if m.top.active and m.started <> true
+        m.started = true
+        m.player.session = m.top.params
+    end if
+end sub
+
+sub onEnded(event as object)
+    e = event.getData()
+    if e.reason = "error" then kitToast(e.message, { tone: "danger", icon: "alert" })
+    kitBack()
+end sub
+
+sub onNext(event as object)
+    v = event.getData()
+    p = m.top.params
+    label = "S" + StrI(Int(Val(kitDefault(v.season, 0).ToStr()))).Trim() + "E" + StrI(Int(Val(kitDefault(v.episode, kitDefault(v.number, 0)).ToStr()))).Trim() + "  " + kitDefault(v.name, "")
+    kitNavigate("StreamsScreen", { item: p.item, type: "series", id: v.id, seriesId: p.seriesId, videos: p.videos, episodeLabel: label, autoPick: p.streamIndex }, true)
+end sub

@@ -1,0 +1,60 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.spinner = m.top.findNode("spinner")
+    m.glyph = m.top.findNode("glyph")
+    m.titleText = m.top.findNode("titleText")
+    m.messageText = m.top.findNode("messageText")
+    m.buttons = m.top.findNode("buttons")
+    m.buttonNodes = []
+    layout()
+end sub
+
+sub layout()
+    w = m.top.panelWidth
+    y = 0
+    loading = m.top.loading
+    m.spinner.visible = loading
+    m.glyph.visible = not loading and m.top.icon <> ""
+    if loading
+        m.spinner.translation = [(w - 56) / 2, y]
+        y += 56 + 32
+    else if m.glyph.visible
+        m.glyph.icon = m.top.icon
+        m.glyph.translation = [(w - 72) / 2, y]
+        y += 72 + 28
+    end if
+    m.titleText.text = m.top.title
+    m.titleText.width = w
+    m.titleText.translation = [0, y]
+    if m.top.title <> "" then y += m.titleText.localBoundingRect().height + 16
+    m.messageText.text = m.top.message
+    m.messageText.width = w
+    m.messageText.translation = [0, y]
+    if m.top.message <> "" then y += m.messageText.localBoundingRect().height + 36
+
+    m.buttons.removeChildren(m.buttonNodes)
+    m.buttonNodes = []
+    actions = m.top.actions
+    if actions = invalid then actions = []
+    x = 0
+    for each a in actions
+        b = m.buttons.createChild("KButton")
+        b.id = "status_" + a.id
+        b.text = a.text
+        b.icon = kitDefault(a.icon, "")
+        b.variant = kitDefault(a.variant, "secondary")
+        b.translation = [x, 0]
+        b.addField("actionId", "string", false)
+        b.actionId = a.id
+        b.observeFieldScoped("pressed", "onPressed")
+        x += b.width + 16
+        m.buttonNodes.push(b)
+    end for
+    if x > 0 then x -= 16
+    m.buttons.translation = [(w - x) / 2, y]
+end sub
+
+sub onPressed(event as object)
+    m.top.action = event.getRoSGNode().actionId
+end sub

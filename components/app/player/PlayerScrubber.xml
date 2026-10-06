@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Seek bar with a scrub cursor and preview tooltip. Focus target: Left/Right move the target by 10 s, Rewind/Fast-forward by 30 s, OK seeks (fires `seekTo`) and stays in scrub mode. -->
+<component name="PlayerScrubber" extends="Group">
+    <interface>
+        <field id="navigable" type="boolean" value="true" />
+        <!-- Playback position and duration in seconds. -->
+        <field id="position" type="float" value="0" onChange="render" />
+        <field id="duration" type="float" value="0" onChange="render" />
+        <!-- Scrub target in seconds; -1 when not scrubbing. -->
+        <field id="target" type="float" value="-1" onChange="render" />
+        <!-- Fires with the target in seconds on OK. -->
+        <field id="seekTo" type="float" alwaysNotify="true" />
+    </interface>
+    <children>
+        <KBox id="track" width="1680" height="8" radius="4" color="borderStrong" translation="[0, 46]" />
+        <KBox id="fill" height="8" radius="4" color="accent" translation="[0, 46]" />
+        <KBox id="cursor" width="24" height="24" radius="12" color="focus" translation="[0, 38]" visible="false" />
+        <KBox id="tipBg" height="40" radius="10" color="surfaceInverse" visible="false" />
+        <KText id="tip" variant="captionStrong" tone="textInverse" height="40" vertAlign="center" horizAlign="center" visible="false" />
+        <KText id="time" variant="label" tone="textMuted" translation="[0, 70]" />
+    </children>
+</component>

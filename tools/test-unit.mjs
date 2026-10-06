@@ -12,7 +12,11 @@ import { walk } from './scan.mjs';
 
 const CLI = path.join(BRS_ENGINE_DIR, 'packages', 'node', 'bin', 'brs.cli.js');
 // Pure libraries only: kit/lib and app/lib.
-const LIBS = [...walk(path.join('out', 'staging', 'components', 'kit', 'lib'), '.brs'), ...walk(path.join('out', 'staging', 'components', 'app', 'lib'), '.brs')];
+const LIBS = [
+    ...walk(path.join('out', 'staging', 'components', 'kit', 'lib'), '.brs'),
+    ...walk(path.join('out', 'staging', 'components', 'kit', 'gen'), '.brs'),
+    ...walk(path.join('out', 'staging', 'components', 'app', 'lib'), '.brs'),
+];
 const WORK = path.join('.emu', 'unit');
 
 const ASSERT = `

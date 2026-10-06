@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Video player (parity section 5): custom overlay with title, seek bar, and Play/Next/Subtitles/Speed/Audio buttons that auto-hides after 5 s; scrubbing; speed, audio, and subtitle menus with sync; custom or native subtitles; resume start; progress sync. Emits `ended` and `nextVideo`. -->
+<component name="PlayerView" extends="Group">
+    <interface>
+        <!-- Focus target while the overlay is hidden. -->
+        <field id="navigable" type="boolean" value="true" />
+        <!-- PlayerScreen params: {item, type, id, seriesId, videos, episodeLabel, stream, subtitles, startAt}. -->
+        <field id="session" type="assocarray" onChange="beginPlayback" />
+        <!-- Fires when playback ends or the user stops; carries {reason: "finished" | "stopped" | "error", message}. -->
+        <field id="ended" type="assocarray" alwaysNotify="true" />
+        <!-- Fires with the next video when the user chooses Next episode. -->
+        <field id="nextVideo" type="assocarray" alwaysNotify="true" />
+        <!-- Tears playback down (called by the screen before it leaves). -->
+        <function name="stopPlayback" />
+    </interface>
+    <children>
+        <Video id="video" width="1920" height="1080" enableUI="false" enableTrickPlay="false" />
+        <SubtitleView id="subs" />
+        <Group id="overlay" visible="false">
+            <KGradient direction="toBottom" color="videoScrim" translation="[0, 560]" width="1920" height="520" />
+            <KGradient direction="toTop" color="videoScrimTop" width="1920" height="220" />
+            <KText id="title" variant="h2" translation="[120, 64]" width="1680" maxLines="1" />
+            <KText id="episode" variant="label" tone="textMuted" translation="[120, 118]" width="1680" maxLines="1" />
+            <PlayerScrubber id="scrubber" translation="[120, 820]" />
+            <Group id="buttons" translation="[120, 950]">
+                <KButton id="playPause" icon="pause" />
+                <KButton id="nextEpisode" icon="next" />
+                <KButton id="subtitles" icon="subtitles" />
+                <KButton id="speed" icon="speed" />
+                <KButton id="audio" icon="audio" />
+            </Group>
+        </Group>
+        <PlayerMenu id="menu" visible="false" />
+        <Timer id="hideTimer" duration="5" repeat="false" />
+    </children>
+</component>

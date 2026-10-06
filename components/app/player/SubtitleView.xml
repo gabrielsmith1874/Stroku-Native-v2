@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc "Below video" subtitle renderer: up to three lines centered above `style.bottom`, with an outline (eight offset copies) and a translucent backdrop sized to the text (parity section 5). -->
+<component name="SubtitleView" extends="Group">
+    <interface>
+        <!-- playerSubtitleStyle() output. -->
+        <field id="style" type="assocarray" onChange="restyle" />
+        <!-- Cue text; empty hides the view. -->
+        <field id="text" type="string" value="" onChange="render" />
+    </interface>
+    <children>
+        <KBox id="backdrop" radius="12" color="" />
+        <Group id="outline" />
+        <KText id="main" horizAlign="center" wrap="true" maxLines="3" />
+    </children>
+</component>

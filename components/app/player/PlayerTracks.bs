@@ -1,0 +1,160 @@
+' PlayerView's track and menu logic (same component scope, split for size):
+' subtitle selection and rendering, sync offsets, audio tracks, and speed.
+
+sub openMenu(kind as string)
+    m.menuKind = kind
+    config = { kind: kind, options: [], current: -1 }
+    if kind = "speed"
+        config.title = kitTr("player.menu.speed")
+        for each sp in playerSpeeds()
+            label = Str(sp).Trim() + "x"
+            if sp = 1.0 then label = kitTrFormat("player.speed.normal", [label])
+            config.options.push(label)
+        end for
+        config.current = m.speedIndex
+    else if kind = "audio"
+        config.title = kitTr("player.menu.audio")
+        config.options = audioLabels()
+        config.current = m.audioIndex
+    else
+        config.title = kitTr("player.menu.subtitles")
+        config.options.push(kitTr("common.off"))
+        for each o in m.subtitleOptions
+            config.options.push(o.label)
+        end for
+        config.current = kitDefault(m.subtitleIndex, -1) + 1
+        config.sync = m.sync
+    end if
+    m.hideTimer.control = "stop"
+    m.overlay.visible = false
+    m.menu.visible = true
+    m.menu.config = config
+end sub
+
+sub closeMenu()
+    m.menu.visible = false
+    showOverlay()
+end sub
+
+sub onMenuClosed()
+    closeMenu()
+end sub
+
+sub onMenuChosen()
+    i = m.menu.chosen
+    if m.menuKind = "speed"
+        setSpeed(i)
+    else if m.menuKind = "audio"
+        setAudio(i)
+    else
+        selectSubtitle(i - 1)
+        lang = "off"
+        if i > 0 then lang = m.subtitleOptions[i - 1].language
+        m.global.settings.callFunc("set", { key: "lastSubtitleSelection", value: lang })
+    end if
+    closeMenu()
+end sub
+
+' Sync is saved per title; 0 removes the entry.
+sub onMenuSync()
+    m.sync = m.menu.sync
+    offsets = prefGetJson("subtitleSyncOffsets", {})
+    if m.sync = 0 then offsets.Delete(m.syncKey) else offsets[m.syncKey] = m.sync
+    prefSetJson("subtitleSyncOffsets", offsets)
+end sub
+
+' ---------------------------------------------------------------- subtitles
+
+sub applyDefaultSubtitles()
+    m.subtitlesApplied = true
+    p = m.prefs
+    prefs = { mode: p.subtitleDefaultMode, enabled: p.subtitlesEnabledByDefault = "true", language: p.defaultSubtitleLanguage, last: p.lastSubtitleSelection }
+    selectSubtitle(playerPickSubtitle(m.subtitleOptions, prefs))
+end sub
+
+' -1 turns subtitles off.
+sub selectSubtitle(index as integer)
+    m.subtitleIndex = index
+    m.cues = invalid
+    m.subs.text = ""
+    native = m.prefs.subtitleRenderMode = "Native"
+    if index < 0
+        if native then m.video.globalCaptionMode = "Off"
+        return
+    end if
+    url = m.subtitleOptions[index].url
+    if native
+        m.video.subtitleTrack = url
+        m.video.globalCaptionMode = "On"
+        return
+    end if
+    m.cueRequest = url
+    kitFetch(url, "onCues", { raw: true, timeoutMs: 20000, tag: url })
+end sub
+
+sub onCues(event as object)
+    res = event.getData()
+    ' A newer selection replaced this one.
+    if res.tag <> m.cueRequest then return
+    if not res.ok
+        kitToast(res.error, { tone: "danger", icon: "subtitles" })
+        return
+    end if
+    m.cues = srtParse(res.text)
+end sub
+
+function tracksNativeList(options as object) as object
+    out = []
+    for each o in options
+        out.push({ Language: o.language, Description: o.label, TrackName: o.url })
+    end for
+    return out
+end function
+
+' ---------------------------------------------------------------- audio and speed
+
+function audioLabels() as object
+    labels = []
+    tracks = m.video.availableAudioTracks
+    if tracks = invalid then return labels
+    for i = 0 to tracks.count() - 1
+        t = tracks[i]
+        parts = []
+        for each key in ["Language", "Description", "Name"]
+            v = t[key]
+            if v <> invalid and v <> "" then parts.push(v)
+        end for
+        if parts.count() = 0 then parts.push(kitTrFormat("player.audio.trackNumber", [i + 1]))
+        labels.push(parts.join(" | "))
+    end for
+    return labels
+end function
+
+sub onAudioTracks()
+    if m.audioIndex = invalid
+        m.audioIndex = 0
+        pick = playerPickAudio(audioLabels(), m.prefs.defaultAudioTrack)
+        if pick >= 0 then setAudio(pick)
+    end if
+    updateAudioButton()
+end sub
+
+sub setAudio(index as integer)
+    tracks = m.video.availableAudioTracks
+    if tracks = invalid or index < 0 or index >= tracks.count() then return
+    m.audioIndex = index
+    t = tracks[index]
+    m.video.audioTrack = kitDefault(t.Track, kitDefault(t.TrackName, kitDefault(t.Name, kitDefault(t.Language, StrI(index).Trim()))))
+end sub
+
+sub updateAudioButton()
+    tracks = m.video.availableAudioTracks
+    m.buttons.audio.disabled = tracks = invalid or tracks.count() <= 1
+end sub
+
+' Some firmware lacks playbackSpeed; the button is disabled there.
+sub setSpeed(index as integer)
+    if not m.video.hasField("playbackSpeed") then return
+    m.speedIndex = index
+    m.video.playbackSpeed = playerSpeeds()[index]
+end sub

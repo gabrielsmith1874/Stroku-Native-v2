@@ -94,6 +94,15 @@ cause, fix.
   width or height leaves a gap where the stretch region meets a corner.
   `KBox`/`KImage` round sizes to whole pixels; do the same for any Poster
   showing a `.9.png`.
+- **Text measured as 0 px wide (overlapping tabs or labels).** In
+  brs-engine `boundingRect()` is 0 for a node under an invisible ancestor;
+  screens often fill content while it is hidden. Measure with
+  `localBoundingRect()` (lint rule `bounding-rect`).
+- **Reserved words make baffling parse errors.** `stop`, `exit`, `next`,
+  `run`, `pos` cannot be identifiers or field names (`m.top.exit = ...`).
+  Also, a lib's local variable that shares a name with any function in the
+  importing component's scope fails the build (BS1104): prefer specific
+  names (`cueStart`, not `start`).
 - **A large 9-patch fades toward one edge** (a full-screen scrim dimmed the
   left of the screen twice as much as the right). With a 2 px stretch region,
   bilinear filtering blends in the transparent marker border. `gen` now uses

@@ -1,0 +1,5 @@
+sub init()
+    m.top.findNode("empty").actions = [{ id: "addons", text: "Configure add-ons", icon: "addons", variant: "primary" }, { id: "back", text: "Back", icon: "back" }]
+    ' Freeze the spinner so the golden is stable.
+    m.top.findNode("loading").findNode("spinner").spinning = false
+end sub

@@ -1,0 +1,81 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+
+sub init()
+    m.fill = m.top.findNode("fill")
+    m.cursor = m.top.findNode("cursor")
+    m.tip = m.top.findNode("tip")
+    m.tipBg = m.top.findNode("tipBg")
+    m.time = m.top.findNode("time")
+    m.top.observeField("focusedChild", "onFocus")
+    render()
+end sub
+
+sub onFocus()
+    if not m.top.hasFocus() then m.top.target = -1
+    render()
+end sub
+
+sub render()
+    d = m.top.duration
+    playPos = m.top.position
+    w = 1680
+    frac = 0
+    if d > 0 then frac = kitClamp(playPos / d, 0, 1)
+    m.fill.width = w * frac
+    m.time.text = appClock(playPos) + " / " + appClock(d)
+    scrubbing = m.top.target >= 0
+    m.cursor.visible = m.top.hasFocus()
+    m.tip.visible = scrubbing
+    m.tipBg.visible = scrubbing
+    t = playPos
+    if scrubbing then t = m.top.target
+    x = 0
+    if d > 0 then x = w * kitClamp(t / d, 0, 1)
+    m.cursor.translation = [x - 12, 38]
+    if not scrubbing then return
+    delta = Int(m.top.target - playPos)
+    if delta > 0
+        label = kitTrFormat("player.scrub.ahead", [appClock(delta)])
+    else if delta < 0
+        label = kitTrFormat("player.scrub.back", [appClock(-delta)])
+    else
+        label = kitTr("player.scrub.currentPosition")
+    end if
+    m.tip.text = label + "   " + appClock(m.top.target)
+    tw = Int(m.tip.localBoundingRect().width + 32)
+    m.tipBg.width = tw
+    m.tip.width = tw
+    tx = kitClamp(x - tw / 2, 0, w - tw)
+    m.tipBg.translation = [tx, -16]
+    m.tip.translation = [tx, -16]
+end sub
+
+sub nudge(seconds as float)
+    base = m.top.target
+    if base < 0 then base = m.top.position
+    limit = m.top.duration
+    if limit <= 0 then limit = base + seconds
+    m.top.target = kitClamp(base + seconds, 0, limit)
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "left" or key = "replay"
+        nudge(-10)
+        return true
+    else if key = "right"
+        nudge(10)
+        return true
+    else if key = "rewind"
+        nudge(-30)
+        return true
+    else if key = "fastforward"
+        nudge(30)
+        return true
+    else if key = "OK" and m.top.target >= 0
+        m.top.seekTo = m.top.target
+        return true
+    end if
+    return false
+end function
