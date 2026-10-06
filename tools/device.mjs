@@ -58,19 +58,26 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
         const [kind, ...rest] = step.split(':');
         const arg = rest.join(':');
         if (kind === 'launch') {
-            // Relaunching a running dev channel is ignored, so go home first.
-            await ecp('/keypress/Home');
-            await sleep(1500);
+            // A sideload the owner just ran may still be installing, so a stale
+            // build gets two more launches 10 s apart before it counts as an error.
             const q = new URLSearchParams(params).toString();
-            since = log.length;
-            launched = true;
-            await ecp(`/launch/dev${q ? `?${q}` : ''}`);
             const local = fs.existsSync(BUILD_FILE) ? fs.readFileSync(BUILD_FILE, 'utf8').trim() : '';
-            const start = Date.now();
             let stamp = null;
-            while (!stamp && Date.now() - start < 15000) {
-                stamp = log.slice(since).match(/\[app\] build (\S+)/)?.[1];
-                if (!stamp) await sleep(100);
+            for (let attempt = 0; attempt < 3; attempt++) {
+                if (attempt > 0) await sleep(10000);
+                // Relaunching a running dev channel is ignored, so go home first.
+                await ecp('/keypress/Home');
+                await sleep(1500);
+                since = log.length;
+                launched = true;
+                await ecp(`/launch/dev${q ? `?${q}` : ''}`);
+                const start = Date.now();
+                stamp = null;
+                while (!stamp && Date.now() - start < 15000) {
+                    stamp = log.slice(since).match(/\[app\] build (\S+)/)?.[1];
+                    if (!stamp) await sleep(100);
+                }
+                if (anyBuild || !local || stamp === local) break;
             }
             if (anyBuild) console.log(`  (TV runs build ${stamp ?? '(none)'}; --any-build skips the stamp check)`);
             else if (local && stamp !== local) errors.push(`TV runs build ${stamp ?? '(none)'}, out/ has ${local}: sideload out/stroku2.zip first`);
