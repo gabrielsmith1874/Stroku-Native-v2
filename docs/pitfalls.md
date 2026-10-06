@@ -193,7 +193,7 @@ cause, fix.
   covers 1080p. `device:check` prints the UI resolution it ran on.
 - **New English strings silently fell back to English in five locales.** 38
   keys added during the rebuild were never translated. Lint `i18n-missing`
-  now fails until every locale has every key (same ASCII style).
+  now fails until every locale has every key.
 - **A story `wait:` matches markers printed before the step.** After a key
   that reloads the same page (a Discover filter change), use
   `waitnew:<marker>`, which counts only output since the last key.
@@ -205,3 +205,6 @@ cause, fix.
   skips invisible nodes, so Up from Library's second row jumped past the
   first (found on the TV). Scrolled-out rows now set `clipped`, which hides
   their content while the row node stays a focus target.
+- **The imported translations had every accent stripped.** All five locales
+  now use real orthography (Inter has the glyphs). A diacritics pass must not
+  reword: check it by stripping accents and comparing with the old text.

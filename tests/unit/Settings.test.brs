@@ -44,7 +44,7 @@ function test_choice_index_and_labels() as string
     err = assertEqual(settingsChoiceIndex(c, "Huge"), -1, "unknown value")
     if err <> "" then return err
     labels = settingsChoiceLabels(settingsChoice("language"))
-    return assertEqual(labels[1], "Espanol", "languages in their own names")
+    return assertEqual(labels[1], "Español", "languages in their own names")
 end function
 
 function test_every_choice_row_has_a_choice() as string

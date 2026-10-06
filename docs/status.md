@@ -69,21 +69,17 @@ Other:
 
 ## Not verified
 
-- Since d891d7c, emulator only: HD shape set (D22), translations, the
-  audit fixes in 74def02 (stale lookups, Back during subtitle lookup, *
-  over pushed screens, rail repeat guard, Replay/Rewind scrub). Next device
-  run needs a sideload of the current `out/`.
-- `device:check` is green on the Hisense TV (1080p UI) for build d891d7c:
+- `device:check` on the Hisense TV (1080p UI), build efeea20: green for
   shell focus, Back and exit, series and streams, player overlay keys, the
-  Discover filter menu, and quick actions plus the Settings scale slider.
-  Not covered by a scenario yet: the language switch, Library and Calendar
-  signed in, Search.
+  Discover filter menu, quick actions plus the scale slider, the language
+  switch, signed-in Calendar (with Back restoring focus), and Search typed
+  with ECP literal keys. `library-signed-in` failed there (Up skipped a row);
+  fixed in 69c45c5, which still needs a sideload and a rerun.
 - 720p (HD UI) is not verified on hardware. D22 adds an HD shape set; a
   check needs a Roku player with Display type set to 720p, since the
   emulator cannot show Roku's FHD-to-HD scaling.
 - `player-overlay-keys` streams Apple's public HLS sample, so it needs the TV
   to reach devstreaming-cdn.apple.com.
-- Five translations lack accents (inherited from the old app's strings).
 - On device: generated 9-patch shapes and Inter fonts look right to the
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
   scaling (see above), and memory with many shelves are not measured.
