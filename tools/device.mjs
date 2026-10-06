@@ -12,6 +12,7 @@
 //   waitnew:<marker>              same, counting only output since the last key
 //   key:<name>                    up down left right ok back options play rev fwd replay home,
 //                                 or any ECP key such as Lit_a (one typed character)
+//   when:focused=<Type>#<id>:<key>  press the key only if that node has focus (owner-data prompts)
 //   sleep:<ms>
 //   expect:focused=<Type>[#<id>]  the deepest focused node in /query/app-ui matches
 //   expect:player=<state>         Roku media player state: play, pause, buffer, startup, close
@@ -83,6 +84,18 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
             }
             if (anyBuild) console.log(`  (TV runs build ${stamp ?? '(none)'}; --any-build skips the stamp check)`);
             else if (local && stamp !== local) errors.push(`TV runs build ${stamp ?? '(none)'}, out/ has ${local}: sideload out/stroku2.zip first`);
+        } else if (kind === 'when') {
+            // when:focused=<Type>#<id>:<key>  presses the key only if that node has
+            // focus, for prompts that depend on the owner's data (a Resume dialog).
+            const m = arg.match(/^focused=([^:]+):(.+)$/);
+            if (!m) throw new Error(`Bad when step: ${step}`);
+            const node = await focusedNode(host);
+            const [type, id] = m[1].split('#');
+            if (node && node.type === type && (!id || node.id === id)) {
+                sinceKey = log.length;
+                await ecp(`/keypress/${KEYS[m[2].toLowerCase()] ?? m[2]}`);
+                await sleep(250);
+            }
         } else if (kind === 'key') {
             sinceKey = log.length;
             await ecp(`/keypress/${KEYS[arg.toLowerCase()] ?? arg}`);

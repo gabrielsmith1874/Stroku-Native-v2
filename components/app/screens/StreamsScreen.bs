@@ -54,6 +54,7 @@ sub lookup()
     end if
     showStatus("loading", kitTrFormat("status.streams.finding", [m.matching.count()]), "")
     m.remaining = m.matching.count()
+    m.byAddon = []
     m.gen += 1
     for i = 0 to m.matching.count() - 1
         url = addonResourceUrl(m.matching[i], "stream", m.p.type, m.p.id)
@@ -67,13 +68,17 @@ sub onStreams(event as object)
     addon = m.matching[res.tag.i]
     if res.ok and type(res.json.streams) = "roArray"
         found = streamFilterPlayable(res.json.streams, addon.manifest.name)
-        m.streams.append(found.streams)
+        m.byAddon[res.tag.i] = found.streams
         m.torrentOnly += found.torrentOnly
     else if not res.ok
         m.lastError = res.error
     end if
     m.remaining -= 1
     if m.remaining > 0 then return
+    ' Install order, not answer order, so the list is the same every time.
+    for i = 0 to m.matching.count() - 1
+        if m.byAddon[i] <> invalid then m.streams.append(m.byAddon[i])
+    end for
     if m.streams.count() > 0
         showList()
     else if m.lastError <> "" and m.torrentOnly = 0

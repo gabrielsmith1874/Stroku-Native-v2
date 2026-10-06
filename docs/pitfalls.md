@@ -208,3 +208,8 @@ cause, fix.
 - **The imported translations had every accent stripped.** All five locales
   now use real orthography (Inter has the glyphs). A diacritics pass must not
   reword: check it by stripping accents and comparing with the old text.
+- **Stream order depended on which add-on answered first.** Results were
+  appended on arrival, so "the first stream" changed between runs. They are
+  now grouped in add-on install order. A device scenario that plays "the
+  first stream" also meets owner data (a Resume dialog); `when:focused=`
+  handles prompts that may or may not appear.
