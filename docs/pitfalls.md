@@ -168,3 +168,7 @@ cause, fix.
 - **The device console replays recent history on connect.** Old `[emu]`
   markers and errors arrive before `launch`; `device.mjs` counts only output
   after it.
+- **"Installed" does not mean the TV runs the current build.** Main prints
+  `[app] build <sha>-<time>` from `pkg:/build.txt` (written by
+  `tools/build.mjs`), and `device.mjs` fails on launch when it differs from
+  `out/staging/build.txt`. Rebuild and sideload again on that error.
