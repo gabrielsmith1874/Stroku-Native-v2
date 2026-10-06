@@ -94,6 +94,11 @@ cause, fix.
   width or height leaves a gap where the stretch region meets a corner.
   `KBox`/`KImage` round sizes to whole pixels; do the same for any Poster
   showing a `.9.png`.
+- **A large 9-patch fades toward one edge** (a full-screen scrim dimmed the
+  left of the screen twice as much as the right). With a 2 px stretch region,
+  bilinear filtering blends in the transparent marker border. `gen` now uses
+  an 8 px stretch region (`STRETCH`) and `KBox` draws radius-0 fills as a
+  plain Rectangle.
 - **Generated node ids collide across component instances.** `m` is per
   component scope, so a per-scope counter yields the same id in every
   instance. Use `GetRandomUUID()` (see `kitAnimate`).

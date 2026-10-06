@@ -76,14 +76,18 @@ export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [],
 // In story runs KScene prints "[emu] key:<name>" for every key release, so a
 // key is only done once the app has seen it. A busy render thread (images
 // loading) drops presses; those are resent once before failing the run.
-async function sendKey(page, logs, errors, key, acked) {
+// Step key name -> [simulator key, name onKeyEvent reports].
+const KEY_NAMES = { ok: ['select', 'OK'], select: ['select', 'OK'], options: ['info', 'options'], info: ['info', 'options'] };
+
+async function sendKey(page, logs, errors, step, acked) {
+    const [key, reported] = KEY_NAMES[step] ?? [step, step];
     const press = () => page.evaluate(([k, hold]) => globalThis.brs.sendKeyPress(k, hold), [key, KEY_HOLD_MS]);
     if (!acked) {
         await press();
         await page.waitForTimeout(KEY_GAP_MS);
         return;
     }
-    const needle = `[emu] key:${key}`;
+    const needle = `[emu] key:${reported}`;
     const count = () => logs.filter((l) => l.includes(needle)).length;
     for (let attempt = 0; attempt < 2; attempt++) {
         const before = count();
@@ -97,7 +101,7 @@ async function sendKey(page, logs, errors, key, acked) {
             }
         }
     }
-    errors.push(`key "${key}" was never acknowledged by the app`);
+    errors.push(`key "${step}" was never acknowledged by the app`);
 }
 
 // External requests never go straight from the page:

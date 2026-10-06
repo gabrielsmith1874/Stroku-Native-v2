@@ -38,3 +38,14 @@ end sub
 sub kitCloseModal(node as object)
     kitScene().callFunc("closeModal", node)
 end sub
+
+' Focuses the first focusable inside `node` (its initialFocus, focus memory,
+' or the top-left candidate).
+sub kitFocusInto(node as object)
+    kitScene().callFunc("focusInto", node)
+end sub
+
+' Closes the channel (KScene.exitRequested, observed by Main).
+sub kitExitApp()
+    kitScene().exitRequested = true
+end sub

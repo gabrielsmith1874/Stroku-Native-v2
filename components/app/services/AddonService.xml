@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Installed Stremio add-ons (m.global.addons): loads the manifests stored in the registry, verifies and installs new ones, uninstalls, and fetches the public add-on collection. Installed add-ons supply only streams and subtitles (parity section 2.6). -->
+<component name="AddonService" extends="Node">
+    <interface>
+        <!-- Loaded add-ons in registry order: [{url, baseUrl, manifest}]. -->
+        <field id="addons" type="array" />
+        <!-- Manifest requests still in flight; stream lookups wait for 0. -->
+        <field id="pending" type="integer" value="0" />
+        <!-- Public collection [{url, manifest}] from api.strem.io. -->
+        <field id="collection" type="array" />
+        <!-- idle | loading | ready | failed -->
+        <field id="collectionState" type="string" value="idle" />
+        <!-- User-facing result {text, tone: info | success | danger}. -->
+        <field id="notice" type="assocarray" alwaysNotify="true" />
+        <function name="load" />
+        <!-- install({url}) verifies the manifest, then saves it. -->
+        <function name="install" />
+        <!-- uninstall({id}) by manifest id. -->
+        <function name="uninstall" />
+        <function name="loadCollection" />
+    </interface>
+</component>

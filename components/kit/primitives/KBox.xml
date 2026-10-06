@@ -15,6 +15,7 @@
     </interface>
     <children>
         <Poster id="shadowLayer" visible="false" />
+        <Rectangle id="flat" visible="false" />
         <Poster id="fill" />
         <Poster id="border" visible="false" />
     </children>

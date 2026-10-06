@@ -59,6 +59,23 @@ sub onFocusChange()
     m.hasFocus = focused
     card = currentCard()
     if card <> invalid then card.focused = focused
+    publishFocusedItem()
+end sub
+
+sub publishFocusedItem()
+    i = m.top.focusIndex
+    if m.hasFocus and i >= 0 and i < m.items.count() then m.top.focusedItem = m.items[i]
+end sub
+
+sub refreshItems(items as object)
+    if items = invalid or items.count() <> m.items.count()
+        m.top.items = items
+        return
+    end if
+    m.items = items
+    for i = 0 to m.cards.count() - 1
+        m.cards[i].item = items[i]
+    end for
 end sub
 
 sub onFocusIndex()
@@ -66,6 +83,7 @@ sub onFocusIndex()
     for i = 0 to m.cards.count() - 1
         m.cards[i].focused = m.hasFocus and i = m.top.focusIndex
     end for
+    publishFocusedItem()
 end sub
 
 function currentCard() as object
@@ -139,6 +157,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     else if key = "left" and i > 0
         m.top.focusIndex = i - 1
+        return true
+    else if key = "options" and m.cards.count() > 0
+        m.top.contextAction = m.top.focusIndex
         return true
     else if key = "OK" and m.cards.count() > 0
         m.top.selected = i

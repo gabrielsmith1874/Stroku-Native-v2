@@ -8,8 +8,13 @@
   toasts, primitives, controls (KButton, KChip, KTabs, KSwitch, KListItem,
   KRail, KRailItem, KToast, KDialog, KSpinner), collections (KShelf, KList,
   KGrid, KScrollView), KPosterCard, KFetch.
-- Board screen: eight live catalog rows (parity section 2.1 URLs), hero,
-  rail with logo, lazy card creation, viewport-aware image loading.
+- Shell (rail with logo and account avatar, tab pages, Back to Board, exit
+  dialog) and Board page (fixed preview bound to focus with delayed
+  backdrop and meta fetch, eight rows with See All, library badges and
+  progress, `*` toggles library).
+- Services on m.global: settings, addons (load, verify, install, uninstall,
+  collection), account (link pairing, profile, library, toggle, progress,
+  disconnect). Registry keys match the old app.
 - Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
   Srt, Addons, Library, Catalogs. 47 unit tests.
 - Localization: six languages imported from the old app (`design/i18n`),
@@ -24,10 +29,9 @@ Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
 
-1. App services on `m.global` (AddonService, AccountService, StreamService)
-   built on the pure libraries; network fixtures for api.strem.io,
-   link.stremio.com, v3-cinemeta meta, and a fake add-on host.
-2. Series episodes screen, stream lookup and picker, no-streams screen.
+1. Series episodes screen, stream lookup and picker, no-streams screen;
+   network fixtures for v3-cinemeta meta and a fake add-on host.
+2. Fixtures and stories for signed-in states (api.strem.io, link.stremio.com).
 3. Player (split from the start: screen, overlay, menus, subtitle renderer).
 4. Add-ons tab, add by URL, phone setup server on port 8324.
 5. Account link flow, Library, progress sync, Calendar.
@@ -35,8 +39,8 @@ keys or playback):
    scale, support panel, exit/stop dialogs, deep link.
 
 Other:
-- Shell: one screen hosting the rail and tab pages (Back on a tab goes to
-  Board; Board asks to exit). Board currently lives alone.
+- Search and Support rail items navigate to SearchScreen / SupportScreen,
+  which do not exist yet (KScene logs "unknown screen").
 - Claude Code hooks: block edits to `gen/`, `out/`, goldens; run
   `verify --fast` on stop.
 

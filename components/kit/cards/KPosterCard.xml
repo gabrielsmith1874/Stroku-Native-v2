@@ -2,7 +2,7 @@
 <!-- @doc Portrait poster with a title underneath. An item renderer for KShelf/KGrid: the container sets `item`, `focused`, and `load`; the card never takes focus itself. -->
 <component name="KPosterCard" extends="Group">
     <interface>
-        <!-- {title, poster, subtitle?, progress? (0-1)} -->
+        <!-- {title, poster, progress? (0-1), badge? (icon name, top-left chip), icon? (action card: no artwork, a centered icon)} -->
         <field id="item" type="assocarray" onChange="onItem" />
         <field id="width" type="float" value="220" onChange="layout" />
         <!-- Poster height; the title adds below it. -->
@@ -14,6 +14,9 @@
     <children>
         <Group id="art">
             <KImage id="poster" radius="12" />
+            <KIcon id="actionIcon" size="64" tone="textMuted" visible="false" />
+            <KBox id="badgeBg" width="44" height="44" radius="12" color="scrim" translation="[12, 12]" visible="false" />
+            <KIcon id="badge" size="24" tone="text" translation="[22, 22]" visible="false" />
             <KBox id="progressTrack" color="0xFFFFFF33" radius="4" visible="false" />
             <KBox id="progressFill" color="accent" radius="4" visible="false" />
             <KFocusRing id="ring" radius="12" visible="false" />

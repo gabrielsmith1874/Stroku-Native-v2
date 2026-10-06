@@ -4,6 +4,7 @@ sub init()
     m.shadowLayer = m.top.findNode("shadowLayer")
     m.fill = m.top.findNode("fill")
     m.border = m.top.findNode("border")
+    m.flat = m.top.findNode("flat")
     update()
 end sub
 
@@ -15,7 +16,19 @@ sub update()
     theme = kitTheme()
     r = kitFitRadius(m.top.radius, w, h, theme.shapeRadii)
 
-    paint(m.fill, m.top.color, kitShapeUri("fill", r), [0, 0], w, h)
+    ' Square fills are plain rectangles: cheaper, and no 9-patch filtering at
+    ' full-screen sizes.
+    if r = 0 and m.top.color <> ""
+        c = kitColor(m.top.color)
+        m.flat.width = w
+        m.flat.height = h
+        m.flat.color = c
+        m.flat.visible = w > 0 and h > 0
+        m.fill.visible = false
+    else
+        m.flat.visible = false
+        paint(m.fill, m.top.color, kitShapeUri("fill", r), [0, 0], w, h)
+    end if
     paint(m.border, m.top.borderColor, kitRingUri(r, 2), [0, 0], w, h)
 
     if m.top.shadow and w > 0 and h > 0

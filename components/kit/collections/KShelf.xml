@@ -19,15 +19,21 @@
         <field id="viewportWidth" type="float" value="1680" />
         <!-- Index of the current card; kept while the row is unfocused. -->
         <field id="focusIndex" type="integer" value="0" onChange="onFocusIndex" />
+        <!-- Item under focus while the row has focus, else invalid. -->
+        <field id="focusedItem" type="assocarray" />
         <!-- Fires with the index on OK. -->
         <field id="selected" type="integer" alwaysNotify="true" />
         <!-- Total height including header and card titles. Read-only. -->
         <field id="height" type="float" value="0" />
         <!-- False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. -->
         <field id="inView" type="boolean" value="true" onChange="updateWindow" />
+        <!-- Fires with the focused index when the options (*) key is pressed: the item's context action. -->
+        <field id="contextAction" type="integer" alwaysNotify="true" />
         <field id="composite" type="boolean" value="true" />
         <function name="focusRect" />
         <function name="focusEnter" />
+        <!-- refreshItems(items): same length, new data (badges, progress) without rebuilding cards. -->
+        <function name="refreshItems" />
     </interface>
     <children>
         <KText id="header" variant="h3" />

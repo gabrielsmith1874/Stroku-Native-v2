@@ -1,0 +1,6 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub onTab()
+    m.top.findNode("title").text = kitTr("nav." + m.top.tabId)
+    m.top.findNode("message").text = kitTr("page.comingSoon")
+end sub

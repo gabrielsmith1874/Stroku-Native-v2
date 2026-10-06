@@ -15,7 +15,7 @@ Extends `Group`. Story: `KShelfStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `item` | assocarray |  | {title, poster, subtitle?, progress? (0-1)} |
+| `item` | assocarray |  | {title, poster, progress? (0-1), badge? (icon name, top-left chip), icon? (action card: no artwork, a centered icon)} |
 | `width` | float | `220` |  |
 | `height` | float | `330` | Poster height; the title adds below it. |
 | `focused` | boolean | `false` |  |
@@ -41,6 +41,7 @@ Extends `Group`. Story: `KGridStory`.
 | `focusIndex` | integer | `0` | Index of the current card. |
 | `selected` | integer |  | Fires with the card index on OK. |
 | `nearEnd` | boolean |  | Fires when focus is within two rows of the end. |
+| `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
 | `composite` | boolean | `true` |  |
 
 Functions: `focusRect()`, `focusEnter()`, `appendItems()`
@@ -70,7 +71,7 @@ Functions: `focusRect()`, `focusEnter()`, `updateItem()`
 
 Vertical page scroller. Descendants that declare an `inView` field are told whether they are within a screen of the viewport, so off-screen rows skip image loads. Put page content inside it; when focus moves to a descendant, KScene asks it to scroll so the focused node sits `anchor` px below the viewport top, unless the node already fits on the first page. Scrolls by translating itself, so place it at the viewport's top-left.
 
-Extends `Group`. Story: `BoardScreenStory`.
+Extends `Group`. Story: `BoardPageStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -99,12 +100,14 @@ Extends `Group`. Story: `KShelfStory`.
 | `gap` | float | `24` | Space between cards in px. |
 | `viewportWidth` | float | `1680` | Visible row width in px; cards beyond it are scrolled to. |
 | `focusIndex` | integer | `0` | Index of the current card; kept while the row is unfocused. |
+| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid. |
 | `selected` | integer |  | Fires with the index on OK. |
 | `height` | float | `0` | Total height including header and card titles. Read-only. |
 | `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. |
+| `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
 | `composite` | boolean | `true` |  |
 
-Functions: `focusRect()`, `focusEnter()`
+Functions: `focusRect()`, `focusEnter()`, `refreshItems()`
 
 ### KButton
 
@@ -175,7 +178,7 @@ Extends `Group`. Story: `KListStory`.
 
 Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). Observe `activated` for the chosen tab id.
 
-Extends `Group`. Story: `BoardScreenStory`.
+Extends `Group`. Story: `ShellScreenStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -183,13 +186,14 @@ Extends `Group`. Story: `BoardScreenStory`.
 | `activeId` | string | `` | id of the active tab. |
 | `activated` | string |  | Fires with a tab id on OK. |
 | `logoUri` | string | `` | App logo shown at the top of the rail. |
+| `avatarUri` | string | `` | Account picture shown under the logo; empty hides it. |
 | `focusEntry` | node |  | The active tab; KScene lands here when focus enters the rail. |
 
 ### KRailItem
 
 Icon tab in a KRail. Active tabs are tinted with the accent; focus inverts to white like KButton.
 
-Extends `Group`. Story: `BoardScreenStory`.
+Extends `Group`. Story: `ShellScreenStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -253,18 +257,18 @@ Extends `Group`. Story: `KToastStory`.
 
 ### KFetch
 
-Background HTTP JSON request. Use kitFetch(url, "handler") rather than creating it directly; the handler receives the response AA {ok, status, json, error, url}.
+Background HTTP JSON request (GET or POST with a JSON body). Use kitFetch(url, "handler", opts) rather than creating it directly; the handler receives {ok, status, json, error, url}. Errors name only the host.
 
 Extends `Task`. Story: _none_.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | assocarray |  | {url, timeoutMs?} |
-| `response` | assocarray |  | {ok, status, json, error, url} |
+| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?} |
+| `response` | assocarray |  | {ok, status, json, error, url, tag} |
 
 ### KScene
 
-Root scene of a kit app. Owns focus (spatial navigation, focus memory, scroll-into-view), the screen stack with transitions, modals, and toasts. Apps extend it and set initialScreen.
+Root scene of a kit app. Owns focus (spatial navigation, focus memory, scroll-into-view), the screen stack with transitions, modals, toasts, and app services. Main creates it directly (never extend it: D19, lint extends-key-handler) and sets services and initialScreen.
 
 Extends `Scene`. Story: _none_.
 
@@ -272,9 +276,11 @@ Extends `Scene`. Story: _none_.
 | --- | --- | --- | --- |
 | `launchArgs` | assocarray |  | Deep-link/launch args from Main. `story=<Name>` opens that story instead of initialScreen. |
 | `initialScreen` | string | `` | Screen component opened at launch. |
+| `services` | assocarray |  | {globalFieldName: componentName}: non-visual service nodes created at launch and published on m.global, before the first screen. |
+| `exitRequested` | boolean | `false` | Set true (kitExitApp) to close the channel; Main observes it. |
 | `focused` | node |  | The focused node. Read-only. |
 
-Functions: `focusNode()`, `navigate()`, `back()`, `showModal()`, `closeModal()`, `toast()`, `moveFocus()`
+Functions: `focusNode()`, `navigate()`, `back()`, `showModal()`, `closeModal()`, `toast()`, `moveFocus()`, `focusInto()`
 
 ### KScreen
 

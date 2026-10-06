@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Root scene of a kit app. Owns focus (spatial navigation, focus memory, scroll-into-view), the screen stack with transitions, modals, and toasts. Apps extend it and set initialScreen. -->
+<!-- @doc Root scene of a kit app. Owns focus (spatial navigation, focus memory, scroll-into-view), the screen stack with transitions, modals, toasts, and app services. Main creates it directly (never extend it: D19, lint extends-key-handler) and sets services and initialScreen. -->
 <component name="KScene" extends="Scene">
     <interface>
         <!-- Deep-link/launch args from Main. `story=<Name>` opens that story instead of initialScreen. -->
         <field id="launchArgs" type="assocarray" onChange="onLaunchArgs" />
         <!-- Screen component opened at launch. -->
         <field id="initialScreen" type="string" value="" />
+        <!-- {globalFieldName: componentName}: non-visual service nodes created at launch and published on m.global, before the first screen. -->
+        <field id="services" type="assocarray" />
+        <!-- Set true (kitExitApp) to close the channel; Main observes it. -->
+        <field id="exitRequested" type="boolean" value="false" />
         <!-- The focused node. Read-only. -->
         <field id="focused" type="node" />
         <function name="focusNode" />
@@ -15,6 +19,8 @@
         <function name="closeModal" />
         <function name="toast" />
         <function name="moveFocus" />
+        <!-- focusInto(node): focus the first focusable inside node (its initialFocus, memory, or top-left). -->
+        <function name="focusInto" />
     </interface>
     <children>
         <Rectangle id="kitBackground" width="1920" height="1080" />
