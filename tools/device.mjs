@@ -14,6 +14,8 @@
 //                                 or any ECP key such as Lit_a (one typed character)
 //   sleep:<ms>
 //   expect:focused=<Type>[#<id>]  the deepest focused node in /query/app-ui matches
+//   expect:player=<state>         Roku media player state: play, pause, buffer, startup, close
+//   expect:setup                  phone setup server on :8324 serves its form and rejects bad URLs
 //   expect:text=<substring>       some node on screen shows this text (never echoed beyond the
 //                                 expectation, so it may name user content safely)
 import net from 'node:net';
@@ -99,6 +101,36 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
                 const ok = xml.includes(`text="${expected}`) || xml.includes(expected);
                 results.push({ step, ok, actual: ok ? expected : 'not on screen' });
                 if (!ok) errors.push(`expected text "${expected}" on screen`);
+                if (errors.length) break;
+                continue;
+            }
+            if (what === 'setup') {
+                // Phone setup server (parity section 7): the page, and both
+                // validation errors. Never posts a valid URL, so nothing installs.
+                const base = `http://${host}:8324/`;
+                const post = (body) => fetch(base, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+                const page = await (await fetch(base)).text();
+                const empty = await post('manifest=');
+                const http = await post('manifest=' + encodeURIComponent('http://example.com/manifest.json'));
+                const checks = [
+                    ['page has the form', page.includes('<form')],
+                    ['empty POST is 400 "A manifest URL is required."', empty.status === 400 && (await empty.text()).includes('A manifest URL is required.')],
+                    ['http:// POST is 400 "complete HTTPS URL"', http.status === 400 && (await http.text()).includes('complete HTTPS URL')],
+                ];
+                for (const [label, ok] of checks) {
+                    results.push({ step: `${step} ${label}`, ok, actual: ok ? 'ok' : 'failed' });
+                    if (!ok) errors.push(`setup server: ${label}`);
+                }
+                if (errors.length) break;
+                continue;
+            }
+            if (what === 'player') {
+                // Roku's own player state: play, pause, buffer, startup, close.
+                const xml = await (await fetch(`http://${host}:8060/query/media-player`)).text();
+                const state = xml.match(/<player[^>]*\sstate="([^"]+)"/)?.[1] ?? 'none';
+                const ok = state === expected;
+                results.push({ step, ok, actual: state });
+                if (!ok) errors.push(`expected player ${expected}, got ${state}`);
                 if (errors.length) break;
                 continue;
             }

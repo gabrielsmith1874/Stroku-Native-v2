@@ -32,6 +32,12 @@ Documentation is the only memory the next agent has. Before you finish:
 
 Keep docs short and factual. No session narration.
 
+Claude Code enforces part of this through `.claude/settings.json`:
+`tools/hooks/pre-edit.mjs` refuses hand edits to `gen/`, `out/`, goldens,
+generated docs and the lockfile, and `tools/hooks/stop.mjs` runs
+`verify --fast` before a session stops (skipped when the tree is unchanged
+since the last green run). Goldens still need the full `npm run verify`.
+
 ## Commands
 
 | Command | What it does |
