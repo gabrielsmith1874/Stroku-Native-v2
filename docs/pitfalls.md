@@ -157,3 +157,14 @@ cause, fix.
   render thread, so a task reply can land seconds late and a `sleep` passes
   or fails by luck. Have the component print a `kitReady` marker when the
   async state lands (PreviewPanel prints `preview`) and `wait:` on it.
+- **On devices `setFocus(true)` on an ancestor of the focused node does
+  nothing.** The emulator moves focus; the TV keeps it on the descendant, so
+  a hidden button kept eating keys after the player overlay hid. KScene's
+  `focusNode` releases the current node first. Only `device:check` catches
+  this class of bug (`player-overlay-keys`).
+- **A `navigable` node is a focus leaf.** KScene never looks inside it, so a
+  component that is a focus target and also holds focusable children (the
+  player) must drop `navigable` while its children should be reachable.
+- **The device console replays recent history on connect.** Old `[emu]`
+  markers and errors arrive before `launch`; `device.mjs` counts only output
+  after it.

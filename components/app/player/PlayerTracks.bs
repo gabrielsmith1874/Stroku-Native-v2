@@ -34,6 +34,7 @@ end sub
 sub closeMenu()
     m.menu.visible = false
     showOverlay()
+    kitFocus(m.buttons[m.menuKind])
 end sub
 
 sub onMenuClosed()

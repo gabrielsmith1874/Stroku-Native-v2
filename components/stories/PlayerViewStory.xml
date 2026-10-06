@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @covers PlayerScrubber,PlayerMenu,SubtitleView -->
-<!-- @steps wait:ready,sleep:600,shot:controls -->
+<!-- @steps wait:ready,sleep:600,shot:controls,key:right,sleep:400,shot:next-focused,key:up,key:right,sleep:400,shot:scrubbing -->
 <component name="PlayerViewStory" extends="Group">
     <children>
         <PlayerView id="player" />

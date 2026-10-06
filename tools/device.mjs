@@ -31,6 +31,10 @@ export async function focusedNode(host) {
 
 export async function runDevice({ host, params = {}, steps = [], out = '.emu/device.log', echo = false }) {
     let log = '';
+    // The console replays recent history on connect; markers and errors count
+    // only after launch.
+    let since = 0;
+    let launched = false;
     const errors = [];
     const results = [];
     const socket = net.connect(8085, host);
@@ -38,7 +42,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
     socket.on('data', (d) => {
         log += d;
         if (echo) process.stdout.write(d);
-        for (const line of d.split(/\r?\n/)) if (ERROR_RE.test(line)) errors.push(line.trim());
+        if (launched) for (const line of d.split(/\r?\n/)) if (ERROR_RE.test(line)) errors.push(line.trim());
     });
     socket.on('error', (e) => errors.push(`console: ${e.message}`));
     const ecp = (path) => fetch(`http://${host}:8060${path}`, { method: 'POST' });
@@ -52,6 +56,8 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
             await ecp('/keypress/Home');
             await sleep(1500);
             const q = new URLSearchParams(params).toString();
+            since = log.length;
+            launched = true;
             await ecp(`/launch/dev${q ? `?${q}` : ''}`);
         } else if (kind === 'key') {
             await ecp(`/keypress/${KEYS[arg.toLowerCase()] ?? arg}`);
@@ -59,8 +65,9 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
         } else if (kind === 'sleep') await sleep(Number(arg));
         else if (kind === 'wait') {
             const start = Date.now();
-            while (!log.includes(`[emu] ${arg}`) && Date.now() - start < 30000 && !errors.length) await sleep(100);
-            if (!log.includes(`[emu] ${arg}`)) errors.push(`timeout waiting for marker "${arg}"`);
+            const seen = () => log.slice(since).includes(`[emu] ${arg}`);
+            while (!seen() && Date.now() - start < 30000 && !errors.length) await sleep(100);
+            if (!seen()) errors.push(`timeout waiting for marker "${arg}"`);
         } else if (kind === 'expect') {
             const [what, expected] = arg.split('=');
             if (what !== 'focused') throw new Error(`Unknown expectation: ${arg}`);
@@ -80,7 +87,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
     return { log, errors, results };
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
+if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
     const host = process.env.ROKU_HOST;
     if (!host) {
         console.error('Set ROKU_HOST.');
