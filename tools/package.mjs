@@ -1,7 +1,9 @@
 // Builds the signed Channel Store package (out/release/Stroku-<version>.pkg).
 //
-//   ROKU_HOST=10.0.0.241 ROKU_PASS=<dev password> ROKU_SIGN_PASS=<signing password> npm run package
-//   ... npm run package -- --rekey path/to/previous.pkg      (first time on a device)
+//   ROKU_HOST=10.0.0.241 npm run package [-- --rekey path/to/previous.pkg]
+//
+// Passwords: ROKU_PASS (developer mode) and ROKU_SIGN_PASS (signing key) from
+// the environment, else the old app's encrypted cache (see cachedSecrets).
 //
 // A Roku signs packages with the developer key it holds. To update the
 // existing Channel Store listing, that must be the key of the previous
@@ -16,13 +18,33 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { rokuRequest, sideload } from './sideload.mjs';
 
-const host = process.env.ROKU_HOST;
-const pass = process.env.ROKU_PASS;
-const signPass = process.env.ROKU_SIGN_PASS;
+// The old app's scripts/package-pkg.ps1 cached both passwords DPAPI-encrypted
+// for the Windows user in %LOCALAPPDATA%\Stroku\roku-secrets.xml; reuse them
+// when the environment has none. Values stay in this process, never printed.
+function cachedSecrets() {
+    const file = path.join(process.env.LOCALAPPDATA ?? '', 'Stroku', 'roku-secrets.xml');
+    if (process.platform !== 'win32' || !fs.existsSync(file)) return {};
+    const ps = [
+        `$c = Import-Clixml -LiteralPath '${file.replace(/'/g, "''")}'`,
+        `$o = @{}`,
+        `foreach ($k in $c.Keys) { $b = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($c[$k]); $o[$k] = [Runtime.InteropServices.Marshal]::PtrToStringAuto($b); [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }`,
+        `$o | ConvertTo-Json -Compress`,
+    ].join('; ');
+    const run = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8' });
+    try {
+        return JSON.parse(run.stdout || '{}');
+    } catch {
+        return {};
+    }
+}
+const cache = process.env.ROKU_PASS && process.env.ROKU_SIGN_PASS ? {} : cachedSecrets();
+const host = process.env.ROKU_HOST ?? process.env.ROKU_IP;
+const pass = process.env.ROKU_PASS ?? process.env.ROKU_DEV_PASSWORD ?? cache.ROKU_DEV_PASSWORD;
+const signPass = process.env.ROKU_SIGN_PASS ?? process.env.ROKU_SIGNING_PASSWORD ?? cache.ROKU_SIGNING_PASSWORD;
 const args = process.argv.slice(2);
 const rekey = args.includes('--rekey') ? args[args.indexOf('--rekey') + 1] : null;
 if (!host || !pass || !signPass) {
-    console.error('Set ROKU_HOST, ROKU_PASS (developer mode) and ROKU_SIGN_PASS (signing key password).');
+    console.error('Set ROKU_HOST, and ROKU_PASS / ROKU_SIGN_PASS unless the old app cached them in %LOCALAPPDATA%\Stroku\roku-secrets.xml.');
     process.exit(1);
 }
 

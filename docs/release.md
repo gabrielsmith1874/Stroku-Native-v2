@@ -7,8 +7,12 @@ environment; agents never type them.
 1. Commit everything and run `npm run verify` (green).
 2. Bump `major_version` / `minor_version` / `build_version` in `manifest`
    above the version live in the store, and commit.
-3. On the Roku in developer mode, with `ROKU_HOST`, `ROKU_PASS` (developer
-   mode) and `ROKU_SIGN_PASS` (signing key password) set:
+3. On the Roku in developer mode, with `ROKU_HOST` set. The passwords come
+   from `ROKU_PASS` (developer mode) and `ROKU_SIGN_PASS` (signing key), or
+   else from the old app's cache, `%LOCALAPPDATA%Strokuoku-secrets.xml`
+   (written by `Stroku-Native/scripts/package-pkg.ps1`, DPAPI-encrypted for
+   the owner's Windows user). The previous release package is
+   `Stroku-Native/dist/stroku-native.pkg`.
 
    ```
    npm run package -- --rekey path/to/previous-release.pkg
