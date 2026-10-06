@@ -24,3 +24,13 @@ function test_fit_radius_caps_at_half_box() as string
     if err <> "" then return err
     return assertEqual(kitFitRadius(4, 600, 8, radii), 0, "bars thinner than a 9-patch draw flat")
 end function
+
+function test_shape_uris_follow_device_resolution() as string
+    m.kitShapeDir = invalid
+    fhd = CreateObject("roDeviceInfo").GetUIResolution().name = "FHD"
+    expected = "pkg:/images/kit/shape/"
+    if not fhd then expected += "hd/"
+    err = assertEqual(kitShapeUri("fill", 12), expected + "fill-12.9.png", "fill")
+    if err <> "" then return err
+    return assertEqual(kitRingUri(16, 2), expected + "ring-16-2.9.png", "ring")
+end function
