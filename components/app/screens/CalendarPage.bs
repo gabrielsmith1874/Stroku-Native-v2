@@ -1,0 +1,162 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+
+sub init()
+    m.list = m.top.findNode("list")
+    m.status = m.top.findNode("status")
+    m.list.observeField("focusIndex", "onFocusIndex")
+    m.list.observeField("selected", "onSelected")
+    m.status.observeField("action", "onStatusAction")
+    m.metas = {}
+    m.requested = {}
+    m.queue = []
+    m.inFlight = 0
+    m.top.initialFocus = "list"
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active then return
+    if m.started <> true
+        m.started = true
+        m.top.findNode("heading").text = kitTr("calendar.title")
+        account = m.global.account
+        account.observeFieldScoped("library", "refresh")
+        account.observeFieldScoped("signedIn", "refresh")
+    end if
+    refresh()
+end sub
+
+' Fetches series metas (at most 24 per session, 4 at a time) and renders
+' once every request has answered.
+sub refresh()
+    account = m.global.account
+    if not account.signedIn
+        m.top.findNode("subtitle").text = kitTr("calendar.hero.signedOut")
+        showStatus("calendar", kitTr("calendar.signedOut.title"), kitTr("calendar.signedOut.benefit1") + Chr(10) + kitTr("calendar.signedOut.benefit2"), [{ id: "login", text: kitTr("calendar.signedOut.login"), icon: "user", variant: "primary" }])
+        return
+    end if
+    m.top.findNode("subtitle").text = kitTr("calendar.subtitle")
+    ids = calendarSeriesIds(account.library)
+    if ids.count() = 0
+        if account.libraryState = "loading"
+            showStatus("", kitTr("calendar.loading"), "", [], true)
+        else
+            showStatus("calendar", kitTr("calendar.empty.noSeries"), kitTr("calendar.empty.addSeries"), [])
+        end if
+        return
+    end if
+    for each id in ids
+        if not m.requested.DoesExist(id)
+            m.requested[id] = true
+            m.queue.push(id)
+        end if
+    end for
+    pump()
+    if m.inFlight > 0 or m.queue.count() > 0
+        showStatus("", kitTr("calendar.loading"), "", [], true)
+    else
+        render()
+    end if
+end sub
+
+sub pump()
+    while m.inFlight < 4 and m.queue.count() > 0
+        id = m.queue.shift()
+        m.inFlight += 1
+        kitFetch(catalogMetaUrl("series", id), "onMeta", { tag: id })
+    end while
+end sub
+
+sub onMeta(event as object)
+    res = event.getData()
+    m.inFlight -= 1
+    if res.ok and res.json.meta <> invalid then m.metas[res.tag] = res.json.meta
+    pump()
+    if m.inFlight = 0 and m.queue.count() = 0 then render()
+end sub
+
+sub render()
+    metas = []
+    for each id in m.metas
+        metas.push(m.metas[id])
+    end for
+    today = Left(CreateObject("roDateTime").ToISOString(), 10)
+    r = calendarEntries(metas, today)
+    total = r.upcoming.count() + r.recent.count()
+    if total = 0
+        showStatus("calendar", kitTr("calendar.empty.noDates"), "", [])
+        return
+    end if
+    m.top.findNode("subtitle").text = kitTrFormat("calendar.hero.count", [total])
+    items = []
+    m.entries = []
+    for each section in [["calendar.section.upcoming", r.upcoming], ["calendar.section.recent", r.recent]]
+        if section[1].count() > 0
+            items.push({ kind: "header", title: kitTr(section[0]) })
+            m.entries.push(invalid)
+            for each e in section[1]
+                items.push(rowItem(e))
+                m.entries.push(e)
+            end for
+        end if
+    end for
+    m.status.visible = false
+    m.list.visible = true
+    m.top.findNode("detail").visible = true
+    m.list.items = items
+    onFocusIndex()
+    kitReady("calendar")
+end sub
+
+function rowItem(e as object) as object
+    v = e.video
+    chip = calendarChip(e.date)
+    title = kitDefault(v.name, kitDefault(v.title, kitTr("calendar.untitledEpisode")))
+    code = "S" + StrI(seriesNum(v.season)).Trim() + "E" + StrI(seriesEpisodeNumber(v)).Trim()
+    return {
+        title: title,
+        series: e.series.name,
+        meta: code + "    " + seriesDate(v.released) + "    " + kitTr("calendar.status." + e.status),
+        thumbnail: kitDefault(v.thumbnail, e.series.poster),
+        day: chip.day,
+        month: chip.month,
+        today: e.status = "today",
+        code: code
+    }
+end function
+
+sub onFocusIndex()
+    i = m.list.focusIndex
+    if m.entries = invalid or i < 0 or i >= m.entries.count() or m.entries[i] = invalid then return
+    e = m.entries[i]
+    item = rowItem(e)
+    m.top.findNode("detailThumb").uri = item.thumbnail
+    m.top.findNode("detailStatus").text = UCase(kitTr("calendar.status." + e.status)) + "    " + seriesDate(e.video.released)
+    m.top.findNode("detailTitle").text = item.title
+    m.top.findNode("detailSeries").text = e.series.name + "    " + item.code
+    m.top.findNode("detailDescription").text = kitDefault(e.video.overview, kitDefault(e.video.description, ""))
+    m.top.findNode("detailHint").text = kitTr("calendar.action.openSeries")
+end sub
+
+sub onSelected(event as object)
+    e = m.entries[event.getData()]
+    if e = invalid then return
+    kitNavigate("SeriesScreen", { item: { id: e.series.id, type: "series", title: e.series.name, poster: e.series.poster, background: "" } })
+end sub
+
+sub showStatus(icon as string, title as string, message as string, actions as object, loading = false as boolean)
+    m.list.visible = false
+    m.top.findNode("detail").visible = false
+    m.status.loading = loading
+    m.status.icon = icon
+    m.status.title = title
+    m.status.message = message
+    m.status.actions = actions
+    m.status.visible = true
+    if not m.status.loading then kitReady("calendar")
+end sub
+
+sub onStatusAction(event as object)
+    if event.getData() = "login" then m.global.account.callFunc("startLink", {})
+end sub

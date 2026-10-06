@@ -9,15 +9,13 @@ sub init()
     m.save = m.top.findNode("save")
     m.watch.observeField("pressed", "onWatch")
     m.save.observeField("pressed", "onSave")
-    m.backdropDelay = m.top.findNode("backdropDelay")
-    m.backdropDelay.observeField("fire", "onBackdropDelay")
+    m.preview = m.top.findNode("preview")
     m.settle = m.top.findNode("settle")
     m.settle.observeField("fire", "onSettled")
     m.top.initialFocus = "watch"
     m.rows = catalogBoardRows()
     m.rawByUrl = {}
     m.shelfByUrl = {}
-    m.metaFetched = {}
     m.top.observeField("active", "onActive")
 end sub
 
@@ -98,52 +96,10 @@ sub onFocusedItem(event as object)
     showHero(item)
 end sub
 
-' Text updates at once; the backdrop waits for focus to rest (0.35 s) so fast
-' scrolling does not download every image.
 sub showHero(item as object)
     m.hero = item
-    logo = m.top.findNode("logo")
-    title = m.top.findNode("heroTitle")
-    logo.uri = item.logo
-    logo.visible = item.logo <> ""
-    title.text = item.title
-    title.visible = item.logo = ""
-    meta = []
-    if item.year <> "" then meta.push(item.year)
-    if item.runtime <> "" then meta.push(item.runtime)
-    if item.genres <> "" then meta.push(item.genres)
-    hasRating = item.rating <> ""
-    m.top.findNode("imdb").visible = hasRating
-    m.top.findNode("imdbLabel").visible = hasRating
-    metaText = m.top.findNode("metaText")
-    if hasRating then meta.unshift(item.rating)
-    metaText.text = meta.join("   ·   ")
-    if hasRating then metaText.translation = [80, 2] else metaText.translation = [0, 2]
-    m.top.findNode("description").text = item.description
-    m.top.findNode("cast").text = item.cast
+    m.preview.item = item
     updateSaveLabel()
-    m.backdropDelay.control = "stop"
-    m.backdropDelay.control = "start"
-    ' Catalog entries often lack details; fetch the meta once per title.
-    if (item.description = "" or item.rating = "") and not m.metaFetched.DoesExist(item.id) and item.type <> "channel"
-        m.metaFetched[item.id] = true
-        kitFetch(catalogMetaUrl(item.type, item.id), "onHeroMeta", { tag: item.id })
-    end if
-end sub
-
-sub onBackdropDelay()
-    if m.hero <> invalid then m.top.findNode("backdrop").uri = m.hero.background
-end sub
-
-sub onHeroMeta(event as object)
-    res = event.getData()
-    if not res.ok or res.json.meta = invalid then return
-    if m.hero = invalid or m.hero.id <> res.tag then return
-    full = catalogItem(res.json.meta)
-    for each key in ["description", "rating", "cast", "runtime", "genres", "logo"]
-        if m.hero[key] = "" then m.hero[key] = full[key]
-    end for
-    showHero(m.hero)
 end sub
 
 sub updateSaveLabel()
@@ -169,7 +125,7 @@ end sub
 ' ---------------------------------------------------------------- actions
 
 sub onWatch()
-    if m.hero <> invalid then appOpenTitle(m.hero)
+    if m.hero <> invalid then appOpenTitle(m.preview.detailed)
 end sub
 
 sub onSave()

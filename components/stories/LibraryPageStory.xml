@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers PreviewPanel -->
+<!-- @steps wait:library,wait:preview,sleep:600,shot:saved,key:down,sleep:900,shot:watched -->
+<component name="LibraryPageStory" extends="LibraryPage">
+</component>

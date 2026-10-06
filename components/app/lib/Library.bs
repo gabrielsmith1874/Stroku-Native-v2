@@ -165,3 +165,38 @@ function libraryWatchedIds(item as dynamic, videos as object) as object
     end for
     return out
 end function
+
+' Library document -> the catalog item shape cards and the preview use.
+function libraryAsItem(doc as object) as object
+    return {
+        id: kitDefault(doc._id, ""),
+        type: kitDefault(doc.type, ""),
+        title: kitDefault(doc.name, ""),
+        poster: kitDefault(doc.poster, ""),
+        background: "",
+        logo: "", year: "", rating: "", runtime: "", genres: "", cast: "", description: ""
+    }
+end function
+
+' {saved, watched}: the two Library rows, newest first (parity section 2.4).
+function libraryRows(library as object) as object
+    saved = []
+    watched = []
+    for each id in library
+        doc = library[id]
+        if libraryIsSaved(doc) then saved.push(doc)
+        if libraryIsWatched(doc) then watched.push(doc)
+    end for
+    out = { saved: [], watched: [] }
+    for each doc in librarySortNewest(saved)
+        item = libraryAsItem(doc)
+        item.progress = libraryProgress(doc)
+        out.saved.push(item)
+    end for
+    for each doc in librarySortNewest(watched)
+        item = libraryAsItem(doc)
+        item.progress = libraryProgress(doc)
+        out.watched.push(item)
+    end for
+    return out
+end function

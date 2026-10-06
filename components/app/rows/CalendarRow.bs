@@ -1,0 +1,54 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.bg = m.top.findNode("bg")
+    m.chip = m.top.findNode("chip")
+    m.day = m.top.findNode("day")
+    m.month = m.top.findNode("month")
+    m.thumb = m.top.findNode("thumb")
+    m.series = m.top.findNode("series")
+    m.title = m.top.findNode("title")
+    m.meta = m.top.findNode("meta")
+    m.header = m.top.findNode("header")
+end sub
+
+sub layout()
+    item = m.top.item
+    if item = invalid then return
+    w = m.top.width
+    h = m.top.rowHeight
+    isHeader = item.kind = "header"
+    for each n in [m.bg, m.chip, m.day, m.month, m.thumb, m.series, m.title, m.meta]
+        n.visible = not isHeader
+    end for
+    m.header.visible = isHeader
+    if isHeader
+        m.header.text = UCase(item.title)
+        m.header.translation = [16, h - 36]
+        return
+    end if
+    m.bg.width = w
+    m.bg.height = h
+    m.day.text = item.day
+    m.month.text = UCase(item.month)
+    m.thumb.uri = item.thumbnail
+    x = 300
+    tw = w - x - 24
+    for each pair in [[m.series, item.series, 22], [m.title, item.title, 50], [m.meta, item.meta, 86]]
+        pair[0].text = pair[1]
+        pair[0].width = tw
+        pair[0].translation = [x, pair[2]]
+    end for
+    paint()
+end sub
+
+sub paint()
+    item = m.top.item
+    if item = invalid or item.kind = "header" then return
+    f = m.top.focused
+    if f then m.bg.color = "surfaceRaised" else m.bg.color = ""
+    m.thumb.maskColor = "bg"
+    if f then m.thumb.maskColor = "surfaceRaised"
+    if kitIsTrue(item.today) then m.chip.color = "accent" else m.chip.color = "surfaceHover"
+    if f then m.title.tone = "text" else m.title.tone = "textMuted"
+end sub

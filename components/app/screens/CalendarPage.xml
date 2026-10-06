@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Calendar tab (parity section 2.5): upcoming and recent episodes of the series in the Stremio library, with a detail panel. OK opens the series. Signed out, a sign-in prompt. -->
+<component name="CalendarPage" extends="KScreen">
+    <children>
+        <KText id="heading" variant="h1" translation="[176, 72]" />
+        <KText id="subtitle" variant="label" tone="textMuted" translation="[176, 140]" width="1000" />
+        <KList id="list" translation="[176, 200]" width="1000" rowHeight="124" gap="10" viewportHeight="830" itemComponent="CalendarRow" visible="false" />
+        <Group id="detail" translation="[1236, 200]" visible="false">
+            <KBox width="588" height="720" radius="24" color="surface" />
+            <KImage id="detailThumb" width="524" height="295" radius="16" translation="[32, 32]" maskColor="surface" />
+            <KText id="detailStatus" variant="overline" tone="accentHover" translation="[32, 352]" width="524" />
+            <KText id="detailTitle" variant="h3" translation="[32, 384]" width="524" wrap="true" maxLines="2" />
+            <KText id="detailSeries" variant="label" tone="textMuted" translation="[32, 474]" width="524" maxLines="1" />
+            <KText id="detailDescription" variant="body" tone="textMuted" translation="[32, 516]" width="524" wrap="true" maxLines="4" />
+            <KText id="detailHint" variant="captionStrong" tone="accentHover" translation="[32, 676]" width="524" />
+        </Group>
+        <KStatus id="status" translation="[410, 300]" visible="false" />
+    </children>
+</component>

@@ -24,12 +24,16 @@
   collection, detail panel, install, share with private-URL protection,
   uninstall, local search, reload), KKeyboard + KInputDialog for text
   entry, and the phone setup server on port 8324 in Main.
+- Library tab (signed-out prompt, preview, saved and previously watched
+  rows), Calendar tab (upcoming and recent episodes of library series,
+  detail panel), and the Stremio link dialog (code, polling, cancel).
 - Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
-  Srt, Addons, Library, Catalogs, Series, Player, SetupHttp. 63 unit tests.
+  Srt, Addons, Library, Catalogs, Series, Player, Calendar, SetupHttp. 68
+  unit tests.
 - Localization: six languages imported from the old app (`design/i18n`),
   `kitTr`/`kitTrFormat`/`kitTrOption`.
 - Gate: `npm run verify` green (gen check, format, lint, build with bslint,
-  unit tests, 12 stories / 26 goldens). `npm run device:check` green on the
+  unit tests, 23 stories with goldens). `npm run device:check` green on the
   TV (`board-focus-moves`, 7 expectations).
 
 ## Open work
@@ -42,12 +46,10 @@ keys or playback):
    add-ons (seek, menus, subtitles, audio, speed, next episode, progress).
    Scenario `open-series-and-streams` exists; playback has no scripted
    check yet.
-2. Fixtures and stories for signed-in states (api.strem.io, link.stremio.com).
-3. Device-check the phone setup server (POST from a phone to
+2. Device-check the phone setup server (POST from a phone to
    http://<roku-ip>:8324) and keyboard entry with the Roku mobile app
    (literal keys).
-5. Account link flow, Library, progress sync, Calendar.
-6. Discover, Search (custom keyboard), Settings, subtitle settings, UI
+3. Discover, Search (custom keyboard), Settings, subtitle settings, UI
    scale, support panel, exit/stop dialogs, deep link.
 
 Other:

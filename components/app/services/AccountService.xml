@@ -22,6 +22,8 @@
         <!-- saveProgress({item, contentId, type, seriesId, positionSec, durationSec, finished, videos}) -->
         <function name="saveProgress" />
         <function name="disconnect" />
+        <!-- reload() re-reads the stored auth key (e.g. after another writer set it) and refreshes. -->
+        <function name="reload" />
     </interface>
     <children>
         <Timer id="poll" duration="3" repeat="true" />
