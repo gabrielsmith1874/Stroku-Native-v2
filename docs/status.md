@@ -51,21 +51,12 @@ Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
 
-1. Verify on the TV: series, streams, and real playback with the owner's
-   add-ons (seek, menus, subtitles, audio, speed, next episode, progress).
-   Scenario `open-series-and-streams` exists; playback has no scripted
-   check yet.
-2. Device-check the phone setup server (POST from a phone to
-   http://<roku-ip>:8324) and keyboard entry with the Roku mobile app
-   (literal keys).
-3. Parity checklist is complete in the emulator. Remaining: device runs of
-   every scenario on the current build, accents in the five translations
-   (Inter has the glyphs; the old strings dropped them), and playback with
-   the owner's add-ons.
-
-Other:
-- Claude Code hooks: block edits to `gen/`, `out/`, goldens; run
-  `verify --fast` on stop.
+1. Run `addon-playback` on the TV (first stream from the owner's add-ons
+   for the first Popular movie: play, pause, resume, fast-forward, stop). It
+   needs a build with `debug=nosync` (this commit or later) so test
+   playback never writes to the owner's Stremio history.
+2. Still manual on the TV: subtitles, audio and speed menus, next episode,
+   and progress sync with a real release; 720p on a Roku player.
 
 ## Not verified
 

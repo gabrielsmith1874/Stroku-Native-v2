@@ -1,10 +1,10 @@
 {
-  "$comment": "Behavior checks on a real Roku (tools/device-check.mjs). Steps follow tools/device.mjs. Keep each scenario short and independent; every one starts with launch.",
+  "$comment": "Behavior checks on a real Roku (tools/device-check.mjs). Steps follow tools/device.mjs. Keep each scenario short and independent; every one starts with launch. Every scenario launches with debug=focus,nosync so playback never writes watch progress to the owner's Stremio account.",
   "scenarios": [
     {
       "name": "shell-board-focus",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -33,7 +33,7 @@
     {
       "name": "shell-back-and-exit-dialog",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -61,7 +61,7 @@
     {
       "name": "open-series-and-streams",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -90,7 +90,7 @@
       "name": "player-overlay-keys",
       "$comment": "Deep-links Apple's public HLS test stream as an external stream, so it needs no add-ons and saves no progress.",
       "params": {
-        "debug": "focus",
+        "debug": "focus,nosync",
         "contentId": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
         "mediaType": "movie"
       },
@@ -124,7 +124,7 @@
     {
       "name": "discover-filter-menu",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -161,7 +161,7 @@
       "name": "quick-actions-and-settings",
       "$comment": "Back on the slider reverts, so the saved UI scale is unchanged.",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -211,7 +211,7 @@
       "name": "settings-language-switch",
       "$comment": "Switches to Spanish and back to English, so it leaves the language as it found it only if it started in English.",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -262,7 +262,7 @@
       "name": "library-signed-in",
       "$comment": "Needs the TV signed in with saved titles and watch history. Read-only: never presses *.",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -294,7 +294,7 @@
       "name": "calendar-signed-in",
       "$comment": "Needs the TV signed in with series in the library. Opens a series and checks Back restores the row.",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -327,7 +327,7 @@
       "name": "search-titles",
       "$comment": "Types \"matrix\" with ECP literal keys (as the Roku mobile app does), submits with Play, and expects Cinemeta results in Discover.",
       "params": {
-        "debug": "focus"
+        "debug": "focus,nosync"
       },
       "steps": [
         "launch",
@@ -355,6 +355,56 @@
         "key:back",
         "sleep:1000",
         "expect:focused=KButton#watch"
+      ]
+    },
+    {
+      "name": "addon-playback",
+      "$comment": "Plays the first stream the owner's add-ons return for the first Popular movie; fails if that release is not Roku-playable.",
+      "params": {
+        "debug": "focus,nosync"
+      },
+      "steps": [
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:down",
+        "sleep:1200",
+        "key:ok",
+        "wait:streams",
+        "sleep:4000",
+        "key:ok",
+        "wait:playing",
+        "sleep:3000",
+        "expect:player=play",
+        "expect:focused=KButton#playPause",
+        "key:play",
+        "sleep:1500",
+        "expect:player=pause",
+        "key:play",
+        "sleep:3000",
+        "expect:player=play",
+        "key:fwd",
+        "sleep:5000",
+        "expect:player=play",
+        "key:back",
+        "sleep:900",
+        "expect:focused=KButton#action_stop",
+        "key:ok",
+        "sleep:2000",
+        "expect:focused=KList#streams",
+        "expect:player=close"
+      ]
+    },
+    {
+      "name": "phone-setup-server",
+      "$comment": "Read-only: only invalid manifest URLs are posted.",
+      "params": {
+        "debug": "focus,nosync"
+      },
+      "steps": [
+        "launch",
+        "wait:board",
+        "expect:setup"
       ]
     }
   ]

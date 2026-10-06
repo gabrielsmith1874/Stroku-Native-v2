@@ -92,6 +92,13 @@ end function
 
 ' Prints "[kit] msg" when the app was launched with debug=focus (KScene sets
 ' the global flag). Use for traces worth keeping in the code.
+' True when the launch args carried debug=...,<name>,...
+function kitDebugFlag(name as string) as boolean
+    g = m.global
+    if g = invalid or not g.hasField("kitDebugFlags") then return false
+    return Instr(1, "," + g.kitDebugFlags + ",", "," + name + ",") > 0
+end function
+
 sub kitDebug(msg as string)
     g = m.global
     if g = invalid or not g.hasField("kitDebug") then return

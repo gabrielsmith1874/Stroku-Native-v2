@@ -12,8 +12,13 @@ end sub
 
 sub onLaunchArgs()
     args = m.top.launchArgs
-    ' debug=focus logs every focus change with its scene rect.
-    m.debugFocus = args <> invalid and args.debug = "focus"
+    ' debug=<flag>[,<flag>]: "focus" logs every focus change with its scene
+    ' rect; apps read their own flags with kitDebugFlag.
+    flags = ""
+    if args <> invalid and args.debug <> invalid then flags = args.debug
+    if not m.global.hasField("kitDebugFlags") then m.global.addField("kitDebugFlags", "string", false)
+    m.global.kitDebugFlags = flags
+    m.debugFocus = kitDebugFlag("focus")
     if not m.global.hasField("kitDebug") then m.global.addField("kitDebug", "boolean", false)
     m.global.kitDebug = m.debugFocus
     ' Story runs acknowledge every key so the harness never races a busy

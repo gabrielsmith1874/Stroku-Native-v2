@@ -171,7 +171,9 @@ end sub
 ' Called by the player every 30 s, on stop, finish, and next episode. Titles
 ' not in the library become temporary history entries.
 sub saveProgress(args as object)
-    if m.authKey = "" then return
+    ' Device checks launch with debug=nosync so test playback never reaches
+    ' the owner's Stremio history.
+    if m.authKey = "" or kitDebugFlag("nosync") then return
     key = args.item.id
     library = m.top.library
     doc = library[key]
