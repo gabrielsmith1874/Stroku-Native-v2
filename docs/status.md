@@ -69,6 +69,10 @@ Other:
 
 ## Not verified
 
+- Since d891d7c, emulator only: HD shape set (D22), translations, the
+  audit fixes in 74def02 (stale lookups, Back during subtitle lookup, *
+  over pushed screens, rail repeat guard, Replay/Rewind scrub). Next device
+  run needs a sideload of the current `out/`.
 - `device:check` is green on the Hisense TV (1080p UI) for build d891d7c:
   shell focus, Back and exit, series and streams, player overlay keys, the
   Discover filter menu, and quick actions plus the Settings scale slider.
