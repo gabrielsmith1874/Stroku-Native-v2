@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Support panel (rail Support, Settings "Support Stroku"): a QR code for the coffee link with the short URL. Done or Back returns. -->
+<component name="SupportScreen" extends="KScreen">
+    <children>
+        <KBox width="1920" height="1080" radius="0" color="bg" />
+        <Group translation="[360, 220]">
+            <KBox width="1200" height="640" radius="32" color="surface" borderColor="border" />
+            <KImage id="qr" uri="pkg:/images/qr/coffee.png" width="420" height="420" radius="20" translation="[64, 110]" maskColor="surface" />
+            <KText id="title" variant="h1" translation="[548, 110]" width="600" />
+            <KText id="message" variant="body" tone="textMuted" translation="[548, 190]" width="590" wrap="true" maxLines="4" lineSpacing="6" />
+            <KText id="scan" variant="captionStrong" tone="accentHover" translation="[548, 360]" width="590" />
+            <KText id="url" variant="h3" translation="[548, 396]" width="590" maxLines="1" />
+            <KButton id="done" variant="primary" icon="check" translation="[548, 470]" />
+        </Group>
+    </children>
+</component>

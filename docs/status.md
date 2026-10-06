@@ -31,13 +31,18 @@
   KMenuDialog dropdowns, 7-column grid, search results as rows), rail
   Search (KInputDialog routed by kind: titles, IMDb id, manifest install,
   direct link), and the `contentId` deep link.
+- Settings tab (General / Interface / Player, detail panel, KMenuDialog
+  choices, live UI scale via KSlider and KScene `uiScale`, language switch
+  that rebuilds the shell), subtitle settings dialog, quick actions on an
+  unused `*` (KScene `handlesOptions`, D21), and the Support panel with a
+  generated QR code (`design/links.json`).
 - Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
-  Srt, Addons, Library, Catalogs, Series, Player, Calendar, SetupHttp. 68
-  unit tests.
+  Srt, Addons, Library, Catalogs, Series, Player, Calendar, Settings,
+  SetupHttp. 73 unit tests.
 - Localization: six languages imported from the old app (`design/i18n`),
   `kitTr`/`kitTrFormat`/`kitTrOption`.
 - Gate: `npm run verify` green (gen check, format, lint, build with bslint,
-  unit tests, 23 stories with goldens). `npm run device:check` green on the
+  unit tests, 31 stories with goldens). `npm run device:check` green on the
   TV (`board-focus-moves`, 7 expectations).
 
 ## Open work
@@ -53,12 +58,12 @@ keys or playback):
 2. Device-check the phone setup server (POST from a phone to
    http://<roku-ip>:8324) and keyboard entry with the Roku mobile app
    (literal keys).
-3. Settings (KTabs + KList + detail panel; KMenuDialog for choices),
-   subtitle settings, quick actions, UI scale, support panel with QR.
+3. Parity checklist is complete in the emulator. Remaining: device runs of
+   every scenario on the current build, accents in the five translations
+   (Inter has the glyphs; the old strings dropped them), and playback with
+   the owner's add-ons.
 
 Other:
-- The Support rail item navigates to SupportScreen, which does not exist
-  yet (KScene logs "unknown screen").
 - Claude Code hooks: block edits to `gen/`, `out/`, goldens; run
   `verify --fast` on stop.
 

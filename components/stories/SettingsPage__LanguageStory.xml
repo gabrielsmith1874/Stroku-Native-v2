@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:settings,sleep:800,key:up,key:right,sleep:600,key:down,key:ok,sleep:700,shot:language-menu,key:down,key:ok,sleep:3500,shot:spanish -->
+<component name="SettingsPage__LanguageStory" extends="SettingsPage">
+</component>

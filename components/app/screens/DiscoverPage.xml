@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @doc Discover tab (parity section 2.2, 2.3): a compact preview over Type / Catalog / Genre filter chips that open dropdowns, and a 7-column grid of the chosen catalog. params {filters: {type, catalog, genre}} presets the filters (Board See All); params {search: text} shows "Results for {text}" as Movies, Series, and Channels rows (an IMDb id resolves to its movie and series). -->
 <component name="DiscoverPage" extends="KScreen">
+    <interface>
+        <!-- KScene (top screen) or the shell (tab) offers it an unused * first. -->
+        <field id="handlesOptions" type="boolean" value="true" />
+        <function name="handleOptions" />
+    </interface>
     <children>
         <PreviewPanel id="preview" compact="true" />
         <Group id="browse">

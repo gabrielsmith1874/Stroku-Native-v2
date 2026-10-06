@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:board,sleep:800,key:options,sleep:700,shot:quick-actions -->
+<component name="ShellScreen__QuickActionsStory" extends="ShellScreen">
+</component>

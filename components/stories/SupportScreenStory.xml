@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:support,sleep:600,shot:panel -->
+<component name="SupportScreenStory" extends="SupportScreen">
+</component>

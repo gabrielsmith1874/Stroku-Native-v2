@@ -2,6 +2,8 @@
 //
 //   gen/          (gitignored, rebuilt on every build)
 //     components/kit/gen/Theme.bs        token tables as BrightScript
+//     components/app/gen/Links.bs        appLinks() from design/links.json
+//     images/qr/<key>.png                QR codes for the links listed in links.qr
 //     components/kit/gen/Stories.bs      story registry scanned from components/stories
 //     images/kit/shape/*.9.png           rounded fills, rings, shadows, corner masks
 //     images/kit/*.png                   gradients, spinner
@@ -15,10 +17,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
 import { Resvg } from '@resvg/resvg-js';
+import QRCode from 'qrcode';
 import { scanComponents, scanStories } from './scan.mjs';
 import { loadI18n, localeSource, i18nDoc } from './gen-i18n.mjs';
 
 const tokens = JSON.parse(fs.readFileSync('design/tokens.json', 'utf8'));
+const links = JSON.parse(fs.readFileSync('design/links.json', 'utf8'));
 const icons = Object.keys(JSON.parse(fs.readFileSync('design/icons.json', 'utf8'))).filter((k) => !k.startsWith('$'));
 
 const GEN = 'gen';
@@ -66,12 +70,16 @@ function main() {
     writeSpinner(path.join(GEN, 'images', 'kit', 'spinner.png'));
     writeChannelArt();
     for (const name of icons) writeIcon(name);
+    for (const key of links.qr) writeQr(path.join(GEN, 'images', 'qr', `${key}.png`), links[key]);
 
     const stories = scanStories();
     fs.writeFileSync(path.join(KITGEN, 'Theme.bs'), themeSource());
     fs.writeFileSync(path.join(KITGEN, 'Stories.bs'), storiesSource(stories));
     const i18n = loadI18n();
     fs.writeFileSync(path.join(KITGEN, 'Locale.bs'), localeSource(i18n));
+    const appGen = path.join(GEN, 'components', 'app', 'gen');
+    fs.mkdirSync(appGen, { recursive: true });
+    fs.writeFileSync(path.join(appGen, 'Links.bs'), linksSource());
 
     const docs = { 'docs/tokens.md': tokensDoc(), 'docs/components.md': componentsDoc(scanComponents()), 'docs/i18n.md': i18nDoc(i18n) };
     let stale = [];
@@ -195,6 +203,41 @@ function writeSpinner(file) {
     const s = 96;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 24 24"><path fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" d="M12 3a9 9 0 1 0 9 9"/></svg>`;
     fs.writeFileSync(file, new Resvg(svg, { fitTo: { mode: 'width', value: s } }).render().asPng());
+}
+
+// Dark modules on white with a 3-module quiet zone: phone cameras need the
+// light border, so the code ignores the app's dark palette.
+function writeQr(file, text) {
+    const { modules } = QRCode.create(text, { errorCorrectionLevel: 'M' });
+    const quiet = 3;
+    const scale = 12;
+    const size = (modules.size + quiet * 2) * scale;
+    const png = new PNG({ width: size, height: size });
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            const mx = Math.floor(x / scale) - quiet;
+            const my = Math.floor(y / scale) - quiet;
+            const dark = mx >= 0 && my >= 0 && mx < modules.size && my < modules.size && modules.get(my, mx);
+            const i = (y * size + x) * 4;
+            png.data[i] = dark ? 11 : 255;
+            png.data[i + 1] = dark ? 10 : 255;
+            png.data[i + 2] = dark ? 24 : 255;
+            png.data[i + 3] = 255;
+        }
+    }
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, PNG.sync.write(png));
+}
+
+function linksSource() {
+    const entries = Object.entries(links).filter(([k]) => !k.startsWith('$') && k !== 'qr');
+    return `' Generated from design/links.json by tools/gen.mjs. Do not edit.
+function appLinks() as object
+    return {
+${entries.map(([k, v]) => `        ${k}: "${v}"`).join(',\n')}
+    }
+end function
+`;
 }
 
 // Home-screen poster, splash, and in-app logo, all composed from the brand

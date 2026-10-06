@@ -1,0 +1,40 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.label = m.top.findNode("label")
+    m.track = m.top.findNode("track")
+    m.fill = m.top.findNode("fill")
+    m.knob = m.top.findNode("knob")
+    m.top.observeField("focusedChild", "render")
+    render()
+end sub
+
+sub render()
+    w = m.top.width
+    span = m.top.max - m.top.min
+    frac = 0
+    if span > 0 then frac = kitClamp((m.top.value - m.top.min) / span, 0, 1)
+    m.label.text = StrI(Int(m.top.value)).Trim() + m.top.suffix
+    m.track.width = w
+    m.fill.width = Int(w * frac)
+    m.knob.translation = [Int(w * frac) - 14, 54]
+    if m.top.hasFocus() then m.knob.color = "accent" else m.knob.color = "text"
+end sub
+
+' Every key is consumed: Up/Down would leave without deciding, so the owner
+' gets committed or cancelled before focus moves on.
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "left" or key = "right"
+        dir = 1
+        if key = "left" then dir = -1
+        m.top.value = kitClamp(m.top.value + dir * m.top.step, m.top.min, m.top.max)
+    else if key = "options"
+        m.top.value = m.top.resetValue
+    else if key = "OK"
+        m.top.committed = true
+    else if key = "back"
+        m.top.cancelled = true
+    end if
+    return true
+end function

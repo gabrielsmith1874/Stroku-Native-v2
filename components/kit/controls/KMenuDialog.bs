@@ -24,7 +24,9 @@ sub layout()
     end if
     items = []
     for i = 0 to options.count() - 1
-        icon = "blank"
+        ' Choice menus keep a check column; action menus (current -1) do not.
+        icon = ""
+        if m.top.current >= 0 then icon = "blank"
         if i = m.top.current then icon = "check"
         items.push({ title: options[i], icon: icon, kind: "value" })
     end for

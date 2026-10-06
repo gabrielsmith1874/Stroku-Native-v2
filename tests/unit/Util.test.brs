@@ -20,5 +20,7 @@ function test_fit_radius_caps_at_half_box() as string
     if err <> "" then return err
     err = assertEqual(kitFitRadius(999, 300, 40, radii), 20, "pill of height 40")
     if err <> "" then return err
-    return assertEqual(kitFitRadius(13, 300, 300, radii), 12, "never above request")
+    err = assertEqual(kitFitRadius(13, 300, 300, radii), 12, "never above request")
+    if err <> "" then return err
+    return assertEqual(kitFitRadius(4, 600, 8, radii), 0, "bars thinner than a 9-patch draw flat")
 end function

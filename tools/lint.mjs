@@ -119,6 +119,37 @@ for (const f of walk('components', '.xml')) {
     }
 }
 
+// findNode searches depth first, so an id that an earlier child component
+// already uses inside itself resolves to that inner node (a KBox "fill" once
+// stole the slider's fill bar).
+const elements = new Map();
+for (const f of walk('components', '.xml')) {
+    const c = parseComponent(f);
+    const body = fs.readFileSync(f, 'utf8').match(/<children>([\s\S]*)<\/children>/);
+    if (c && body) elements.set(c.name, { file: f, list: [...body[1].matchAll(/<(\w+)\b([^>]*)>/g)].map((m) => ({ tag: m[1], id: m[2].match(/\bid="([^"]+)"/)?.[1] })) });
+}
+const innerIds = new Map();
+function idsInside(name, seen = new Set()) {
+    if (innerIds.has(name)) return innerIds.get(name);
+    const ids = new Set();
+    if (elements.has(name) && !seen.has(name)) {
+        seen.add(name);
+        for (const e of elements.get(name).list) {
+            if (e.id) ids.add(e.id);
+            for (const id of idsInside(e.tag, seen)) ids.add(id);
+        }
+    }
+    innerIds.set(name, ids);
+    return ids;
+}
+for (const [, { file, list }] of elements) {
+    const shadowed = new Set();
+    for (const e of list) {
+        if (e.id && shadowed.has(e.id)) report(file, 1, 'id-shadowed', `id "${e.id}" is also used inside an earlier child component, so findNode("${e.id}") finds that one`, 'rename this node');
+        for (const id of idsInside(e.tag)) shadowed.add(id);
+    }
+}
+
 // Stories must target something that exists.
 const allComponents = new Set(walk('components', '.xml').map((f) => parseComponent(f)?.name).filter(Boolean));
 for (const s of scanStories()) {

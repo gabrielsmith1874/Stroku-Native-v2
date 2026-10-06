@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:500,shot:default -->
+<component name="KSliderStory" extends="Group">
+    <children>
+        <KText text="Slider" variant="h1" translation="[120, 80]" />
+        <KSlider id="a" translation="[120, 240]" width="600" min="70" max="110" step="5" value="90" suffix="%" />
+        <KSlider id="b" translation="[120, 420]" width="600" min="0" max="100" value="25" />
+    </children>
+</component>

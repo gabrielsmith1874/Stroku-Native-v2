@@ -403,7 +403,7 @@ Discover and search
 Library and calendar
 - [x] Library signed-out state with Log in
 - [x] Library rows (saved, previously watched), sorted
-- [ ] `*` toggles library everywhere it applies
+- [x] `*` toggles library everywhere it applies
 - [x] Calendar signed-out state
 - [x] Calendar upcoming/recent with detail panel; OK opens series
 
@@ -417,12 +417,12 @@ Addons
 - [x] Persisted URLs reloaded at start-up
 
 Settings
-- [ ] Tabs, headers, detail panel
-- [ ] General rows (account, refresh, disconnect, version, build, links, support)
-- [ ] Interface rows (language, UI scale slider, display, blur)
-- [ ] Player rows (subtitle language, style rows, outline, audio)
-- [ ] Subtitle settings dialog
-- [ ] Quick actions dialog
+- [x] Tabs, headers, detail panel
+- [x] General rows (account, refresh, disconnect, version, build, links, support)
+- [x] Interface rows (language, UI scale slider, display, blur)
+- [x] Player rows (subtitle language, style rows, outline, audio)
+- [x] Subtitle settings dialog
+- [x] Quick actions dialog
 
 Series and streams
 - [x] Episode screen header, season tabs (Specials), episode cards
@@ -457,7 +457,7 @@ Account
 - [x] Disconnect
 
 Other
-- [ ] Support panel with QR
-- [ ] Six languages with English fallback
-- [ ] Manual UI scale
-- [ ] All preferences persisted in registry section `Stroku`
+- [x] Support panel with QR
+- [x] Six languages with English fallback
+- [x] Manual UI scale
+- [x] All preferences persisted in registry section `Stroku`

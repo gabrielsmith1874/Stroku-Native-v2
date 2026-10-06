@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers KSlider -->
+<!-- @steps wait:settings,sleep:800,shot:general,key:up,key:right,sleep:800,shot:interface,key:down,key:down,key:ok,sleep:600,key:left,key:left,sleep:800,shot:scale,key:back,sleep:600,key:down,key:down,key:ok,sleep:600,shot:blur-off -->
+<component name="SettingsPageStory" extends="SettingsPage">
+</component>

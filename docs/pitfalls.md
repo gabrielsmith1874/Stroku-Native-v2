@@ -28,7 +28,8 @@ cause, fix.
   it would silently drop docs and golden screenshots.
 
 - **bsc: "Cannot use reserved word 'run' as an identifier".** A Task's
-  `functionName` cannot be `run`; KFetch uses `fetch`.
+  `functionName` cannot be `run`; KFetch uses `fetch`. Builtins such as `tab`
+  and `pos` are reserved too; bsc reports them, so rename and move on.
 
 ## Emulator vs device
 
@@ -172,3 +173,14 @@ cause, fix.
   `[app] build <sha>-<time>` from `pkg:/build.txt` (written by
   `tools/build.mjs`), and `device.mjs` fails on launch when it differs from
   `out/staging/build.txt`. Rebuild and sideload again on that error.
+- **`findNode` searches depth first, through child components.** A KBox's
+  internal `fill` poster answered a slider's `findNode("fill")`, so the
+  scrubber and slider fills never drew. Kit internals use `kit`-prefixed
+  ids, and lint `id-shadowed` flags ids an earlier child already uses.
+- **A 9-patch cannot draw smaller than its corners plus stretch.** An 8 px
+  bar with radius 4 (16 px patch) rendered as garbage; `kitFitRadius`
+  returns 0 below 16 px so thin shapes draw as flat rectangles.
+- **Focus requests during a modal used to steal focus from it.** A page that
+  opened a dialog and was then focused by the shell lost the dialog's focus.
+  KScene now turns focus requests outside the open modal into the modal's
+  return target.

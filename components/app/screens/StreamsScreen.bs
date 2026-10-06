@@ -209,3 +209,10 @@ sub play(startAt as integer)
         startAt: startAt
     })
 end sub
+
+' * on the no-streams state opens the add-on URL dialog (parity section 1).
+function handleOptions(_args as object) as boolean
+    if not m.status.visible or m.status.title <> kitTr("noStreams.title") then return false
+    appAskManifest()
+    return true
+end function

@@ -3,7 +3,7 @@
 
 - **cards**: KPosterCard
 - **collections**: KGrid, KList, KScrollView, KShelf
-- **controls**: KButton, KChip, KDialog, KInputDialog, KKeyboard, KListItem, KMenuDialog, KRail, KRailItem, KSpinner, KStatus, KSwitch, KTabs, KToast
+- **controls**: KButton, KChip, KDialog, KInputDialog, KKeyboard, KListItem, KMenuDialog, KRail, KRailItem, KSlider, KSpinner, KStatus, KSwitch, KTabs, KToast
 - **core**: KFetch, KScene, KScreen, KStoryHost
 - **primitives**: KBox, KFocusRing, KGradient, KIcon, KImage, KText
 
@@ -252,6 +252,25 @@ Extends `Group`. Story: `ShellScreenStory`.
 | `active` | boolean | `false` | True for the tab whose page is showing. |
 | `pressed` | boolean |  | Fires on OK. |
 
+### KSlider
+
+Horizontal slider with a value label. Focus target: Left/Right step `value` live, * resets it to `resetValue`, OK fires `committed`, Back fires `cancelled` (the owner restores the old value).
+
+Extends `Group`. Story: `KSliderStory`.
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `navigable` | boolean | `true` |  |
+| `min` | float | `0` | Lower end of the range. |
+| `max` | float | `100` | Upper end of the range. |
+| `step` | float | `5` | Change per Left/Right press. |
+| `value` | float | `0` | Current value; changes live while adjusting. |
+| `resetValue` | float | `0` | Value * jumps to. |
+| `suffix` | string | `` | Shown after the number, e.g. "%". |
+| `width` | float | `400` |  |
+| `committed` | boolean |  | Fires on OK. |
+| `cancelled` | boolean |  | Fires on Back. |
+
 ### KSpinner
 
 Indeterminate loading spinner. Runs while visible.
@@ -343,6 +362,7 @@ Extends `Scene`. Story: _none_.
 | `initialScreen` | string | `` | Screen component opened at launch. |
 | `services` | assocarray |  | {globalFieldName: componentName}: non-visual service nodes created at launch and published on m.global, before the first screen. |
 | `exitRequested` | boolean | `false` | Set true (kitExitApp) to close the channel; Main observes it. |
+| `uiScale` | float | `1.0` | Manual overscan scale for everything on screen (1.0 = fit), around the screen center. |
 | `focused` | node |  | The focused node. Read-only. |
 
 Functions: `focusNode()`, `navigate()`, `back()`, `showModal()`, `closeModal()`, `toast()`, `moveFocus()`, `focusInto()`, `popTo()`

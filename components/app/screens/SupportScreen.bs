@@ -1,0 +1,18 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/gen/Links.bs"
+
+sub init()
+    m.top.findNode("title").text = kitTr("dialog.link.coffee.title")
+    m.top.findNode("message").text = kitTr("dialog.link.coffee.message")
+    m.top.findNode("scan").text = UCase(kitTr("dialog.link.coffee.scanHint"))
+    m.top.findNode("url").text = appLinks().coffee.Replace("https://", "")
+    done = m.top.findNode("done")
+    done.text = kitTr("common.done")
+    done.observeField("pressed", "onDone")
+    m.top.initialFocus = "done"
+    kitReady("support")
+end sub
+
+sub onDone()
+    kitBack()
+end sub
