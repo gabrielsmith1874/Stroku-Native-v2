@@ -217,3 +217,9 @@ cause, fix.
   with a Real-Debrid link played twice back to back. The player used to save
   it as watched; a finish under 3 s is now a playback error. The
   `addon-playback` check can still fail this way on the owner's content.
+- **A plain (non-story) emulator launch stalls its fetch tasks.** With
+  `tools/emu.mjs` and no `story` param, the Board's KFetch tasks start but
+  never finish, so `wait:board` times out (dev and release zips alike; the
+  TV is fine). Stories are unaffected except for a rare blank Board. Check a
+  full launch, including the release build, on the TV
+  (`device:check -- --release`).

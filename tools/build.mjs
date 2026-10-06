@@ -15,8 +15,12 @@ const git = (args) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim()
 const dirty = git(['status', '--porcelain']) ? '+dirty' : '';
 fs.writeFileSync(path.join('gen', 'build.txt'), `${git(['rev-parse', '--short', 'HEAD'])}${dirty}-${Date.now().toString(36)}\n`);
 
+// --release leaves out the emulator stories (bsconfig.release.json); it is
+// what tools/package.mjs signs for the Channel Store.
+const release = process.argv.includes('--release');
+const project = release ? 'bsconfig.release.json' : 'bsconfig.json';
 const builder = new ProgramBuilder();
-await builder.run({ project: 'bsconfig.json', retainStagingDir: true, logLevel: 'error' });
+await builder.run({ project, retainStagingDir: true, logLevel: 'error' });
 // The builder already printed each diagnostic.
 if (builder.getDiagnostics().length) process.exit(1);
-console.log('build: out/stroku2.zip');
+console.log(release ? 'build: out/release/stroku2.zip' : 'build: out/stroku2.zip');

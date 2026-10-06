@@ -51,7 +51,7 @@ let failed = 0;
 for (const s of scenarios.filter((x) => !only.length || only.includes(x.name))) {
     const out = path.join('.emu', 'device', `${s.name}.log`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const { errors, results } = await runDevice({ host, params: s.params ?? {}, steps: s.steps, out, anyBuild: args.includes('--any-build') });
+    const { errors, results } = await runDevice({ host, params: s.params ?? {}, steps: s.steps, out, anyBuild: args.includes('--any-build'), release: args.includes('--release') });
     if (errors.length) {
         failed++;
         console.error(`FAIL ${s.name}: ${errors.join(' | ')} (log ${out})`);

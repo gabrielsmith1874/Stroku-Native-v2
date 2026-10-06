@@ -2,8 +2,8 @@
   "$comment": "External links shown in the app. tools/gen.mjs turns this into appLinks() and renders a QR code for each `qr` entry to pkg:/images/qr/<key>.png.",
   "coffee": "https://buymeacoffee.com/gabrielsmith",
   "supportEmail": "gabrielsmith1874@gmail.com",
-  "issues": "https://github.com/gabrielsmith1874/Stroku-Native/issues",
-  "source": "https://github.com/gabrielsmith1874/Stroku-Native",
+  "issues": "https://github.com/gabrielsmith1874/Stroku-Native-v2/issues",
+  "source": "https://github.com/gabrielsmith1874/Stroku-Native-v2",
   "terms": "https://www.stremio.com/tos",
   "privacy": "https://www.stremio.com/privacy",
   "qr": ["coffee"]

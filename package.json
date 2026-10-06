@@ -18,7 +18,8 @@
     "new": "node tools/new.mjs",
     "sideload": "npm run build && node tools/sideload.mjs",
     "device:check": "node tools/device-check.mjs",
-    "device": "node tools/device.mjs"
+    "device": "node tools/device.mjs",
+    "package": "node tools/package.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
