@@ -6,6 +6,12 @@ function kitScene() as object
     return m.top.getScene()
 end function
 
+' True once this component's screen was closed. Network answers still reach a
+' closed screen, so async handlers that navigate or focus check this first.
+function kitDetached() as boolean
+    return m.top.getScene() = invalid
+end function
+
 sub kitFocus(node as object)
     kitScene().callFunc("focusNode", node)
 end sub

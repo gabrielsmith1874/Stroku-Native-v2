@@ -1,3 +1,5 @@
+import "pkg:/components/kit/gen/Locale.bs"
+
 sub init()
     m.top.functionName = "fetch"
 end sub
@@ -34,7 +36,7 @@ sub fetch()
         started = xfer.AsyncGetToString()
     end if
     if not started
-        res.error = "The request could not be started. (" + host + ")"
+        res.error = kitTr("fetch.notStarted") + " (" + host + ")"
         m.top.response = res
         return
     end if
@@ -42,7 +44,7 @@ sub fetch()
     msg = wait(timeoutMs, port)
     if msg = invalid
         xfer.AsyncCancel()
-        res.error = "The request timed out after " + StrI(Int(timeoutMs / 1000)).Trim() + " seconds. (" + host + ")"
+        res.error = kitTrFormat("fetch.timeout", [Int(timeoutMs / 1000)]) + " (" + host + ")"
     else if type(msg) = "roUrlEvent"
         res.status = msg.GetResponseCode()
         body = msg.GetString()
@@ -52,14 +54,16 @@ sub fetch()
             res.ok = true
         else if res.status >= 200 and res.status < 300
             if body = ""
-                res.error = "Empty HTTP " + StrI(res.status).Trim() + " response. (" + host + ")"
+                res.error = kitTrFormat("fetch.empty", [res.status]) + " (" + host + ")"
             else
                 res.json = ParseJson(body)
                 res.ok = res.json <> invalid
-                if not res.ok then res.error = "Invalid JSON with HTTP " + StrI(res.status).Trim() + ". (" + host + ")"
+                if not res.ok then res.error = kitTrFormat("fetch.invalidJson", [res.status]) + " (" + host + ")"
             end if
         else if res.status > 0
-            res.error = "HTTP " + StrI(res.status).Trim() + " (" + host + ")"
+            reason = msg.GetFailureReason()
+            if reason = "" then res.error = kitTrFormat("fetch.http", [res.status]) else res.error = kitTrFormat("fetch.httpReason", [res.status, reason])
+            res.error += " (" + host + ")"
         else
             res.error = msg.GetFailureReason() + " (" + host + ")"
         end if

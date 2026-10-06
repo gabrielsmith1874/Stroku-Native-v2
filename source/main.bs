@@ -11,11 +11,12 @@ sub Main(args as object)
     scene.observeField("exitRequested", port)
     globalNode = screen.getGlobalNode()
     globalNode.addField("setupAddress", "string", false)
+    ' The server starts before the shell so it can announce the address.
+    server = setupStart(port)
+    if server <> invalid then globalNode.setupAddress = server.url
     scene.services = { settings: "SettingsService", addons: "AddonService", account: "AccountService" }
     scene.initialScreen = "ShellScreen"
     scene.launchArgs = args
-    server = setupStart(port)
-    if server <> invalid then globalNode.setupAddress = server.url
     while true
         msg = wait(0, port)
         t = type(msg)

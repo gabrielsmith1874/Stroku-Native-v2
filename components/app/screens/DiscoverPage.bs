@@ -29,6 +29,7 @@ sub init()
     m.filters = { type: "movie", catalog: "Popular", genre: "None" }
     m.items = []
     m.top.initialFocus = "grid"
+    m.global.account.observeFieldScoped("library", "onLibrary")
     m.top.observeField("active", "onActive")
     m.top.observeField("params", "onParams")
 end sub
@@ -98,7 +99,7 @@ sub onCatalog(event as object)
     end if
     m.status.visible = false
     m.grid.visible = true
-    m.grid.items = m.items
+    m.grid.items = annotate(m.items)
     onGridFocus()
     kitReady("discover")
 end sub
@@ -213,7 +214,7 @@ sub onSearchAnswer(event as object)
         found = m.answers[kind]
         shelf.visible = found <> invalid and found.count() > 0
         if shelf.visible
-            shelf.items = found
+            shelf.items = annotate(found)
             shelf.translation = [0, y]
             y += 470
             if first = invalid then first = shelf
@@ -228,7 +229,8 @@ sub onSearchAnswer(event as object)
     m.top.findNode("page").callFunc("updateVisibility", {})
     m.preview.item = first.items[0]
     m.top.initialFocus = first.id
-    kitFocusInto(m.top)
+    ' Results arriving late never pull focus back from the rail (parity section 1).
+    if m.top.isInFocusChain() then kitFocusInto(m.top)
     kitReady("discover")
 end sub
 
@@ -244,6 +246,20 @@ end sub
 sub onShelfContext(event as object)
     item = event.getRoSGNode().focusedItem
     if item <> invalid then m.global.account.callFunc("toggleLibrary", { item: item })
+end sub
+
+' Library badge and progress, refreshed when the library changes.
+function annotate(items as object) as object
+    return libraryAnnotate(items, m.global.account.library)
+end function
+
+sub onLibrary()
+    if m.mode = "browse" and m.items.count() > 0 then m.grid.callFunc("refreshItems", annotate(m.items))
+    if m.mode = "results" and m.answers <> invalid
+        for each kind in m.answers
+            if m.rows[kind].visible then m.rows[kind].callFunc("refreshItems", annotate(m.answers[kind]))
+        end for
+    end if
 end sub
 
 ' ---------------------------------------------------------------- layout

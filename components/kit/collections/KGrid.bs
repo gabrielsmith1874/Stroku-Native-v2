@@ -39,6 +39,17 @@ sub appendItems(items as object)
     updateWindow()
 end sub
 
+sub refreshItems(items as object)
+    if items = invalid or items.count() <> m.items.count()
+        m.top.items = items
+        return
+    end if
+    m.items = items
+    for i = 0 to m.cards.count() - 1
+        m.cards[i].item = items[i]
+    end for
+end sub
+
 function cellPosition(i as integer) as object
     cols = m.top.columns
     return [(i mod cols) * (m.top.itemWidth + m.top.gap), Int(i / cols) * m.top.rowStride]

@@ -77,6 +77,28 @@ function librarySortNewest(items as object) as object
 end function
 
 ' Fraction watched for a card, or 0 outside (0, 0.9).
+' Locale key for what * does to a title: connect, add, or remove.
+function libraryActionKey(doc as dynamic, signedIn as boolean) as string
+    if not signedIn then return "library.action.connect"
+    if libraryIsSaved(doc) then return "library.action.remove"
+    return "library.action.add"
+end function
+
+' Copies of catalog items with the library badge and progress poster cards
+' show (parity section 2.1).
+function libraryAnnotate(items as object, library as object) as object
+    out = []
+    for each it in items
+        copy = {}
+        copy.append(it)
+        doc = library[it.id]
+        if libraryIsSaved(doc) then copy.badge = "bookmark" else copy.badge = ""
+        copy.progress = libraryProgress(doc)
+        out.push(copy)
+    end for
+    return out
+end function
+
 function libraryProgress(item as dynamic) as float
     if item = invalid or item.state = invalid then return 0
     d = kitDefault(item.state.duration, 0)

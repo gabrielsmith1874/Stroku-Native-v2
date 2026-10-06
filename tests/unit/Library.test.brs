@@ -105,3 +105,29 @@ function test_library_rows_split_and_sort() as string
     if err <> "" then return err
     return assertEqual(rows.watched[1].progress, 0.1, "progress carried")
 end function
+
+function test_annotate_marks_saved_and_progress_without_mutating() as string
+    lib = {
+        a: { _id: "a", removed: false, temp: false, state: { timeOffset: 50, duration: 100 } },
+        b: { _id: "b", removed: false, temp: true, state: { timeOffset: 10, duration: 100 } }
+    }
+    items = [{ id: "a", title: "A" }, { id: "b", title: "B" }, { id: "z", title: "Z" }]
+    out = libraryAnnotate(items, lib)
+    err = assertEqual(out[0].badge + "|" + out[1].badge + "|" + out[2].badge, "bookmark||", "badges")
+    if err <> "" then return err
+    err = assertEqual(out[1].progress, 0.1, "history-only title still shows progress")
+    if err <> "" then return err
+    return assertEqual(items[0].badge = invalid, true, "input untouched")
+end function
+
+function test_star_action_follows_sign_in_and_saved_state() as string
+    saved = { _id: "a", removed: false, temp: false }
+    history = { _id: "b", removed: false, temp: true }
+    err = assertEqual(libraryActionKey(saved, false), "library.action.connect", "signed out")
+    if err <> "" then return err
+    err = assertEqual(libraryActionKey(saved, true), "library.action.remove", "saved")
+    if err <> "" then return err
+    err = assertEqual(libraryActionKey(history, true), "library.action.add", "history only")
+    if err <> "" then return err
+    return assertEqual(libraryActionKey(invalid, true), "library.action.add", "unknown title")
+end function

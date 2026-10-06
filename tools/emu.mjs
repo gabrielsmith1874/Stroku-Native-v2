@@ -6,6 +6,8 @@
 //
 // Steps:
 //   wait:<marker>   wait until the app prints "[emu] <marker>" (default timeout 20s)
+//   waitnew:<marker> same, counting only output since the last key (a marker
+//                   that already appeared, such as a reload of the same page)
 //   key:<name>      send a remote key (up/down/left/right/select/back/info/...)
 //   sleep:<ms>      fixed delay, for animations
 //   shot:<name>     save <out>/<name>.png at 1920x1080
@@ -53,11 +55,14 @@ export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [],
             globalThis.brs.execute('stroku2.zip', buf.buffer, { entryPoint: true, debugOnCrash: false }, map);
         }, { b64, params });
 
+        let sinceKey = 0;
         for (const step of steps) {
             const [kind, ...rest] = step.split(':');
             const arg = rest.join(':');
             if (kind === 'wait') await waitForMarker(page, logs, errors, arg);
+            else if (kind === 'waitnew') await waitForMarker(page, logs, errors, arg, 20000, sinceKey);
             else if (kind === 'key') {
+                sinceKey = logs.length;
                 // sendKeyPress holds the key down for 300 ms by default; a press
                 // that starts while the previous key is still down is swallowed.
                 await sendKey(page, logs, errors, arg, Boolean(params.story));
@@ -156,10 +161,10 @@ function isBrsError(text) {
     return /BRIGHTSCRIPT: ERROR|Runtime Error|Syntax Error|\bcrashed\b|Backtrace:|Error creating XML component|EXIT_BRIGHTSCRIPT_CRASH|attempted with invalid|\[kit\] (unknown|navigate: unknown)/i.test(text);
 }
 
-async function waitForMarker(page, logs, errors, marker, timeout = 20000) {
+async function waitForMarker(page, logs, errors, marker, timeout = 20000, from = 0) {
     const needle = `[emu] ${marker}`;
     const start = Date.now();
-    while (!logs.some((l) => l.includes(needle))) {
+    while (!logs.slice(from).some((l) => l.includes(needle))) {
         if (errors.length) return;
         if (Date.now() - start > timeout) {
             errors.push(`timeout waiting for marker "${marker}"`);

@@ -7,7 +7,7 @@
         <function name="handleOptions" />
     </interface>
     <children>
-        <PreviewPanel id="preview" compact="true" />
+        <PreviewPanel id="preview" compact="true" starHint="true" />
         <Group id="browse">
             <Group id="chips" translation="[176, 372]">
                 <KChip id="chipType" icon="film" />

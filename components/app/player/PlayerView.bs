@@ -237,9 +237,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
         hideOverlay()
         return true
     end if
+    ' On a button, Replay/Rewind start scrubbing like they do with the overlay
+    ' hidden; on the scrubber itself, it nudges the target.
     if key = "replay" or key = "rewind"
-        kitFocus(m.scrubber)
-        return false
+        seconds = -10
+        if key = "rewind" then seconds = -30
+        scrubBy(seconds)
+        return true
     end if
     restartHideTimer()
     return false

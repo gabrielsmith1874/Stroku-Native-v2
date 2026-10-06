@@ -46,7 +46,13 @@ sub onActive()
         m.top.initialFocus = "watch"
         showTab("board")
         kitScene().uiScale = Val(m.global.settings.prefs.uiScalePercent) / 100
+        ' Launch announces the phone setup address (parity section 0); a rebuild
+        ' after a language change does not.
         p = m.top.params
+        if m.global.hasField("setupAddress") and (p = invalid or p.openTab = invalid)
+            address = m.global.setupAddress
+            if address <> "" then kitToast(kitTrFormat("setup.address", [address]), { icon: "phone" }) else kitToast(kitTr("setup.unavailable"), { icon: "phone" })
+        end if
         ' A language change rebuilds the shell and returns to Settings.
         if p <> invalid and p.openTab <> invalid then openTab({ id: p.openTab, params: p })
         ' Deep link (parity section 0): only an http(s) contentId, at launch.
@@ -165,7 +171,8 @@ end sub
 ' * that no page used opens the quick actions (parity section 1).
 function handleOptions(_args as object) as boolean
     page = m.byId[m.top.tab]
-    if page <> invalid and kitIsTrue(page.handlesOptions) and page.callFunc("handleOptions", {}) = true then return true
+    ' Only the visible tab gets * first; under a pushed screen it is hidden.
+    if m.top.active and page <> invalid and kitIsTrue(page.handlesOptions) and page.callFunc("handleOptions", {}) = true then return true
     account = m.global.account
     count = m.global.addons.addons.count()
     addLabel = kitTr("dialog.quickActions.addAddon")
@@ -201,6 +208,7 @@ sub onQuickAction(event as object)
     else if id = "addon"
         appAskManifest()
     else if id = "subtitles"
-        openTab({ id: "settings", params: { section: "player", subtitles: true } })
+        ' Quick actions also open over pushed screens, so return to the shell.
+        appOpenTab("settings", { section: "player", subtitles: true })
     end if
 end sub

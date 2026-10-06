@@ -10,8 +10,14 @@ sub init()
     m.list.handlesContext = true
     m.status.observeField("action", "onStatusAction")
     m.top.initialFocus = "streams"
+    ' Each lookup gets a generation; answers from an older one are dropped.
+    m.gen = 0
     m.top.observeField("active", "onActive")
 end sub
+
+function stale(tag as object) as boolean
+    return kitDetached() or tag.gen <> m.gen
+end function
 
 sub onActive()
     if not m.top.active or m.p <> invalid then return
@@ -29,6 +35,7 @@ sub onActive()
 end sub
 
 sub onAddonsPending()
+    if kitDetached() then return
     if m.global.addons.pending = 0 and m.lookupStarted <> true then lookup()
 end sub
 
@@ -47,15 +54,17 @@ sub lookup()
     end if
     showStatus("loading", kitTrFormat("status.streams.finding", [m.matching.count()]), "")
     m.remaining = m.matching.count()
+    m.gen += 1
     for i = 0 to m.matching.count() - 1
         url = addonResourceUrl(m.matching[i], "stream", m.p.type, m.p.id)
-        kitFetch(url, "onStreams", { tag: i, timeoutMs: 45000 })
+        kitFetch(url, "onStreams", { tag: { i: i, gen: m.gen }, timeoutMs: 45000 })
     end for
 end sub
 
 sub onStreams(event as object)
     res = event.getData()
-    addon = m.matching[res.tag]
+    if stale(res.tag) then return
+    addon = m.matching[res.tag.i]
     if res.ok and type(res.json.streams) = "roArray"
         found = streamFilterPlayable(res.json.streams, addon.manifest.name)
         m.streams.append(found.streams)
@@ -150,22 +159,38 @@ sub onStreamSelected(event as object)
     end if
     showStatus("loading", kitTrFormat("status.subtitles.finding", [m.subAddons.count()]), "")
     m.subRemaining = m.subAddons.count()
+    m.gen += 1
+    m.findingSubtitles = true
     for i = 0 to m.subAddons.count() - 1
         url = addonResourceUrl(m.subAddons[i], "subtitles", m.p.type, m.p.id)
-        kitFetch(url, "onSubtitles", { tag: i })
+        kitFetch(url, "onSubtitles", { tag: { i: i, gen: m.gen } })
     end for
 end sub
 
 sub onSubtitles(event as object)
     res = event.getData()
+    if stale(res.tag) then return
     if res.ok and type(res.json.subtitles) = "roArray"
         for each s in res.json.subtitles
-            if s <> invalid and s.url <> invalid then m.subtitles.push({ url: s.url, lang: kitDefault(s.lang, ""), addon: m.subAddons[res.tag].manifest.name })
+            if s <> invalid and s.url <> invalid then m.subtitles.push({ url: s.url, lang: kitDefault(s.lang, ""), addon: m.subAddons[res.tag.i].manifest.name })
         end for
     end if
     m.subRemaining -= 1
-    if m.subRemaining = 0 then offerResume()
+    if m.subRemaining = 0
+        m.findingSubtitles = false
+        offerResume()
+    end if
 end sub
+
+' Back while subtitles load cancels back to the picker (parity section 4);
+' otherwise KScene closes the screen.
+function handleBack(_args as object) as boolean
+    if m.findingSubtitles <> true then return false
+    m.findingSubtitles = false
+    m.gen += 1
+    showList()
+    return true
+end function
 
 sub offerResume()
     key = m.p.item.id

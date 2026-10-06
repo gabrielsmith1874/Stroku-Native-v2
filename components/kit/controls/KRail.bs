@@ -16,6 +16,8 @@ sub init()
     m.logo.translation = [(w - 64) / 2, theme.layout.safeY]
     m.avatar = m.top.findNode("avatar")
     m.avatar.translation = [(w - 48) / 2, theme.layout.safeY + 88]
+    m.stockAvatar = m.top.findNode("stockAvatar")
+    m.stockAvatar.translation = m.avatar.translation
     m.list.translation = [(w - 72) / 2, 240]
     m.itemNodes = []
 end sub
@@ -23,6 +25,8 @@ end sub
 sub onAvatar()
     m.avatar.uri = m.top.avatarUri
     m.avatar.visible = m.top.avatarUri <> ""
+    ' Signed out, or an account without a picture, shows a stock icon.
+    m.stockAvatar.visible = not m.avatar.visible
 end sub
 
 sub onLogo()
@@ -54,6 +58,10 @@ sub onActive()
     end for
 end sub
 
+' A second activation within 250 ms is a key repeat, not a choice (parity
+' section 1).
 sub onItemPressed(event as object)
+    if m.lastPress <> invalid and m.lastPress.TotalMilliseconds() < 250 then return
+    m.lastPress = CreateObject("roTimespan")
     m.top.activated = event.getRoSGNode().tabId
 end sub

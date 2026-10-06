@@ -194,3 +194,10 @@ cause, fix.
 - **New English strings silently fell back to English in five locales.** 38
   keys added during the rebuild were never translated. Lint `i18n-missing`
   now fails until every locale has every key (same ASCII style).
+- **A story `wait:` matches markers printed before the step.** After a key
+  that reloads the same page (a Discover filter change), use
+  `waitnew:<marker>`, which counts only output since the last key.
+- **Network answers still reach a closed screen.** KFetch callbacks run after
+  Back removed the screen, so a late answer could open the player. Async
+  handlers that navigate or focus return early on `kitDetached()`, and
+  lookups carry a generation so an older batch is ignored.
