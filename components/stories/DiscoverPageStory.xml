@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @covers KMenuDialog -->
-<!-- @steps wait:discover,sleep:1200,shot:grid,key:down,sleep:700,shot:second-row,key:up,key:up,sleep:500,key:ok,sleep:700,shot:type-menu,key:down,key:ok,sleep:2500,shot:series -->
+<!-- @steps wait:discover,sleep:1200,shot:grid,key:down,sleep:700,shot:second-row,key:up,key:up,sleep:500,key:ok,sleep:700,shot:type-menu,key:down,key:ok,waitnew:discover,sleep:1200,shot:series -->
 <component name="DiscoverPageStory" extends="DiscoverPage">
 </component>

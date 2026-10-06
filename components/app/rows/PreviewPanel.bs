@@ -70,6 +70,20 @@ sub render()
     m.top.findNode("description").text = item.description
     m.top.findNode("cast").text = item.cast
     m.top.detailed = item
+    renderHint()
+end sub
+
+sub renderHint()
+    hint = m.top.findNode("hint")
+    hint.visible = m.top.starHint and m.current <> invalid
+    if not hint.visible then return
+    if m.watchingAccount <> true
+        m.watchingAccount = true
+        m.global.account.observeFieldScoped("library", "renderHint")
+        m.global.account.observeFieldScoped("signedIn", "renderHint")
+    end if
+    account = m.global.account
+    hint.text = "*   " + UCase(kitTr(libraryActionKey(account.library[m.current.id], account.signedIn)))
 end sub
 
 sub onDelay()

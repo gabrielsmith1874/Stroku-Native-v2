@@ -66,20 +66,10 @@ sub onCatalog(event as object)
     end if
 end sub
 
-' Library badge and progress per parity section 2.1.
 function annotate(items as object) as object
     library = {}
     if m.global.account <> invalid then library = m.global.account.library
-    out = []
-    for each it in items
-        copy = {}
-        copy.append(it)
-        doc = library[it.id]
-        if libraryIsSaved(doc) then copy.badge = "bookmark" else copy.badge = ""
-        copy.progress = libraryProgress(doc)
-        out.push(copy)
-    end for
-    return out
+    return libraryAnnotate(items, library)
 end function
 
 sub onLibrary()
@@ -104,18 +94,10 @@ sub showHero(item as object)
 end sub
 
 sub updateSaveLabel()
-    doc = invalid
-    if m.global.account <> invalid then doc = m.global.account.library[m.hero.id]
-    if m.global.account = invalid or not m.global.account.signedIn
-        m.save.text = kitTr("library.action.connect")
-        m.save.icon = "user"
-    else if libraryIsSaved(doc)
-        m.save.text = kitTr("library.action.remove")
-        m.save.icon = "check"
-    else
-        m.save.text = kitTr("library.action.add")
-        m.save.icon = "plus"
-    end if
+    account = m.global.account
+    key = libraryActionKey(account.library[m.hero.id], account.signedIn)
+    m.save.text = kitTr(key)
+    m.save.icon = { "library.action.connect": "user", "library.action.remove": "check", "library.action.add": "plus" }[key]
     layoutActions()
 end sub
 

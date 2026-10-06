@@ -374,6 +374,21 @@ Support panel: "Support Stroku", QR for `https://buymeacoffee.com/gabrielsmith`,
 OK or Back closes (ignore OK within 400 ms of opening).
 UI scale: manual 70 to 110% on top of the automatic fit.
 
+## Deliberate differences in Stroku 2
+
+Decided changes, not gaps; audits should not flag them.
+
+- Search results show as Movies / Series / Channels rows, not one grid.
+- Discover filters are chips with dropdown menus; there is no separate
+  filters dialog, and * away from a poster moves focus to the chips.
+- Player tab style rows (text size, color, background, outline) open a
+  picker directly instead of the subtitle dialog; * still opens the dialog.
+- Board row titles read "Popular movies" rather than "Popular - Movie";
+  genre "None" reads "Any". Genre names are Cinemeta values, not translated.
+- The fetched-details cache is per preview panel (Board, Library,
+  Discover), so a title can be fetched once per panel per session.
+- User-Agent is `Stroku/2.0 Roku`.
+
 ## Checklist
 
 Ticked items have a story and goldens. Player items are verified in the

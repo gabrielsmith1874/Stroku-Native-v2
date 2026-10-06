@@ -368,10 +368,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if key = "up" or key = "down" or key = "left" or key = "right" then return moveFocus(key)
     if key = "back" then return back()
-    ' Like Back, a screen can claim an options (*) key nothing else used.
-    top = topScreen()
-    if key = "options" and lastGroup(m.overlays) = invalid and top <> invalid and kitIsTrue(top.handlesOptions)
-        return top.callFunc("handleOptions", {}) = true
+    ' Like Back, screens can claim an options (*) key nothing else used; the
+    ' top one is asked first, then the ones below (the shell's quick actions).
+    if key = "options" and lastGroup(m.overlays) = invalid
+        stack = groups(m.screens)
+        for i = stack.count() - 1 to 0 step -1
+            if kitIsTrue(stack[i].handlesOptions) and stack[i].callFunc("handleOptions", {}) = true then return true
+        end for
     end if
     return false
 end function

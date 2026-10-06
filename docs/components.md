@@ -46,7 +46,7 @@ Extends `Group`. Story: `KGridStory`.
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
 | `composite` | boolean | `true` |  |
 
-Functions: `focusRect()`, `focusEnter()`, `appendItems()`
+Functions: `focusRect()`, `focusEnter()`, `refreshItems()`, `appendItems()`
 
 ### KList
 
@@ -228,7 +228,7 @@ Extends `Group`. Story: `DiscoverPageStory`.
 
 ### KRail
 
-Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). Observe `activated` for the chosen tab id.
+Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
 
 Extends `Group`. Story: `ShellScreenStory`.
 

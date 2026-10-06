@@ -24,6 +24,7 @@ end sub
 
 sub onMeta(event as object)
     res = event.getData()
+    if kitDetached() then return
     if not res.ok or res.json.meta = invalid
         err = res.error
         if err = "" then err = kitTr("episodes.noneReturned")

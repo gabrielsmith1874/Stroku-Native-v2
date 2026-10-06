@@ -35,6 +35,8 @@
         <field id="composite" type="boolean" value="true" />
         <function name="focusRect" />
         <function name="focusEnter" />
+        <!-- refreshItems(items): same length, new data (badges, progress) without rebuilding cards. -->
+        <function name="refreshItems" />
         <!-- Append more items without rebuilding (pagination). -->
         <function name="appendItems" />
     </interface>

@@ -8,6 +8,8 @@
         <field id="backdropHeight" type="float" value="760" onChange="layout" />
         <!-- Hides description and cast (Discover). -->
         <field id="compact" type="boolean" value="false" onChange="layout" />
+        <!-- Shows "*  Add to Library / Remove / Connect Stremio" for the title (Discover, which has no buttons). -->
+        <field id="starHint" type="boolean" value="false" onChange="renderHint" />
         <!-- The item after details were filled in. Read-only. -->
         <field id="detailed" type="assocarray" />
     </interface>
@@ -24,6 +26,7 @@
         </Group>
         <KText id="description" variant="body" tone="textMuted" translation="[176, 342]" width="900" wrap="true" maxLines="3" lineSpacing="6" />
         <KText id="cast" variant="caption" tone="textSubtle" translation="[176, 462]" width="900" maxLines="1" />
+        <KText id="hint" variant="captionStrong" tone="textSubtle" translation="[176, 336]" width="900" maxLines="1" visible="false" />
         <Timer id="backdropDelay" duration="0.35" repeat="false" />
     </children>
 </component>
