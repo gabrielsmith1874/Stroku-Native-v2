@@ -86,6 +86,23 @@ for (const file of allSource) {
     });
 }
 
+// KList hides rows that are not wholly inside its viewport, so a viewport that
+// ends partway through a row hides a row the user expects to see (the series
+// episode list showed two of three).
+for (const file of walk('components', '.xml')) {
+    fs.readFileSync(file, 'utf8').split('\n').forEach((text, i) => {
+        if (!/<KList\b/.test(text)) return;
+        const num = (k, d) => Number(text.match(new RegExp(`\\b${k}="([0-9.]+)"`))?.[1] ?? d);
+        const row = num('rowHeight', 88);
+        const gap = num('gap', 12);
+        const view = num('viewportHeight', 720);
+        const whole = Math.floor((view + gap) / (row + gap));
+        // The next row starts one gap below the last whole one.
+        const visible = view - whole * (row + gap);
+        if (visible > row / 2) report(file, i + 1, 'list-partial-row', `viewport ${view} fits ${whole} rows of ${row}+${gap} and hides a row that is ${Math.round((visible / row) * 100)}% visible`, 'size rowHeight, gap, and viewportHeight so whole rows fit');
+    });
+}
+
 // God files are how the old app became unmaintainable (D1).
 const MAX_LINES = 400;
 for (const file of walk('components', '.bs')) {

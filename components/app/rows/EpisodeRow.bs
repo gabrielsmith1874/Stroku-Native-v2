@@ -21,6 +21,7 @@ sub layout()
     h = m.top.rowHeight
     m.bg.width = w
     m.bg.height = h
+    m.top.findNode("thumbArt").translation = [16, (h - 164) / 2]
     m.ring.boxWidth = w
     m.ring.boxHeight = h
     x = 16 + 292 + 32
