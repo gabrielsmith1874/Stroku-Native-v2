@@ -6,6 +6,8 @@
         <field id="params" type="assocarray" />
         <!-- True while this is the top screen. -->
         <field id="active" type="boolean" value="false" />
+        <!-- True while a tab page's shell is covered by a pushed screen (ShellScreen mirrors it); the page stays active. -->
+        <field id="covered" type="boolean" value="false" />
         <!-- id of the node to focus first; empty picks the top-left focusable. -->
         <field id="initialFocus" type="string" value="" />
         <!-- Screens remember their last focused node for back navigation. -->

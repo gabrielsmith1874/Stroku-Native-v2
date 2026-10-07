@@ -381,6 +381,7 @@ Extends `Group`. Story: _none_.
 | --- | --- | --- | --- |
 | `params` | assocarray |  | Arguments passed to kitNavigate. |
 | `active` | boolean | `false` | True while this is the top screen. |
+| `covered` | boolean | `false` | True while a tab page's shell is covered by a pushed screen (ShellScreen mirrors it); the page stays active. |
 | `initialFocus` | string | `` | id of the node to focus first; empty picks the top-left focusable. |
 | `focusMemory` | boolean | `true` | Screens remember their last focused node for back navigation. |
 | `lastFocused` | node |  |  |

@@ -21,6 +21,9 @@ function stale(tag as object) as boolean
 end function
 
 sub onActive()
+    ' Back from the player: OK presses buffered while it stopped must not
+    ' start the stream again.
+    if m.top.active and m.p <> invalid then m.returned = CreateObject("roTimespan")
     if not m.top.active or m.p <> invalid then return
     m.p = m.top.params
     m.top.findNode("backdrop").uri = kitDefault(m.p.item.background, "")
@@ -180,6 +183,7 @@ end sub
 ' ---------------------------------------------------------------- subtitles, resume, play
 
 sub onStreamSelected(event as object)
+    if m.returned <> invalid and m.returned.TotalMilliseconds() < 1500 then return
     m.streamIndex = event.getData()
     m.subtitles = []
     m.subAddons = []

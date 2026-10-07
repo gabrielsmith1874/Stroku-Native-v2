@@ -13,6 +13,7 @@ sub init()
     m.inFlight = 0
     m.top.initialFocus = "list"
     m.top.observeField("active", "onActive")
+    m.top.observeField("covered", "onShown")
 end sub
 
 sub onActive()
@@ -21,10 +22,25 @@ sub onActive()
         m.started = true
         m.top.findNode("heading").text = kitTr("calendar.title")
         account = m.global.account
-        account.observeFieldScoped("library", "refresh")
+        account.observeFieldScoped("library", "onLibrary")
         account.observeFieldScoped("signedIn", "refresh")
     end if
     refresh()
+end sub
+
+' Library changes (every progress save) only redraw a page someone can see;
+' a hidden or covered page catches up when shown.
+sub onLibrary()
+    if not m.top.active or m.top.covered
+        m.libraryStale = true
+        return
+    end if
+    m.libraryStale = false
+    refresh()
+end sub
+
+sub onShown()
+    if m.libraryStale = true then onLibrary()
 end sub
 
 ' Fetches series metas (at most 24 per session, 4 at a time) and renders

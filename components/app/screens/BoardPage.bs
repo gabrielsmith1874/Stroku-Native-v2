@@ -17,9 +17,11 @@ sub init()
     m.rawByUrl = {}
     m.shelfByUrl = {}
     m.top.observeField("active", "onActive")
+    m.top.observeField("covered", "onShown")
 end sub
 
 sub onActive()
+    onShown()
     if not m.top.active or m.started = true then return
     m.started = true
     m.watch.text = kitTr("board.watch")
@@ -72,11 +74,26 @@ function annotate(items as object) as object
     return libraryAnnotate(items, library)
 end function
 
-sub onLibrary()
+sub redraw()
     for each url in m.rawByUrl
         m.shelfByUrl[url].callFunc("refreshItems", annotate(m.rawByUrl[url]))
     end for
     if m.hero <> invalid then updateSaveLabel()
+end sub
+
+' Library changes (every progress save) only redraw a page someone can see;
+' a hidden or covered page catches up when shown.
+sub onLibrary()
+    if not m.top.active or m.top.covered
+        m.libraryStale = true
+        return
+    end if
+    m.libraryStale = false
+    redraw()
+end sub
+
+sub onShown()
+    if m.libraryStale = true then onLibrary()
 end sub
 
 ' ---------------------------------------------------------------- preview

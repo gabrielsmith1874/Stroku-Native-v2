@@ -20,6 +20,7 @@ sub init()
     m.status.observeField("action", "onStatusAction")
     m.top.initialFocus = "saved"
     m.top.observeField("active", "onActive")
+    m.top.observeField("covered", "onShown")
 end sub
 
 sub onActive()
@@ -31,11 +32,26 @@ sub onActive()
         m.saved.title = kitTr("library.row.saved")
         m.watched.title = kitTr("library.row.watched")
         account = m.global.account
-        account.observeFieldScoped("library", "render")
+        account.observeFieldScoped("library", "onLibrary")
         account.observeFieldScoped("signedIn", "render")
         account.observeFieldScoped("libraryState", "render")
     end if
     render()
+end sub
+
+' Library changes (every progress save) only redraw a page someone can see;
+' a hidden or covered page catches up when shown.
+sub onLibrary()
+    if not m.top.active or m.top.covered
+        m.libraryStale = true
+        return
+    end if
+    m.libraryStale = false
+    render()
+end sub
+
+sub onShown()
+    if m.libraryStale = true then onLibrary()
 end sub
 
 sub render()
