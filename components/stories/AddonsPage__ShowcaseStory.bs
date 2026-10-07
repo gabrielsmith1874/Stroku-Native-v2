@@ -1,0 +1,10 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Installed view with OpenSubtitles and the showcase archive add-on, and the
+' phone setup address a real launch shows.
+sub init()
+    prefSet("subtitleAddonSeeded", "true")
+    prefSetJson("addonManifestUrls", ["https://opensubtitles-v3.strem.io/manifest.json", "https://addon.stroku.test/manifest.json"])
+    if m.global.hasField("setupAddress") then m.global.setupAddress = "http://192.168.1.42:8324"
+    m.global.addons.callFunc("load", {})
+end sub
