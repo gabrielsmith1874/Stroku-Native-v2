@@ -4,6 +4,8 @@
     <interface>
         <!-- Every preference key with its current string value (Prefs.bs keys). -->
         <field id="prefs" type="assocarray" />
+        <!-- {text, tone} for the shell's toasts (phone streaming connected or off). -->
+        <field id="notice" type="assocarray" alwaysNotify="true" />
         <!-- set({key, value}) -->
         <function name="set" />
     </interface>

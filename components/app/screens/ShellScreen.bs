@@ -33,7 +33,7 @@ end sub
 sub onActive()
     if not m.top.active then return
     if m.top.tab = ""
-        for each name in ["addons", "account"]
+        for each name in ["addons", "account", "settings"]
             service = m.global[name]
             if service <> invalid then service.observeFieldScoped("notice", "onNotice")
         end for

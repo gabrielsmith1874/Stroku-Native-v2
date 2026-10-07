@@ -23,7 +23,9 @@ function prefsDefaults() as object
         subtitleTextColor: "White",
         subtitleBackdropOpacity: "75%",
         subtitlePosition: "Bottom bar",
-        subtitlesEnabledByDefault: "false"
+        subtitlesEnabledByDefault: "false",
+        ' Stroku Server address ("" = off); Real-Debrid stays the recommended path.
+        streamServer: ""
     }
 end function
 

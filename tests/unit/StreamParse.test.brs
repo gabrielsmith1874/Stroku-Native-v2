@@ -84,3 +84,39 @@ function test_stream_format_from_extension() as string
     end for
     return ""
 end function
+
+function test_phone_server_turns_torrents_into_urls() as string
+    hash = "0123456789abcdef0123456789abcdef01234567"
+    raw = [{ url: "https://a.test/x.mp4" }, { infoHash: hash, fileIdx: 2, sources: ["tracker:udp://t.test:1/announce", "dht:" + hash] }, { infoHash: hash }]
+    r = streamFilterPlayable(raw, "Torrentio", "http://10.0.0.5:11470/")
+    err = assertEqual(r.streams.count(), 3, "torrents become playable")
+    if err <> "" then return err
+    err = assertEqual(r.torrentOnly, 0, "nothing left torrent-only")
+    if err <> "" then return err
+    err = assertEqual(r.streams[1].url, "http://10.0.0.5:11470/" + hash + "/2?tr=udp%3A%2F%2Ft.test%3A1%2Fannounce", "url with tracker")
+    if err <> "" then return err
+    err = assertEqual(r.streams[2].url, "http://10.0.0.5:11470/" + hash + "/-1", "no fileIdx picks on the phone")
+    if err <> "" then return err
+    return assertEqual(r.streams[1].strokuViaPhone = true and r.streams[0].strokuViaPhone <> true, true, "only torrents are via phone")
+end function
+
+function test_direct_streams_stay_ahead_of_phone_streams() as string
+    list = [{ url: "p1", strokuViaPhone: true }, { url: "d1" }, { url: "p2", strokuViaPhone: true }, { url: "d2" }]
+    out = ""
+    for each s in streamDirectFirst(list)
+        out += s.url + ","
+    end for
+    return assertEqual(out, "d1,d2,p1,p2,", "debrid and direct links first, in order")
+end function
+
+function test_stream_server_address_forms() as string
+    err = assertEqual(streamServerNormalize(" 10.0.0.5 "), "http://10.0.0.5:11470", "bare IP gets scheme and port")
+    if err <> "" then return err
+    err = assertEqual(streamServerNormalize("http://10.0.0.5:8000/"), "http://10.0.0.5:8000", "kept, trailing slash dropped")
+    if err <> "" then return err
+    err = assertEqual(streamServerNormalize("10.0.0.5:11470"), "http://10.0.0.5:11470", "IP with port")
+    if err <> "" then return err
+    err = assertEqual(streamServerNormalize("ftp://x"), "", "other schemes rejected")
+    if err <> "" then return err
+    return assertEqual(streamServerNormalize(""), "", "empty is off")
+end function

@@ -36,3 +36,18 @@ function test_post_rejects_bad_urls() as string
     if err <> "" then return err
     return assertEqual(setupRoute("PUT / HTTP/1.1" + crlf() + crlf()).status, 405, "method")
 end function
+
+function serverPostOf(body as string) as string
+    return "POST /server HTTP/1.1" + crlf() + "Host: roku" + crlf() + "Content-Length: " + StrI(Len(body)).Trim() + crlf() + crlf() + body
+end function
+
+function test_post_server_from_the_phone_app() as string
+    r = setupRoute(serverPostOf("server=http%3A%2F%2F10.0.0.5%3A11470"))
+    err = assertEqual(r.status, 200, "status")
+    if err <> "" then return err
+    err = assertEqual(r.server, "http://10.0.0.5:11470", "server address")
+    if err <> "" then return err
+    err = assertEqual(r.manifest, "", "not an add-on install")
+    if err <> "" then return err
+    return assertEqual(setupRoute(serverPostOf("server=ftp%3A%2F%2Fx")).status, 400, "bad address")
+end function

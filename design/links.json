@@ -6,5 +6,8 @@
   "source": "https://github.com/gabrielsmith1874/Stroku-Native-v2",
   "terms": "https://www.stremio.com/tos",
   "privacy": "https://www.stremio.com/privacy",
-  "qr": ["coffee"]
+  "qr": [
+    "coffee"
+  ],
+  "guide": "https://stroku.netlify.app/without-debrid"
 }

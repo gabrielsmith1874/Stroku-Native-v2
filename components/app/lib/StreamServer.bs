@@ -1,0 +1,43 @@
+' Phone streaming (Stroku Server app): address handling shared by the phone
+' setup server (source/setup) and stream parsing. No other dependencies, so
+' Main can import it too. Tested in tests/unit/StreamParse.test.brs.
+
+' User or phone input -> "http://host:port", or "" when it is not an address.
+' A bare host gets http:// and Stroku Server's port, 11470.
+function streamServerNormalize(text as string) as string
+    t = text.Trim()
+    if t = "" then return ""
+    lower = LCase(t)
+    if Left(lower, 7) <> "http://" and Left(lower, 8) <> "https://"
+        if Instr(1, t, "://") > 0 then return ""
+        t = "http://" + t
+    end if
+    while Right(t, 1) = "/"
+        t = Left(t, Len(t) - 1)
+    end while
+    hostStart = Instr(1, t, "://") + 3
+    host = Mid(t, hostStart)
+    if host = "" or Instr(1, host, "/") > 0 then return ""
+    if Instr(1, host, ":") = 0 then t = t + ":11470"
+    return t
+end function
+
+' Stremio-server path for a torrent stream: /{infoHash}/{fileIdx}, with the
+' stream's trackers as tr= parameters. -1 lets the phone pick the video file.
+function streamTorrentUrl(server as string, s as object) as string
+    idx = -1
+    if s.fileIdx <> invalid then idx = Int(s.fileIdx)
+    base = server
+    while Right(base, 1) = "/"
+        base = Left(base, Len(base) - 1)
+    end while
+    url = base + "/" + LCase(s.infoHash) + "/" + StrI(idx).Trim()
+    trackers = []
+    if type(s.sources) = "roArray"
+        for each src in s.sources
+            if (type(src) = "String" or type(src) = "roString") and Left(src, 8) = "tracker:" then trackers.push("tr=" + Mid(src, 9).EncodeUriComponent())
+        end for
+    end if
+    if trackers.count() > 0 then url += "?" + trackers.join("&")
+    return url
+end function

@@ -29,6 +29,7 @@ sub build()
     m.top.clippingRect = [-overhang, -overhang, m.top.width + overhang * 2, m.top.viewportHeight + overhang * 2]
     m.offset = 0
     m.track.translation = [0, 0]
+    clipRows()
     i = m.top.focusIndex
     if i < 0 or i >= m.rows.count() or not selectable(i) then i = nextSelectable(-1, 1)
     m.top.focusIndex = i
@@ -91,6 +92,18 @@ sub scrollToFocus()
         m.offset = offset
         kitAnimate(m.track, "translation", [0, -offset])
     end if
+    clipRows()
+end sub
+
+' Rows not wholly inside the viewport are hidden: the emulator ignores
+' clippingRect, and a half-shown row reads as clutter on the TV too.
+sub clipRows()
+    stride = m.top.rowHeight + m.top.gap
+    bottom = m.offset + m.top.viewportHeight
+    for i = 0 to m.rows.count() - 1
+        top = i * stride
+        if top + 1 <= m.offset or top + m.top.rowHeight > bottom + 1 then m.rows[i].opacity = 0 else m.rows[i].opacity = 1
+    end for
 end sub
 
 function focusRect(_args as object) as object

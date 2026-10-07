@@ -95,6 +95,10 @@ function settingsRows(section as string, ctx as object) as object
         end for
         rows.push(settingsHeader("settings.player.header.audio"))
         rows.push(settingsChoiceRow("defaultAudio", "settings.player.defaultAudio", p))
+        rows.push(settingsHeader("settings.player.header.torrents"))
+        phone = kitDefault(p.streamServer, "")
+        if phone = "" then phone = kitTr("phone.offShort")
+        rows.push(settingsRow("phoneStreaming", "settings.player.phoneStreaming", "nav", phone, "settings.player.phoneStreaming.hint"))
     end if
     return rows
 end function

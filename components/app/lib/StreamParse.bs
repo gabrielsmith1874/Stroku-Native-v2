@@ -1,10 +1,14 @@
 ' Stream add-on result parsing (docs/parity.md section 4). Pure functions,
 ' unit tested in tests/unit/StreamParse.test.brs. Add-ons pack quality, seeds,
 ' size, and tracker into free-form labels; these rules match the original app.
+import "pkg:/components/app/lib/StreamServer.bs"
 
 ' Keeps entries with a direct `url`, tags them with the add-on name, and counts
 ' torrent-only (`infoHash` without `url`) results, which Roku cannot play.
-function streamFilterPlayable(raw as object, addonName as string) as object
+' server: a Stroku Server address (streamServerNormalize) or "". With one,
+' torrent results become playable through the phone; without, they are only
+' counted.
+function streamFilterPlayable(raw as object, addonName as string, server = "" as string) as object
     out = { streams: [], torrentOnly: 0 }
     if raw = invalid then return out
     for each s in raw
@@ -14,10 +18,29 @@ function streamFilterPlayable(raw as object, addonName as string) as object
             s.strokuAddonName = addonName
             out.streams.push(s)
         else if streamField(s, "infoHash") <> ""
-            out.torrentOnly += 1
+            if server <> ""
+                s.url = streamTorrentUrl(server, s)
+                s.strokuViaPhone = true
+                s.strokuAddonName = addonName
+                out.streams.push(s)
+            else
+                out.torrentOnly += 1
+            end if
         end if
     end for
     return out
+end function
+
+' Direct and debrid links first (the recommended path), phone streams after;
+' order within each group is kept.
+function streamDirectFirst(streams as object) as object
+    direct = []
+    phone = []
+    for each s in streams
+        if s.strokuViaPhone = true then phone.push(s) else direct.push(s)
+    end for
+    direct.append(phone)
+    return direct
 end function
 
 ' Display fields for a stream row.
@@ -26,7 +49,7 @@ function streamCard(s as object) as object
     addon = streamAddonName(s)
     return {
         title: streamFirstLine(streamNameOr(s, "title", "name")),
-        badge: streamBadge(s),
+        badge: streamCardBadge(s),
         addonName: addon,
         quality: streamQuality(s),
         seeds: streamSeeds(meta),
@@ -60,6 +83,11 @@ function streamFirstLine(value as string) as string
 end function
 
 ' Leading "[...]" on the first line of the name, e.g. "[RD+]".
+function streamCardBadge(s as object) as string
+    if s.strokuViaPhone = true then return "[" + kitTr("streams.viaPhone") + "]"
+    return streamBadge(s)
+end function
+
 function streamBadge(s as object) as string
     line = streamFirstLine(streamNameOr(s, "name", "title"))
     close = Instr(1, line, "]")

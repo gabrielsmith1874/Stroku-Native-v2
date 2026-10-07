@@ -1,6 +1,7 @@
 ' Phone setup server on port 8324 (parity section 7), run from Main's event
 ' loop on the main thread. A valid POST sets m.global.addons.installRequest;
-' the add-on service verifies and saves it.
+' the add-on service verifies and saves it. POST /server (the Stroku Server
+' phone app) saves the phone's streaming address.
 
 function setupStart(port as object) as dynamic
     ip = setupLanIp()
@@ -53,6 +54,7 @@ sub setupHandle(event as object, server as object, globalNode as object)
                 route = setupRoute(state.request)
                 setupRespond(conn, route.status, route.page)
                 if route.manifest <> "" and globalNode.addons <> invalid then globalNode.addons.installRequest = route.manifest
+                if route.server <> "" and globalNode.settings <> invalid then globalNode.settings.callFunc("set", { key: "streamServer", value: route.server })
                 setupDrop(server, key)
                 return
             end if

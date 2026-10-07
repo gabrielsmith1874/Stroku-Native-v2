@@ -314,3 +314,21 @@ Consequences: If Roku does scale 9-patch corners, HD corners come out
 slightly smaller than designed, never broken. Verify on a Roku player set
 to 720p when one is available; `tools/emu.mjs --mode 720p` only proves the
 files load (the emulator draws the FHD scene at full size).
+
+## D23. Phone streaming (Stroku Server) is optional; Real-Debrid stays recommended
+
+Status: Accepted
+Date: 2026-10-07
+Context: Without a debrid service, add-ons such as Torrentio return only
+torrents, which a Roku cannot play. The owner wants a path that does not
+need Real-Debrid, without making it the default.
+Decision: A separate Android app, Stroku Server (repo StrokuServer), streams
+torrents over Wi-Fi at Stremio-server paths (`/{infoHash}/{fileIdx}`, port
+11470). Stroku keeps a `streamServer` preference (off by default) under
+Settings > Player > Phone streaming; the phone app can fill it through the
+setup server (`POST /server` on 8324). When set and `/status` answers,
+torrent results become playable, are badged "Phone", and are listed after
+direct and debrid links. Every user-facing string names Real-Debrid as the
+recommended way.
+Consequences: Phone playback depends on the phone staying on and on the
+release's codecs; there is no transcoding.
