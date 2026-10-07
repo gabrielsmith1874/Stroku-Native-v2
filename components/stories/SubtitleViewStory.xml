@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:800,shot:styles -->
+<component name="SubtitleViewStory" extends="Group">
+    <children>
+        <KImage uri="https://fixtures.stroku.test/art/backdrop/fxsubs.png" width="1920" height="1080" />
+        <SubtitleView id="subBox" />
+        <SubtitleView id="subBar" />
+        <SubtitleView id="subOutline" />
+        <SubtitleView id="subShadow" />
+    </children>
+</component>

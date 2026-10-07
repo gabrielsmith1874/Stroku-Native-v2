@@ -60,3 +60,14 @@ function test_query_match() as string
     if addonMatchesQuery(m, "anime") then return "no match"
     return ""
 end function
+
+function test_seed_adds_opensubtitles_once() as string
+    os = addonSubtitleSeedUrl()
+    err = assertEqual(FormatJson(addonSeedUrls([], false)), FormatJson([os]), "fresh install")
+    if err <> "" then return err
+    err = assertEqual(FormatJson(addonSeedUrls(["https://a/manifest.json"], false)), FormatJson(["https://a/manifest.json", os]), "migrated user appends")
+    if err <> "" then return err
+    err = assertEqual(FormatJson(addonSeedUrls([os, "https://a/manifest.json"], false)), FormatJson([os, "https://a/manifest.json"]), "already installed")
+    if err <> "" then return err
+    return assertEqual(FormatJson(addonSeedUrls(["https://a/manifest.json"], true)), FormatJson(["https://a/manifest.json"]), "removed after seeding stays removed")
+end function

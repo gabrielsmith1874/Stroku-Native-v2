@@ -4,28 +4,32 @@ sub init()
     m.backdrop = m.top.findNode("backdrop")
     m.outline = m.top.findNode("outline")
     m.main = m.top.findNode("main")
+    m.measure = m.top.findNode("measure")
     m.copies = []
-    for each offset in [[-2, -2], [0, -2], [2, -2], [-2, 0], [2, 0], [-2, 2], [0, 2], [2, 2]]
-        copy = m.outline.createChild("KText")
-        copy.horizAlign = "center"
-        copy.wrap = true
-        copy.maxLines = 3
-        copy.addField("offset", "array", false)
-        copy.offset = offset
-        m.copies.push(copy)
-    end for
 end sub
 
 sub restyle()
     s = m.top.style
     if s = invalid then return
-    for each t in m.copies
+    ' One copy per edge offset: eight for an outline, one for a drop shadow.
+    m.outline.removeChildren(m.copies)
+    m.copies = []
+    for each offset in s.edges
+        t = m.outline.createChild("KText")
+        t.horizAlign = "center"
+        t.wrap = true
+        t.maxLines = 3
         t.variant = s.variant
         t.fontSize = s.size
         t.tone = s.outline
+        t.addField("offset", "array", false)
+        t.offset = offset
+        m.copies.push(t)
     end for
-    m.main.variant = s.variant
-    m.main.fontSize = s.size
+    for each t in [m.main, m.measure]
+        t.variant = s.variant
+        t.fontSize = s.size
+    end for
     m.main.tone = s.color
     m.backdrop.color = s.backdrop
     render()
@@ -40,13 +44,18 @@ sub render()
     maxWidth = 1540
     m.main.width = maxWidth
     m.main.text = text
-    r = m.main.localBoundingRect()
-    ' The backdrop follows the longest line, within 360-1540 px.
-    w = r.width + 48
-    if w < 360 then w = 360
-    if w > maxWidth then w = maxWidth
-    h = r.height + 24
+    h = m.main.localBoundingRect().height + 24
     top = s.bottom - h
+    ' Devices report a sized Label's set width, so measure each line unsized.
+    w = 0
+    for each line in text.Split(Chr(10))
+        m.measure.text = line
+        lw = m.measure.localBoundingRect().width
+        if lw > w then w = lw
+    end for
+    w = kitClamp(w + 48, 120, maxWidth)
+    if s.box = "bar" then w = maxWidth
+    m.backdrop.visible = s.box <> "none"
     m.backdrop.width = w
     m.backdrop.height = h
     m.backdrop.translation = [(1920 - w) / 2, top]

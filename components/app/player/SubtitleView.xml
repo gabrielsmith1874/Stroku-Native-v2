@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc "Below video" subtitle renderer: up to three lines centered above `style.bottom`, with an outline (eight offset copies) and a translucent backdrop sized to the text (parity section 5). -->
+<!-- @doc "Below video" subtitle renderer: up to three lines centered above `style.bottom`, with an outline or drop shadow (offset copies) and a translucent box fitted to the text or spanning a full-width bar (`style.box`; parity section 5). -->
 <component name="SubtitleView" extends="Group">
     <interface>
         <!-- playerSubtitleStyle() output. -->
@@ -11,5 +11,7 @@
         <KBox id="backdrop" radius="12" color="" />
         <Group id="outline" />
         <KText id="main" horizAlign="center" wrap="true" maxLines="3" />
+        <!-- Unsized and transparent (not invisible, which can measure 0): sizes the box to the longest line. -->
+        <KText id="measure" opacity="0" />
     </children>
 </component>

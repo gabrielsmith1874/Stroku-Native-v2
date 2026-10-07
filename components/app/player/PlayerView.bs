@@ -1,6 +1,7 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Prefs.bs"
+import "pkg:/components/app/lib/Settings.bs"
 import "pkg:/components/app/player/PlayerTracks.bs"
 
 sub init()
@@ -26,6 +27,7 @@ sub init()
     m.scrubber.observeField("seekTo", "onSeekTo")
     m.menu.observeField("chosen", "onMenuChosen")
     m.menu.observeField("sync", "onMenuSync")
+    m.menu.observeField("changed", "onMenuChanged")
     m.menu.observeField("closed", "onMenuClosed")
     m.top.observeField("focusedChild", "onFocusChange")
     m.lastSaved = -1
@@ -49,28 +51,35 @@ sub beginPlayback()
     m.sync = kitDefault(prefGetJson("subtitleSyncOffsets", {})[m.syncKey], 0)
     m.subs.style = playerSubtitleStyle(m.prefs)
     layoutButtons()
+    m.lastPos = s.startAt
+    m.retries = 0
+    loadStream(s.startAt)
+    m.video.notificationInterval = 1
+    m.video.observeField("state", "onState")
+    m.video.observeField("position", "onPosition")
+    m.video.observeField("duration", "onDuration")
+    m.video.observeField("availableAudioTracks", "onAudioTracks")
+    showOverlay()
+end sub
 
+' Also used to reconnect after a drop, resuming at startAt.
+sub loadStream(startAt as float)
+    s = m.top.session
     stream = s.stream
     content = CreateObject("roSGNode", "ContentNode")
     content.url = stream.url
     content.title = s.item.title
     format = streamFormat(stream.url)
     if format <> "" then content.streamFormat = format
-    if s.startAt > 0 then content.playStart = s.startAt
+    if startAt > 0 then content.playStart = startAt
     if m.prefs.subtitleRenderMode = "Native" then content.subtitleTracks = tracksNativeList(m.subtitleOptions)
     headers = {}
     hints = stream.behaviorHints
     if hints <> invalid and hints.proxyHeaders <> invalid and type(hints.proxyHeaders.request) = "roAssociativeArray" then headers = hints.proxyHeaders.request
     ' Headers must be set on the Video node; ContentNode headers are ignored.
     m.video.SetHeaders(headers)
-    m.video.notificationInterval = 1
     m.video.content = content
-    m.video.observeField("state", "onState")
-    m.video.observeField("position", "onPosition")
-    m.video.observeField("duration", "onDuration")
-    m.video.observeField("availableAudioTracks", "onAudioTracks")
     m.video.control = "play"
-    showOverlay()
 end sub
 
 sub layoutButtons()
@@ -91,6 +100,7 @@ end sub
 sub onState()
     state = m.video.state
     if state = "playing"
+        m.hasPlayed = true
         m.buttons.playPause.icon = "pause"
         m.buttons.playPause.text = kitTr("player.pause")
         if m.subtitlesApplied <> true then applyDefaultSubtitles()
@@ -101,25 +111,17 @@ sub onState()
         m.buttons.playPause.icon = "play"
         m.buttons.playPause.text = kitTr("player.play")
         showOverlay()
-    else if state = "finished"
-        ' A source that refuses the session (a debrid link busy with the last
-        ' one) "finishes" at once; that is a failure, never a watched title.
-        if m.video.position < 3
-            endPlayback("error", kitTr("player.error"))
-        else
-            saveProgress(true)
-            endPlayback("finished", "")
-        end if
-    else if state = "error"
-        msg = m.video.errorMsg
-        if msg = invalid or msg = "" then msg = kitTr("player.error")
-        endPlayback("error", msg)
+    else if (state = "finished" or state = "error") and m.stopped <> true
+        onStopped(state)
     end if
     layoutButtons()
 end sub
 
 sub onPosition()
     playPos = m.video.position
+    ' A reconnect starts at 0 until playStart applies; keep the real position.
+    if playPos > 0 then m.lastPos = playPos
+    if m.retries > 0 and playPos > m.retryAt + 60 then m.retries = 0
     m.scrubber.position = playPos
     if m.cues <> invalid then m.subs.text = srtTextAt(m.cues, playPos, m.sync)
     if Abs(playPos - m.lastSaved) >= 30
@@ -129,7 +131,37 @@ sub onPosition()
 end sub
 
 sub onDuration()
-    m.scrubber.duration = m.video.duration
+    ' A reconnecting Video reports 0 for a moment; keep the known length.
+    if m.video.duration > 0 then m.scrubber.duration = m.video.duration
+end sub
+
+' A source that refuses the session (a debrid link busy with the last one)
+' "finishes" at once: a failure, never a watched title. One that stops
+' mid-title is reconnected at the last position a few times before giving up.
+sub onStopped(state as string)
+    ' A resume point that never played is not progress.
+    progress = 0
+    if m.hasPlayed = true then progress = m.lastPos
+    kind = playerEndKind(state, progress, m.scrubber.duration)
+    if kind = "ended"
+        saveProgress(true)
+        endPlayback("finished", "")
+    else if kind = "dropped" and m.retries < 3
+        m.retries += 1
+        m.retryAt = m.lastPos
+        print "[app] playback dropped at " + StrI(Int(m.lastPos)).Trim() + "s; reconnecting (" + StrI(m.retries).Trim() + ")"
+        kitToast(kitTr("player.reconnecting"), { icon: "refresh" })
+        ' Native tracks live on the content; reapply the title's choice.
+        if m.prefs.subtitleRenderMode = "Native" then m.subtitlesApplied = false
+        loadStream(m.lastPos)
+    else if kind = "dropped"
+        saveProgress(false)
+        endPlayback("error", kitTr("player.dropped"))
+    else
+        msg = m.video.errorMsg
+        if state <> "error" or msg = invalid or msg = "" then msg = kitTr("player.error")
+        endPlayback("error", msg)
+    end if
 end sub
 
 sub saveProgress(finished as boolean)
@@ -141,7 +173,7 @@ sub saveProgress(finished as boolean)
         contentId: s.id,
         type: s.type,
         seriesId: kitDefault(s.seriesId, ""),
-        positionSec: Int(m.video.position),
+        positionSec: Int(m.lastPos),
         durationSec: Int(m.video.duration),
         finished: finished,
         videos: s.videos

@@ -43,6 +43,8 @@ sub render()
         label = kitTr("player.scrub.currentPosition")
     end if
     m.tip.text = label + "   " + appClock(m.top.target)
+    ' On devices a Label's bounding rect is its set width; measure unsized.
+    m.tip.width = 0
     tw = Int(m.tip.localBoundingRect().width + 32)
     m.tipBg.width = tw
     m.tip.width = tw

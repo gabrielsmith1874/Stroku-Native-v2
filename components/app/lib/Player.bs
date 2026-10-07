@@ -120,7 +120,15 @@ function playerSubtitleStyle(prefs as object) as object
     if font = "Serif Proportional" or font = "Casual" then size += 6
     if font = "Small Caps" then size -= 4
     alpha = kitDefault(alphas[prefs.subtitleBackdropOpacity], "BF")
+    ' Style (Settings or the player's subtitle menu): how the box and text edge draw.
+    style = kitDefault(prefs.subtitleStyle, "Box")
+    boxKind = { Bar: "bar", Outline: "none", Shadow: "none" }[style]
+    if boxKind = invalid then boxKind = "fit"
+    edges = [[-2, -2], [0, -2], [2, -2], [-2, 0], [2, 0], [-2, 2], [0, 2], [2, 2]]
+    if style = "Shadow" then edges = [[3, 3]]
     return {
+        box: boxKind,
+        edges: edges,
         size: size,
         variant: kitDefault(variants[font], "bodyStrong"),
         upper: font = "Small Caps",
@@ -129,4 +137,36 @@ function playerSubtitleStyle(prefs as object) as object
         backdrop: colors.Backdrop + alpha,
         bottom: kitDefault(bottoms[prefs.subtitlePosition], 1042)
     }
+end function
+
+' Subtitle delay for the player menu: "+0.25 s", "-1.5 s", "0 s".
+function playerDelayLabel(seconds as float) as string
+    sign = ""
+    if seconds > 0 then sign = "+"
+    return sign + Str(seconds).Trim() + " s"
+end function
+
+' How playback that stopped should be handled: "failed" (never got going),
+' "dropped" (lost mid-title; a closed debrid connection reports "finished"
+' early), or "ended". lastPosition is the last reported position, since an
+' error can reset the Video node's.
+function playerEndKind(state as string, lastPosition as float, duration as float) as string
+    if state = "error"
+        if lastPosition >= 10 then return "dropped"
+        return "failed"
+    end if
+    if lastPosition < 3 then return "failed"
+    if duration > 0 and lastPosition < duration - 30 then return "dropped"
+    return "ended"
+end function
+
+' A subtitle choice remembered for the title ("off" or a language) overrides
+' the default-language rules.
+function playerTitleSubtitlePrefs(prefs as object, choice as dynamic) as object
+    if choice = invalid then return prefs
+    out = {}
+    out.append(prefs)
+    out.mode = "Last selected"
+    out.last = choice
+    return out
 end function

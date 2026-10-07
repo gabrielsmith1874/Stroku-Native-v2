@@ -1,0 +1,14 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/Player.bs"
+
+' Every style stacked: a short cue must get a short box, not the full width.
+sub init()
+    rows = [["subBox", "Box", 300, "Parry!"], ["subBar", "Bar", 520, "Parry!"], ["subOutline", "Outline", 740, "Nobody remembers who locked it."], ["subShadow", "Shadow", 960, "The archive opens at dawn."]]
+    for each r in rows
+        s = playerSubtitleStyle({ subtitleStyle: r[1], subtitleTextSize: "Medium", subtitleTextColor: "White", subtitleOutlineColor: "Black", subtitleBackdropOpacity: "75%", subtitlePosition: "Bottom bar", subtitleFont: "Default" })
+        s.bottom = r[2]
+        view = m.top.findNode(r[0])
+        view.style = s
+        view.text = r[3]
+    end for
+end sub

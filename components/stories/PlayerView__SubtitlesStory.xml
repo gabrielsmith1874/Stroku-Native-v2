@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers PlayerMenu -->
+<!-- @steps wait:ready,sleep:600,key:right,key:right,key:ok,sleep:500,shot:menu,key:up,key:up,key:up,key:right,key:right,sleep:300,shot:delay,key:down,key:right,sleep:300,shot:style -->
+<component name="PlayerView__SubtitlesStory" extends="Group">
+    <children>
+        <PlayerView id="player" />
+    </children>
+</component>

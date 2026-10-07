@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @steps wait:settings,sleep:800,key:up,key:right,key:right,sleep:600,key:down,key:down,key:down,key:down,key:down,key:down,key:down,sleep:700,shot:phone-row,key:ok,sleep:700,shot:phone-menu,key:down,key:ok,sleep:900,shot:address-dialog -->
+<!-- @steps wait:settings,sleep:800,key:up,key:right,key:right,sleep:600,key:down,key:down,key:down,key:down,key:down,key:down,key:down,key:down,sleep:700,shot:phone-row,key:ok,sleep:700,shot:phone-menu,key:down,key:ok,sleep:900,shot:address-dialog -->
 <component name="SettingsPage__PhoneStory" extends="SettingsPage">
 </component>

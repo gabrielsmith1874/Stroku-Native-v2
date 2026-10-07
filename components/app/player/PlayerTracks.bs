@@ -23,7 +23,17 @@ sub openMenu(kind as string)
             config.options.push(o.label)
         end for
         config.current = kitDefault(m.subtitleIndex, -1) + 1
-        config.sync = m.sync
+        ' The native renderer ignores delay and look.
+        if m.prefs.subtitleRenderMode <> "Native"
+            config.sync = m.sync
+            config.rows = []
+            for each id in ["style", "textSize"]
+                c = settingsChoice(id)
+                index = settingsChoiceIndex(c, m.prefs[c.key])
+                if index < 0 then index = 0
+                config.rows.push({ id: id, title: kitTr("player.subtitles." + id), values: settingsChoiceLabels(c), index: index })
+            end for
+        end if
     end if
     m.hideTimer.control = "stop"
     m.overlay.visible = false
@@ -52,6 +62,9 @@ sub onMenuChosen()
         lang = "off"
         if i > 0 then lang = m.subtitleOptions[i - 1].language
         m.global.settings.callFunc("set", { key: "lastSubtitleSelection", value: lang })
+        choices = prefGetJson("subtitleChoices", {})
+        choices[m.syncKey] = lang
+        prefSetJson("subtitleChoices", choices)
     end if
     closeMenu()
 end sub
@@ -64,13 +77,22 @@ sub onMenuSync()
     prefSetJson("subtitleSyncOffsets", offsets)
 end sub
 
+' Style and size from the menu apply at once and become the new defaults.
+sub onMenuChanged()
+    r = m.menu.changed
+    c = settingsChoice(r.id)
+    m.prefs[c.key] = c.values[r.index]
+    m.global.settings.callFunc("set", { key: c.key, value: c.values[r.index] })
+    m.subs.style = playerSubtitleStyle(m.prefs)
+end sub
+
 ' ---------------------------------------------------------------- subtitles
 
 sub applyDefaultSubtitles()
     m.subtitlesApplied = true
     p = m.prefs
     prefs = { mode: p.subtitleDefaultMode, enabled: p.subtitlesEnabledByDefault = "true", language: p.defaultSubtitleLanguage, last: p.lastSubtitleSelection }
-    selectSubtitle(playerPickSubtitle(m.subtitleOptions, prefs))
+    selectSubtitle(playerPickSubtitle(m.subtitleOptions, playerTitleSubtitlePrefs(prefs, prefGetJson("subtitleChoices", {})[m.syncKey])))
 end sub
 
 ' -1 turns subtitles off.
