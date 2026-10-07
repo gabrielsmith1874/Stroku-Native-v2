@@ -41,3 +41,11 @@ function streamTorrentUrl(server as string, s as object) as string
     if trackers.count() > 0 then url += "?" + trackers.join("&")
     return url
 end function
+
+' Stroku Server's readiness endpoint for a stream URL from streamTorrentUrl:
+' the same path with /stats.json, keeping the tracker query.
+function streamStatsUrl(url as string) as string
+    q = Instr(1, url, "?")
+    if q = 0 then return url + "/stats.json"
+    return Left(url, q - 1) + "/stats.json" + Mid(url, q)
+end function

@@ -47,6 +47,8 @@ function dynamicFixture(url) {
     }
     // A Stroku Server phone app (StreamsScreen__Phone).
     if (url.host === 'phone.stroku.test:11470' && p === '/status') return json({ app: 'stroku-server', version: '1.0.0' });
+    // A torrent still buffering on the phone, so the warm-up screen stays up.
+    if (url.host === 'phone.stroku.test:11470' && p.endsWith('/stats.json')) return json({ state: 'buffering', name: 'Fixture', peers: 17, downloadBps: 900000, warmPercent: 42, error: '' });
     if (url.host !== 'addon.stroku.test') return null;
     if (p === '/manifest.json') return json(FIXTURE_ADDON);
     if ((m = p.match(/^\/stream\/(\w+)\/(.+)\.json$/))) return json({ streams: fixtureStreams(m[2]) });
