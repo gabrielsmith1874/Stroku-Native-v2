@@ -47,6 +47,7 @@ since the last green run). Goldens still need the full `npm run verify`.
 | `npm run build` | `gen` + `bsc` validate/transpile + zip to `out/stroku2.zip` |
 | `npm run emu -- --params story=KButton --steps "wait:ready,shot:a"` | Run the build in the simulator headlessly; shots and `console.log` go to `.emu/`. Add `--fixtures` for offline fixture data, `debug=focus` in params to log focus moves |
 | `npm run shots [-- Story ...]` | Compare stories with `tests/golden/`; `-- --update [Story]` accepts new output after you have looked at it |
+| `npm run showcase [-- Story ...]` | Website screenshots: runs the `@showcase` stories with real Cinemeta data for public-domain films (recorded under `.emu/showcase`) and writes WebP files to `../site/img/screens`. Showcase stories have no goldens |
 | `npm run test:unit` | BrightScript unit tests in `tests/unit/` (needs a build) |
 | `npm run device:check` | Build, sideload, and run `tests/device/scenarios.json` on the real Roku (`ROKU_HOST`; sideload needs `ROKU_PASS` from the owner's environment). `-- --no-install` skips the install |
 | `npm run package` | Owner only: signed Channel Store `.pkg` from a clean commit (`docs/release.md`); needs `ROKU_PASS` and `ROKU_SIGN_PASS` in the owner's environment |

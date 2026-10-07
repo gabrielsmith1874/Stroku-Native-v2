@@ -1,0 +1,9 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Night of the Living Dead (1968, public domain) with showcase streams
+' (tools/showcase.mjs) from the fixture add-on.
+sub init()
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    m.top.params = { item: { id: "tt0063350", type: "movie", title: "Night of the Living Dead", poster: "", background: "https://images.metahub.space/background/medium/tt0063350/img" }, type: "movie", id: "tt0063350" }
+end sub

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @showcase -->
+<!-- @steps wait:board,sleep:6000,shot:hero,key:down,sleep:1500,key:right,key:right,sleep:6000,shot:row -->
+<component name="BoardPage__ShowcaseStory" extends="BoardPage">
+</component>

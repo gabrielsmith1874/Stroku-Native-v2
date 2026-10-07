@@ -8,6 +8,7 @@
 //   components/stories/<Name>__<Variant>Story.xml  another state of <Name>
 //   <!-- @steps wait:ready,shot:default -->  emulator script for the story's goldens
 //   <!-- @covers KBox,KFocusRing -->          other kit components the story exercises
+//   <!-- @showcase -->                        website screenshot (tools/showcase.mjs), not a golden
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -31,6 +32,7 @@ export function parseComponent(file) {
     if (!head) return null;
     const doc = xml.match(/<!--\s*@doc\s+([\s\S]*?)-->/)?.[1].replace(/\s+/g, ' ').trim() ?? '';
     const steps = xml.match(/<!--\s*@steps\s+([\s\S]*?)-->/)?.[1].replace(/\s+/g, '') ?? '';
+    const showcase = /<!--\s*@showcase\s*-->/.test(xml);
     const covers = (xml.match(/<!--\s*@covers\s+([\s\S]*?)-->/)?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
     const iface = xml.match(/<interface>([\s\S]*?)<\/interface>/)?.[1] ?? '';
     const fields = [];
@@ -49,7 +51,7 @@ export function parseComponent(file) {
                 doc: m[1]?.replace(/\s+/g, ' ').trim(),
             });
     }
-    return { file, name: head[1], extends: head[2] ?? 'Node', doc, steps, covers, fields, functions };
+    return { file, name: head[1], extends: head[2] ?? 'Node', doc, steps, covers, showcase, fields, functions };
 }
 
 export function scanComponents() {
@@ -81,6 +83,7 @@ export function scanStories() {
                 group: target ? path.basename(path.dirname(target)) : 'app',
                 steps: c.steps || 'wait:ready,shot:default',
                 covers: c.covers,
+                showcase: c.showcase,
                 file: c.file,
             };
         });

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @showcase -->
+<!-- @steps wait:ready,sleep:2500,shot:player -->
+<component name="PlayerView__ShowcaseStory" extends="Group">
+    <children>
+        <KImage id="frame" width="1920" height="1080" radius="0" placeholder="" uri="https://images.metahub.space/background/large/tt0017136/img" />
+        <PlayerView id="player" />
+        <SubtitleView id="line" />
+    </children>
+</component>

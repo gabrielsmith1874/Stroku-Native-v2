@@ -21,7 +21,10 @@ import { fixtureResponse } from './fixtures.mjs';
 const KEY_HOLD_MS = 50;
 const KEY_GAP_MS = Number(process.env.EMU_KEY_GAP_MS ?? 150);
 
-export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [], out = '.emu', headed = false, fixtures = false, mode = '1080p' } = {}) {
+// `overlay` (showcase mode, tools/showcase.mjs) is a directory of recorded
+// responses served before the fixtures; anything missing is fetched live and
+// recorded there.
+export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [], out = '.emu', headed = false, fixtures = false, mode = '1080p', overlay = '' } = {}) {
     fs.mkdirSync(out, { recursive: true });
     const server = await ensureServer();
     const browser = await chromium.launch({ headless: !headed });
@@ -30,7 +33,7 @@ export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [],
     const shots = [];
     try {
         const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
-        await routeExternal(context, fixtures, errors);
+        await routeExternal(context, fixtures, errors, overlay);
         const page = await context.newPage();
         page.on('console', (msg) => {
             const text = msg.text();
@@ -117,7 +120,7 @@ async function sendKey(page, logs, errors, step, acked) {
 //   simulator downloads with browser XHR and a cross-origin redirect without
 //   CORS headers (metahub images 307 to another host) fails there even though
 //   it works on a Roku.
-async function routeExternal(context, fixtures, errors) {
+async function routeExternal(context, fixtures, errors, overlay) {
     const local = new URL(EMU_URL).host;
     await context.route('**/*', async (route) => {
         const url = new URL(route.request().url());
@@ -131,6 +134,10 @@ async function routeExternal(context, fixtures, errors) {
         if (kind !== 'xhr' && kind !== 'fetch') return route.continue();
         if (route.request().method() === 'OPTIONS') {
             return route.fulfill({ status: 204, headers: corsHeaders() });
+        }
+        if (overlay) {
+            const res = await overlayResponse(overlay, url, route);
+            if (res) return route.fulfill({ status: res.status, contentType: res.contentType, headers: corsHeaders(), body: res.body });
         }
         if (fixtures) {
             const res = fixtureResponse(url.href);
@@ -147,6 +154,28 @@ async function routeExternal(context, fixtures, errors) {
             await route.abort();
         }
     });
+}
+
+// Recorded file for the URL, or a live fetch that is then recorded. Hosts
+// under .test are fixture-only and fall through to fixtureResponse.
+async function overlayResponse(dir, url, route) {
+    const rel = [url.host, ...decodeURIComponent(url.pathname + url.search).split('/').filter(Boolean)].map((p) => p.replace(/[?:*"<>|]/g, '_'));
+    const file = path.join(dir, ...rel);
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        if (url.host.endsWith('.test')) return null;
+        let res;
+        try {
+            res = await route.fetch();
+        } catch {
+            return null;
+        }
+        if (!res.ok()) return { status: res.status(), contentType: 'text/plain', body: Buffer.from('') };
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, await res.body());
+    }
+    const body = fs.readFileSync(file);
+    const type = body[0] === 0x7b || body[0] === 0x5b ? 'application/json' : body[0] === 0x89 ? 'image/png' : body[0] === 0xff ? 'image/jpeg' : 'application/octet-stream';
+    return { status: 200, contentType: type, body };
 }
 
 function corsHeaders() {
