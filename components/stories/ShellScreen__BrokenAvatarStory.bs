@@ -1,0 +1,5 @@
+' An avatar URL that cannot load (like Stremio's old linvo.com default) must
+' show the stock icon, not an empty circle.
+sub init()
+    m.global.account.avatar = "https://fixtures.stroku.test/missing/avatar.png"
+end sub

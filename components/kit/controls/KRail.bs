@@ -18,6 +18,7 @@ sub init()
     m.avatar.translation = [(w - 48) / 2, theme.layout.safeY + 88]
     m.stockAvatar = m.top.findNode("stockAvatar")
     m.stockAvatar.translation = m.avatar.translation
+    m.avatar.observeField("loadStatus", "onAvatarStatus")
     m.list.translation = [(w - 72) / 2, 240]
     m.itemNodes = []
 end sub
@@ -27,6 +28,14 @@ sub onAvatar()
     m.avatar.visible = m.top.avatarUri <> ""
     ' Signed out, or an account without a picture, shows a stock icon.
     m.stockAvatar.visible = not m.avatar.visible
+end sub
+
+' A picture that fails to load (Stremio's old default avatar on linvo.com does)
+' falls back to the stock icon instead of an empty circle.
+sub onAvatarStatus()
+    if m.avatar.loadStatus <> "failed" then return
+    m.avatar.visible = false
+    m.stockAvatar.visible = true
 end sub
 
 sub onLogo()

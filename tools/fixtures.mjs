@@ -17,6 +17,10 @@ export function fixtureResponse(rawUrl) {
         const type = file.endsWith('.json') ? 'application/json' : file.endsWith('.srt') ? 'text/plain' : 'application/octet-stream';
         return { status: 200, contentType: type, body: fs.readFileSync(file) };
     }
+    // Deliberate 404s, for stories that test a failed load.
+    if (url.host === 'fixtures.stroku.test' && url.pathname.startsWith('/missing/')) {
+        return { status: 404, contentType: 'text/plain', body: Buffer.from('missing on purpose') };
+    }
     if (url.host === 'fixtures.stroku.test') {
         const m = url.pathname.match(/^\/art\/(poster|backdrop)\/([\w:-]+)\.png$/);
         if (!m) return null;
