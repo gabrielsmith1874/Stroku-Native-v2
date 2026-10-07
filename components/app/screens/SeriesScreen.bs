@@ -15,6 +15,7 @@ sub init()
 end sub
 
 sub onActive()
+    if m.top.active and m.libraryStale = true then onLibrary()
     if not m.top.active or m.item <> invalid then return
     m.item = m.top.params.item
     showStatus(true, kitTrFormat("episodes.loadingFor", [m.item.title]), "")
@@ -117,6 +118,12 @@ function episodeItems() as object
 end function
 
 sub onLibrary()
+    ' A covered screen catches up when it is active again.
+    if not m.top.active
+        m.libraryStale = true
+        return
+    end if
+    m.libraryStale = false
     if m.videos = invalid then return
     items = episodeItems()
     for i = 0 to items.count() - 1

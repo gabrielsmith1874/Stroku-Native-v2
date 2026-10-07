@@ -31,6 +31,7 @@ sub init()
 end sub
 
 sub onActive()
+    if m.top.tab <> "" then m.byId[m.top.tab].covered = not m.top.active
     if not m.top.active then return
     if m.top.tab = ""
         for each name in ["addons", "account", "settings"]
