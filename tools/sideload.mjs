@@ -47,7 +47,7 @@ export async function sideload({ host, pass, user = 'rokudev', zip = 'out/stroku
 }
 
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
-    const host = process.env.ROKU_HOST;
+    const host = process.env.ROKU_HOST?.trim();
     const pass = process.env.ROKU_PASS;
     if (!host || !pass) {
         console.error('Set ROKU_HOST and ROKU_PASS (developer mode password).');
