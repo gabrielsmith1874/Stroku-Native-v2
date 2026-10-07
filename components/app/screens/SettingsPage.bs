@@ -166,6 +166,8 @@ sub openPhoneStreaming()
     menu.title = kitTr("settings.player.phoneStreaming")
     menu.options = [kitTr("phone.menu.off"), kitTr("phone.menu.enter")]
     menu.panelWidth = 680
+    ' Over the list, clear of the detail panel on the right.
+    menu.anchor = [336, 440]
     current = 1
     if m.global.settings.prefs.streamServer = "" then current = 0
     menu.current = current
