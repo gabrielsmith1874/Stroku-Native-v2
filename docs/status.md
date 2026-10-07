@@ -38,11 +38,11 @@
   generated QR code (`design/links.json`).
 - Pure, unit-tested app libraries: StreamParse, Watched (zlib bitfield),
   Srt, Addons, Library, Catalogs, Series, Player, Calendar, Settings,
-  SetupHttp. 73 unit tests.
+  SetupHttp, StreamServer. 85 unit tests.
 - Localization: six languages imported from the old app (`design/i18n`),
   `kitTr`/`kitTrFormat`/`kitTrOption`.
 - Gate: `npm run verify` green (gen check, format, lint, build with bslint,
-  unit tests, 31 stories with goldens). `npm run device:check` green on the
+  unit tests, 40 stories with goldens). `npm run device:check` green on the
   TV (`board-focus-moves`, 7 expectations).
 
 ## Open work
@@ -51,10 +51,16 @@ Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
 
-1. `addon-playback` passed on the TV with the owner's Real-Debrid stream
-   (play, pause, resume, fast-forward, stop), but fails about every other
-   back-to-back run: the source reports `finished` at 0 s. 69d9e5d turns
-   that into a playback error; it needs a sideload and a rerun.
+1. Sideload 1f34336 or later and recheck on the TV what the owner reported
+   on 2026-10-07 (D24): subtitle box fits the text, Delay/Style/Size rows in
+   the player subtitle menu, scrub tooltip no longer grows, a stream that
+   drops mid-episode reconnects instead of leaving (and no longer marks the
+   episode watched), Stop is quick and a buffered OK does not restart the
+   stream, subtitle track remembered per title, OpenSubtitles installed on
+   first launch, Calendar and episode art fall back to the series backdrop,
+   Left/Right switch seasons from the episode list, Back from a Board row
+   moves to Watch. `addon-playback` should rerun too (its source reports
+   `finished` at 0 s on back-to-back runs).
 2. Still manual on the TV: subtitles, audio and speed menus, next episode,
    and progress sync with a real release; 720p on a Roku player.
 
@@ -75,10 +81,18 @@ keys or playback):
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
   scaling (see above), and memory with many shelves are not measured.
 - Shelf cards are created lazily but never recycled.
+- Phone streaming (Stroku Server, D23): the Android app streams a
+  public-domain torrent with Range seeks on an emulator; Roku discovery,
+  pairing, and playback through a phone are not tested on hardware.
+- KImage `fallbackUri` and the lazy library redraw (pages hidden behind the
+  player) cannot be shown in brs-engine; both need the TV.
 - `ROKU_PASS` is not set in the agent environment, so device:check runs with
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-07: TV feedback fixes (see Open work 1), Style setting, Stroku
+Server tested on an emulator and pushed to its own private repo.
 
 2026-10-06: slices E to G committed (Library, Calendar, link flow; player
 key fixes found on the TV; Discover, Search, deep link; Settings, quick
