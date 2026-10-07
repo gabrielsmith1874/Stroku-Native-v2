@@ -98,8 +98,15 @@ cause, fix.
   brs-engine `boundingRect()` is 0 for a node under an invisible ancestor;
   screens often fill content while it is hidden. Measure with
   `localBoundingRect()` (lint rule `bounding-rect`).
+- **A sized Label measures as its width on devices.** `localBoundingRect()`
+  of a Label with `width` set returns that width, not the text extent;
+  brs-engine returns the text extent, so goldens cannot catch it. Reset
+  `width = 0` before measuring (PlayerScrubber, StreamRow) or measure an
+  unsized copy (SubtitleView). Feeding the result back into `width` grows
+  the node on every render.
 - **Reserved words make baffling parse errors.** `stop`, `exit`, `next`,
-  `run`, `pos` cannot be identifiers or field names (`m.top.exit = ...`).
+  `run`, `pos`, `step` cannot be identifiers or field names (`m.top.exit = ...`);
+  `box` works only as a call, `box(...)`.
   Also, a lib's local variable that shares a name with any function in the
   importing component's scope fails the build (BS1104): prefer specific
   names (`cueStart`, not `start`).

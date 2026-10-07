@@ -14,16 +14,24 @@ end sub
 ' stay in the registry, as in the old app.
 sub load(_args = {} as object)
     m.urls = prefGetJson("addonManifestUrls", [])
+    if prefGet("subtitleAddonSeeded") <> "true"
+        m.urls = addonSeedUrls(m.urls, false)
+        prefSetJson("addonManifestUrls", m.urls)
+        prefSet("subtitleAddonSeeded", "true")
+    end if
     m.loaded = {}
     m.top.addons = []
     m.top.pending = m.urls.count()
+    ' A reload while one is in flight must not count the old responses.
+    m.loadGen = kitDefault(m.loadGen, 0) + 1
     for each url in m.urls
-        kitFetch(url, "onManifest", { tag: "load" })
+        kitFetch(url, "onManifest", { tag: m.loadGen })
     end for
 end sub
 
 sub onManifest(event as object)
     res = event.getData()
+    if res.tag <> m.loadGen then return
     if res.ok and addonIsValidManifest(res.json) then m.loaded[res.url] = addonBuild(res.url, res.json)
     ' Publish before the count drops: lookups waiting on pending = 0 read
     ' `addons` immediately.

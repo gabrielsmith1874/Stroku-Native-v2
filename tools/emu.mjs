@@ -87,7 +87,7 @@ export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [],
 const KEY_NAMES = { ok: ['select', 'OK'], select: ['select', 'OK'], options: ['info', 'options'], info: ['info', 'options'] };
 
 async function sendKey(page, logs, errors, step, acked) {
-    const [key, reported] = KEY_NAMES[step] ?? [step, step];
+    const [key, reported] = KEY_NAMES[step.toLowerCase()] ?? [step, step];
     const press = () => page.evaluate(([k, hold]) => globalThis.brs.sendKeyPress(k, hold), [key, KEY_HOLD_MS]);
     if (!acked) {
         await press();

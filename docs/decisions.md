@@ -332,3 +332,24 @@ direct and debrid links. Every user-facing string names Real-Debrid as the
 recommended way.
 Consequences: Phone playback depends on the phone staying on and on the
 release's codecs; there is no transcoding.
+
+## D24. Subtitle look, delay, and add-on are first-class; drops reconnect
+
+Status: Accepted
+Date: 2026-10-07
+Context: On the TV the subtitle band spanned the screen for one word, the
+delay control (Left/Right inside the subtitle menu) went unnoticed, there
+was no subtitle add-on until the user found one, and a debrid stream that
+closed mid-episode reported "finished", so the app marked the episode
+watched, dropped the resume point, and returned to the stream list.
+Decision: `subtitleStyle` (Box, Bar, Outline, Shadow; default Box) chooses
+the look; Box fits the longest line. The player's subtitle menu starts with
+Delay (±0.25 s), Style, and Size rows. OpenSubtitles v3 is added to the
+installed add-ons once per device (`subtitleAddonSeeded`), so a removal
+sticks. The track picked in the player is remembered per title
+(`subtitleChoices`) and beats the default-language rules. `playerEndKind`
+treats a stop more than 30 s before the end as a drop: the player reloads
+the stream at the last position up to three times, then saves progress and
+leaves with a message.
+Consequences: Real ends within 30 s of the duration count as watched, as
+before. A title whose duration is unknown still ends on "finished".

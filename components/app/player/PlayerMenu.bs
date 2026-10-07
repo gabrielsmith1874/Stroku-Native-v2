@@ -1,8 +1,8 @@
 import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/Player.bs"
 
 sub init()
     m.list = m.top.findNode("list")
-    m.syncText = m.top.findNode("syncText")
     m.list.observeField("selected", "onSelected")
 end sub
 
@@ -10,50 +10,81 @@ sub build()
     c = m.top.config
     if c = invalid then return
     m.top.findNode("title").text = c.title
+    ' Rows above the options: Delay (when c.sync is set), then each setting.
+    m.rows = []
+    if c.sync <> invalid
+        m.sync = c.sync
+        m.rows.push({ id: "delay" })
+    end if
+    for each r in kitDefault(c.rows, [])
+        m.rows.push({ id: r.id, title: r.title, values: r.values, index: r.index })
+    end for
     items = []
+    for i = 0 to m.rows.count() - 1
+        items.push(rowItem(i))
+    end for
+    if items.count() > 0 then items.push({ kind: "header", title: kitTr("player.subtitles.tracks") })
+    m.offset = items.count()
     for i = 0 to c.options.count() - 1
         item = { title: c.options[i], kind: "value" }
         if i = c.current then item.icon = "check" else item.icon = "blank"
         items.push(item)
     end for
-    if items.count() = 0 then items.push({ title: kitTr("player.subtitles.none"), kind: "info" })
+    if c.options.count() = 0 then items.push({ title: kitTr("player.subtitles.none"), kind: "info" })
     m.list.items = items
-    if c.current >= 0 and c.current < items.count() then m.list.focusIndex = c.current
-    m.sync = kitDefault(c.sync, 0)
-    m.syncText.visible = c.kind = "subtitles"
-    renderSync()
+    if c.current >= 0 and c.current < c.options.count() then m.list.focusIndex = m.offset + c.current
     kitFocus(m.list)
 end sub
 
-sub renderSync()
-    s = Int(m.sync * 10) / 10
-    sign = ""
-    if s > 0 then sign = "+"
-    m.syncText.text = kitTrFormat("player.subtitles.sync", [sign + Str(s).Trim() + "s"])
-end sub
+function rowItem(i as integer) as object
+    r = m.rows[i]
+    if r.id = "delay" then return { title: kitTr("player.subtitles.delay"), subtitle: kitTr("player.subtitles.delayHint"), value: playerDelayLabel(m.sync), kind: "value", icon: "blank" }
+    return { title: r.title, subtitle: kitTr("player.subtitles.cycleHint"), value: r.values[r.index], kind: "value", icon: "blank" }
+end function
 
 sub onSelected(event as object)
-    m.top.chosen = event.getData()
+    i = event.getData()
+    if i >= m.offset
+        m.top.chosen = i - m.offset
+    else if m.rows[i].id <> "delay"
+        adjustRow(i, 1)
+    end if
+end sub
+
+' Left/Right (and OK on a setting) change the focused row: Delay by 0.25 s
+' within 30 s, settings cycle through their values.
+sub adjustRow(i as integer, direction as integer)
+    r = m.rows[i]
+    if r.id = "delay"
+        m.sync = kitClamp(m.sync + direction * 0.25, -30, 30)
+        m.top.sync = m.sync
+    else
+        n = r.values.count()
+        r.index = (r.index + direction + n) mod n
+        m.top.changed = { id: r.id, index: r.index }
+    end if
+    m.list.callFunc("updateItem", { index: i, item: rowItem(i) })
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    c = m.top.config
     if key = "back"
         m.top.closed = true
         return true
     end if
-    if c <> invalid and c.kind = "subtitles"
-        delta = 0
-        if key = "left" then delta = -0.5
-        if key = "right" then delta = 0.5
-        if key = "replay" then delta = -m.sync
-        if delta <> 0
-            m.sync = kitClamp(m.sync + delta, -30, 30)
-            renderSync()
-            m.top.sync = m.sync
-            return true
-        end if
+    i = m.list.focusIndex
+    onRow = i >= 0 and i < m.offset
+    if onRow and (key = "left" or key = "right")
+        direction = 1
+        if key = "left" then direction = -1
+        adjustRow(i, direction)
+        return true
+    end if
+    if onRow and key = "replay" and m.rows[i].id = "delay"
+        m.sync = 0
+        m.top.sync = 0
+        m.list.callFunc("updateItem", { index: i, item: rowItem(i) })
+        return true
     end if
     ' Left/Right never leave the panel.
     return key = "left" or key = "right"

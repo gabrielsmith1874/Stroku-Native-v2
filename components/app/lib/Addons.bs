@@ -151,3 +151,21 @@ function addonRowItem(entry as object, installedIds as object) as object
         id: addonText(mf, "id")
     }
 end function
+
+' Installed by default so subtitles work out of the box.
+function addonSubtitleSeedUrl() as string
+    return "https://opensubtitles-v3.strem.io/manifest.json"
+end function
+
+' Adds the subtitle add-on once per device, existing installs included; after
+' that (seeded = true) a removal sticks.
+function addonSeedUrls(urls as object, seeded as boolean) as object
+    out = []
+    out.append(urls)
+    if seeded then return out
+    for each url in urls
+        if url = addonSubtitleSeedUrl() then return out
+    end for
+    out.push(addonSubtitleSeedUrl())
+    return out
+end function

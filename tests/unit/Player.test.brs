@@ -63,3 +63,62 @@ function test_subtitle_style_mapping() as string
     if not s.upper then return "small caps upper-cases"
     return assertEqual(s.color, "0xFFFF00FF", "yellow")
 end function
+
+function stylePrefs(style as string) as object
+    return { subtitleStyle: style, subtitleTextSize: "Medium", subtitleTextColor: "White", subtitleOutlineColor: "Black", subtitleBackdropOpacity: "75%", subtitlePosition: "Bottom bar", subtitleFont: "Default" }
+end function
+
+function test_subtitle_style_kinds() as string
+    s = playerSubtitleStyle(stylePrefs("Box"))
+    err = assertEqual(s.box, "fit", "default fits the text")
+    if err <> "" then return err
+    err = assertEqual(s.edges.count(), 8, "default outlines")
+    if err <> "" then return err
+    err = assertEqual(playerSubtitleStyle(stylePrefs("Bar")).box, "bar", "bar")
+    if err <> "" then return err
+    s = playerSubtitleStyle(stylePrefs("Outline"))
+    err = assertEqual(s.box, "none", "outline has no box")
+    if err <> "" then return err
+    err = assertEqual(s.edges.count(), 8, "outline edges")
+    if err <> "" then return err
+    s = playerSubtitleStyle(stylePrefs("Shadow"))
+    err = assertEqual(s.box, "none", "shadow has no box")
+    if err <> "" then return err
+    err = assertEqual(s.edges.count(), 1, "one shadow copy")
+    if err <> "" then return err
+    if s.edges[0][0] <= 0 or s.edges[0][1] <= 0 then return "shadow falls down and right"
+    return assertEqual(playerSubtitleStyle(stylePrefs("Unknown")).box, "fit", "unknown falls back")
+end function
+
+function test_subtitle_delay_label() as string
+    err = assertEqual(playerDelayLabel(0.25), "+0.25 s", "positive")
+    if err <> "" then return err
+    err = assertEqual(playerDelayLabel(-1.5), "-1.5 s", "negative")
+    if err <> "" then return err
+    return assertEqual(playerDelayLabel(0), "0 s", "zero")
+end function
+
+function test_end_kind_tells_drops_from_real_ends() as string
+    err = assertEqual(playerEndKind("finished", 1, 1400), "failed", "refused at start")
+    if err <> "" then return err
+    err = assertEqual(playerEndKind("finished", 247, 1420), "dropped", "debrid link closed mid-episode")
+    if err <> "" then return err
+    err = assertEqual(playerEndKind("finished", 1415, 1420), "ended", "real end")
+    if err <> "" then return err
+    err = assertEqual(playerEndKind("finished", 600, 0), "ended", "unknown duration")
+    if err <> "" then return err
+    err = assertEqual(playerEndKind("error", 5, 1420), "failed", "error before playback got going")
+    if err <> "" then return err
+    return assertEqual(playerEndKind("error", 300, 1420), "dropped", "error mid-episode")
+end function
+
+function test_title_subtitle_choice_wins() as string
+    base = { mode: "Default language", enabled: false, language: "English", last: "off" }
+    opts = playerSubtitleOptions([{ lang: "spa", url: "a" }, { lang: "eng", url: "b" }])
+    err = assertEqual(playerPickSubtitle(opts, playerTitleSubtitlePrefs(base, invalid)), -1, "no choice keeps defaults")
+    if err <> "" then return err
+    err = assertEqual(playerPickSubtitle(opts, playerTitleSubtitlePrefs(base, "spa")), 0, "remembered language")
+    if err <> "" then return err
+    on = { mode: "Default language", enabled: true, language: "English", last: "off" }
+    return assertEqual(playerPickSubtitle(opts, playerTitleSubtitlePrefs(on, "off")), -1, "remembered off")
+end function

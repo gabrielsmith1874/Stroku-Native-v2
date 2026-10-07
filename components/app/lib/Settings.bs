@@ -18,6 +18,7 @@ function settingsChoice(id as string) as dynamic
         subtitleMode: { key: "subtitleDefaultMode", values: ["Default language", "Last selected"], prefix: "subtitle.mode" },
         preset: { key: "subtitleRenderMode", values: ["Below video", "Native"], prefix: "subtitle.preset" },
         position: { key: "subtitlePosition", values: ["Bottom bar", "Low", "Higher"], prefix: "subtitle.position" },
+        style: { key: "subtitleStyle", values: ["Box", "Bar", "Outline", "Shadow"], prefix: "subtitle.style" },
         font: { key: "subtitleFont", values: ["Default", "Sans Serif Proportional", "Serif Proportional", "Casual", "Small Caps"], prefix: "subtitle.font" }
     }
     return table[id]
@@ -90,7 +91,7 @@ function settingsRows(section as string, ctx as object) as object
     else
         rows.push(settingsHeader("settings.player.header.subtitles"))
         rows.push(settingsChoiceRow("defaultLanguage", "settings.player.defaultLanguage", p))
-        for each id in ["textSize", "textColor", "background", "outlineColor"]
+        for each id in ["style", "textSize", "textColor", "background", "outlineColor"]
             rows.push(settingsChoiceRow(id, "settings.player." + id, p))
         end for
         rows.push(settingsHeader("settings.player.header.audio"))
@@ -109,7 +110,7 @@ function subtitleSettingsRows(p as object) as object
         settingsDialogRow("subtitleMode", "dialog.subtitle.defaultChoice", p),
         { id: "enableByDefault", kind: "toggle", title: kitTr("dialog.subtitle.enableByDefault").Replace(": {0}", "").Replace("{0}", ""), on: p.subtitlesEnabledByDefault = "true" }
     ]
-    for each pair in [["preset", "preset"], ["position", "position"], ["font", "font"], ["textSize", "textSize"], ["textColor", "textColor"], ["background", "backdrop"]]
+    for each pair in [["preset", "preset"], ["style", "style"], ["position", "position"], ["font", "font"], ["textSize", "textSize"], ["textColor", "textColor"], ["background", "backdrop"]]
         rows.push(settingsDialogRow(pair[0], "dialog.subtitle." + pair[1], p))
     end for
     return rows
