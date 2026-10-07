@@ -331,7 +331,11 @@ torrent results become playable, are badged "Phone", and are listed after
 direct and debrid links. Every user-facing string names Real-Debrid as the
 recommended way.
 Consequences: Phone playback depends on the phone staying on and on the
-release's codecs; there is no transcoding.
+release's codecs; there is no transcoding. A new torrent can take a minute to
+find peers, longer than the Roku player waits for data (it fails with "reader
+pick stream error: timed out"), so the stream screen first polls
+`/{hash}/{idx}/stats.json` and opens the player once the phone has the start
+and end of the file (servers without that endpoint answer 404 and play at once).
 
 ## D24. Subtitle look, delay, and add-on are first-class; drops reconnect
 

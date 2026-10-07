@@ -120,3 +120,9 @@ function test_stream_server_address_forms() as string
     if err <> "" then return err
     return assertEqual(streamServerNormalize(""), "", "empty is off")
 end function
+
+function test_stats_url_sits_before_the_trackers() as string
+    err = assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/2?tr=udp%3A%2F%2Ft"), "http://10.0.0.80:11470/abc/2/stats.json?tr=udp%3A%2F%2Ft", "with trackers")
+    if err <> "" then return err
+    return assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/-1"), "http://10.0.0.80:11470/abc/-1/stats.json", "without")
+end function

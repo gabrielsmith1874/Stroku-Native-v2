@@ -104,6 +104,9 @@ cause, fix.
   `width = 0` before measuring (PlayerScrubber, StreamRow) or measure an
   unsized copy (SubtitleView). Feeding the result back into `width` grows
   the node on every render.
+- **`curl -o /dev/null` in Git Bash reports 0 bytes.** It looked like Stroku Server
+  sent headers and no body; writing to a real file showed the full body. Write
+  test downloads to a file before believing a server is broken.
 - **Reserved words make baffling parse errors.** `stop`, `exit`, `next`,
   `run`, `pos`, `step` cannot be identifiers or field names (`m.top.exit = ...`);
   `box` works only as a call, `box(...)`.
