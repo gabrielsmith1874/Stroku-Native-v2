@@ -3,6 +3,8 @@
 <component name="SeriesScreen" extends="KScreen">
     <children>
         <KImage id="backdrop" width="1920" height="720" radius="0" placeholder="" />
+        <!-- An even tint keeps the header text readable over bright art. -->
+        <KBox width="1920" height="720" radius="0" color="bg" opacity="0.5" />
         <KGradient direction="toLeft" color="bg" width="1400" height="720" />
         <KGradient direction="toBottom" color="bg" translation="[0, 300]" width="1920" height="420" />
         <KBox translation="[0, 718]" width="1920" height="362" radius="0" color="bg" />
@@ -10,7 +12,8 @@
             <KImage id="logo" width="520" height="150" radius="0" placeholder="" displayMode="scaleToFit" />
             <KText id="title" variant="h1" width="1100" maxLines="2" wrap="true" />
             <KText id="info" variant="label" tone="textMuted" translation="[0, 172]" width="1300" maxLines="1" />
-            <KText id="description" variant="body" tone="textMuted" translation="[0, 214]" width="1100" wrap="true" maxLines="3" lineSpacing="6" />
+            <!-- Two lines end above the season tabs at y 380; a third ran into them on the TV. -->
+            <KText id="description" variant="body" tone="textMuted" translation="[0, 214]" width="1100" wrap="true" maxLines="2" lineSpacing="6" />
         </Group>
         <KTabs id="seasons" translation="[120, 380]" />
         <KList id="episodes" translation="[120, 470]" width="1680" rowHeight="196" gap="12" viewportHeight="600" itemComponent="EpisodeRow" />
