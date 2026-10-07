@@ -182,7 +182,9 @@ if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\
         else if (args[i] === '--params') params = Object.fromEntries(args[++i].split(',').map((kv) => kv.split('=')));
         else if (args[i] === '--out') out = args[++i];
     }
-    const { errors } = await runDevice({ host, params, steps, out, echo: true });
+    const anyBuild = args.includes('--any-build');
+    const release = args.includes('--release');
+    const { errors } = await runDevice({ host, params, steps, out, echo: true, anyBuild, release });
     if (errors.length) {
         console.error(`\nFAILED: ${errors.join(' | ')}`);
         process.exit(1);
