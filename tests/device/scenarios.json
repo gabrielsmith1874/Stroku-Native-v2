@@ -59,6 +59,33 @@
       ]
     },
     {
+      "name": "board-back-to-watch",
+      "$comment": "Back from a poster row moves to Watch and keeps that title in the preview (D24 follow-up).",
+      "steps": [
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:down",
+        "sleep:1200",
+        "key:down",
+        "sleep:1200",
+        "key:right",
+        "sleep:900",
+        "expect:focused=KShelf",
+        "key:back",
+        "sleep:900",
+        "expect:focused=KButton#watch",
+        "key:back",
+        "sleep:900",
+        "expect:focused=KButton#action_exit",
+        "key:right",
+        "sleep:500",
+        "key:ok",
+        "sleep:900",
+        "expect:focused=KButton#watch"
+      ]
+    },
+    {
       "name": "open-series-and-streams",
       "params": {
         "debug": "focus,nosync"

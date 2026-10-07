@@ -190,9 +190,10 @@ sub endPlayback(reason as string, message as string)
     ' Logged for device checks; the stream URL may carry an add-on key, so it
     ' is never printed.
     print "[app] playback ended: " + reason + " code=" + StrI(m.video.errorCode).Trim() + " " + message
-    ' Leave first: stopping a network stream can block for seconds.
-    m.top.ended = { reason: reason, message: message }
+    ' Stop before leaving: the stream list's OK guard starts when it is shown,
+    ' which must come after any time the stop blocks.
     stopPlayback()
+    m.top.ended = { reason: reason, message: message }
 end sub
 
 ' ---------------------------------------------------------------- overlay and keys
