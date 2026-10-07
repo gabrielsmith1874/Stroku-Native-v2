@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Board tab: a fixed preview of the focused title (backdrop, logo or title, rating, genres, description, cast) above eight catalog rows that scroll beneath it (parity section 2.1). -->
+<!-- @doc Board tab: a fixed preview of the focused title (backdrop, logo or title, rating, genres, description, cast) above eight catalog rows that scroll beneath it (parity section 2.1). Back from a row moves to Watch, keeping the title in the preview. -->
 <component name="BoardPage" extends="KScreen">
     <interface>
         <!-- Requests for the shell, e.g. {action: "discover", filters}. -->
         <field id="request" type="assocarray" alwaysNotify="true" />
+        <!-- The shell offers Back here first: from a poster row it moves to Watch. -->
+        <field id="handlesBack" type="boolean" value="true" />
+        <function name="handleBack" />
     </interface>
     <children>
         <PreviewPanel id="preview" />

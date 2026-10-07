@@ -148,6 +148,8 @@ sub onPageRequest(event as object)
 end sub
 
 function handleBack(_args as object) as boolean
+    page = m.byId[m.top.tab]
+    if page <> invalid and kitIsTrue(page.handlesBack) and page.callFunc("handleBack", {}) = true then return true
     if m.top.tab <> "board"
         showTab("board")
         kitFocusInto(m.byId["board"])

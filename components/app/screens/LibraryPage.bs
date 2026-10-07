@@ -141,3 +141,11 @@ end sub
 sub onStatusAction(event as object)
     if event.getData() = "login" then m.global.account.callFunc("startLink", {})
 end sub
+
+' Up walks back through the rows, so Back is the quick way to the actions;
+' the preview keeps the title focused last, which they act on.
+function handleBack(_args as object) as boolean
+    if not m.top.findNode("rows").isInFocusChain() or not m.top.findNode("actions").visible then return false
+    kitFocus(m.watchButton)
+    return true
+end function

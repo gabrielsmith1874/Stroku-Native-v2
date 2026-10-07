@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @covers KScrollView -->
-<!-- @steps wait:board,sleep:800,shot:hero,key:down,sleep:900,shot:row,key:right,key:right,sleep:900,shot:row-right,key:down,sleep:900,shot:next-row,key:up,key:up,sleep:900,shot:buttons -->
+<!-- @steps wait:board,sleep:800,shot:hero,key:down,sleep:900,shot:row,key:right,key:right,sleep:900,shot:row-right,key:down,sleep:900,shot:next-row,key:up,key:up,sleep:900,shot:buttons,key:down,key:down,key:right,sleep:900,key:back,sleep:700,shot:back-to-watch -->
 <component name="BoardPageStory" extends="BoardPage">
 </component>
