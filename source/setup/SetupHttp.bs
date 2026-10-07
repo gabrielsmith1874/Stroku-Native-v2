@@ -1,5 +1,6 @@
 ' Pure HTTP helpers for the phone setup server (parity section 7). Tested in
 ' tests/unit/SetupHttp.test.brs.
+import "pkg:/components/app/lib/StreamServer.bs"
 
 function setupCrlf() as string
     return Chr(13) + Chr(10)
@@ -58,19 +59,25 @@ end function
 ' the request is a valid POST.
 function setupRoute(request as string) as object
     lineEnd = Instr(1, request, setupCrlf())
-    if lineEnd = 0 then return { status: 400, page: setupErrorPage("Invalid request."), manifest: "" }
+    if lineEnd = 0 then return { status: 400, page: setupErrorPage("Invalid request."), manifest: "", server: "" }
     first = Left(request, lineEnd - 1)
-    if Left(first, 4) = "GET " then return { status: 200, page: setupFormPage(), manifest: "" }
-    if Left(first, 5) <> "POST " then return { status: 405, page: setupErrorPage("Use the setup form to submit the URL."), manifest: "" }
+    if Left(first, 4) = "GET " then return { status: 200, page: setupFormPage(), manifest: "", server: "" }
+    if Left(first, 5) <> "POST " then return { status: 405, page: setupErrorPage("Use the setup form to submit the URL."), manifest: "", server: "" }
     sep = setupCrlf() + setupCrlf()
     body = Mid(request, Instr(1, request, sep) + Len(sep))
+    ' The Stroku Server phone app sends its address here.
+    if Left(first, 13) = "POST /server "
+        server = streamServerNormalize(setupFormValue(body, "server"))
+        if server = "" then return { status: 400, page: setupErrorPage("Send a server address like http://192.168.1.20:11470."), manifest: "", server: "" }
+        return { status: 200, page: setupPage("Connected", "<h1>Connected</h1><p>Stroku will play torrent streams through " + server + ".</p>"), manifest: "", server: server }
+    end if
     url = setupFormValue(body, "manifest").Trim()
-    if url = "" then return { status: 400, page: setupErrorPage("A manifest URL is required."), manifest: "" }
+    if url = "" then return { status: 400, page: setupErrorPage("A manifest URL is required."), manifest: "", server: "" }
     lower = LCase(url)
     if Left(lower, 8) <> "https://" or Right(lower, 14) <> "/manifest.json"
-        return { status: 400, page: setupErrorPage("Enter a complete HTTPS URL ending in /manifest.json."), manifest: "" }
+        return { status: 400, page: setupErrorPage("Enter a complete HTTPS URL ending in /manifest.json."), manifest: "", server: "" }
     end if
-    return { status: 200, page: setupSentPage(), manifest: url }
+    return { status: 200, page: setupSentPage(), manifest: url, server: "" }
 end function
 
 function setupStatusText(status as integer) as string

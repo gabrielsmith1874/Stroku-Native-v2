@@ -1,0 +1,10 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Stroku Server set: the fixture add-on's torrent result plays through the
+' phone and is listed after the direct streams.
+sub init()
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    m.global.settings.callFunc("set", { key: "streamServer", value: "http://phone.stroku.test:11470" })
+    m.top.params = { item: { id: "fxmt00", type: "movie", title: "Golden Harbor", poster: "", background: "https://fixtures.stroku.test/art/backdrop/fxmt00.png" }, type: "movie", id: "fxmt00" }
+end sub

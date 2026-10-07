@@ -1,6 +1,7 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Open.bs"
+import "pkg:/components/app/gen/Links.bs"
 
 sub init()
     m.list = m.top.findNode("streams")
@@ -56,10 +57,25 @@ sub lookup()
     m.remaining = m.matching.count()
     m.byAddon = []
     m.gen += 1
+    ' With Stroku Server set, torrents play through the phone if it answers.
+    m.phone = m.global.settings.prefs.streamServer
+    m.phoneOk = false
+    if m.phone <> ""
+        m.remaining += 1
+        kitFetch(m.phone + "/status", "onPhoneStatus", { tag: { gen: m.gen }, timeoutMs: 3000 })
+    end if
     for i = 0 to m.matching.count() - 1
         url = addonResourceUrl(m.matching[i], "stream", m.p.type, m.p.id)
         kitFetch(url, "onStreams", { tag: { i: i, gen: m.gen }, timeoutMs: 45000 })
     end for
+end sub
+
+sub onPhoneStatus(event as object)
+    res = event.getData()
+    if stale(res.tag) then return
+    m.phoneOk = res.ok and res.json <> invalid and res.json.app = "stroku-server"
+    m.remaining -= 1
+    if m.remaining = 0 then finishLookup()
 end sub
 
 sub onStreams(event as object)
@@ -67,25 +83,37 @@ sub onStreams(event as object)
     if stale(res.tag) then return
     addon = m.matching[res.tag.i]
     if res.ok and type(res.json.streams) = "roArray"
-        found = streamFilterPlayable(res.json.streams, addon.manifest.name)
+        found = streamFilterPlayable(res.json.streams, addon.manifest.name, m.phone)
         m.byAddon[res.tag.i] = found.streams
         m.torrentOnly += found.torrentOnly
     else if not res.ok
         m.lastError = res.error
     end if
     m.remaining -= 1
-    if m.remaining > 0 then return
+    if m.remaining = 0 then finishLookup()
+end sub
+
+sub finishLookup()
     ' Install order, not answer order, so the list is the same every time.
     for i = 0 to m.matching.count() - 1
-        if m.byAddon[i] <> invalid then m.streams.append(m.byAddon[i])
+        if m.byAddon[i] <> invalid
+            for each st in m.byAddon[i]
+                ' A phone that did not answer cannot play its streams.
+                if st.strokuViaPhone = true and not m.phoneOk then m.torrentOnly += 1 else m.streams.push(st)
+            end for
+        end if
     end for
+    m.streams = streamDirectFirst(m.streams)
     if m.streams.count() > 0
         showList()
     else if m.lastError <> "" and m.torrentOnly = 0
         showNoStreams(kitTrFormat("noStreams.noDirectStream", [m.lastError]))
     else
         msg = kitTr("noStreams.noDirectStreams")
-        if m.torrentOnly > 0 then msg += " " + kitTrFormat("noStreams.torrentOnly", [m.torrentOnly])
+        if m.torrentOnly > 0
+            msg += " " + kitTrFormat("noStreams.torrentOnly", [m.torrentOnly])
+            if m.phone <> "" then msg += " " + kitTrFormat("phone.unreachable", [m.phone]) else msg += " " + kitTrFormat("noStreams.torrentHelp", [appLinks().guide.Replace("https://", "")])
+        end if
         showNoStreams(msg)
     end if
 end sub

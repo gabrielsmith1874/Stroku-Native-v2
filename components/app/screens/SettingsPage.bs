@@ -1,6 +1,7 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/Open.bs"
 import "pkg:/components/app/lib/Settings.bs"
+import "pkg:/components/app/lib/StreamServer.bs"
 import "pkg:/components/app/gen/Links.bs"
 
 sub init()
@@ -109,6 +110,8 @@ sub onSelected(event as object)
         account.callFunc("refreshLibrary", {})
     else if row.id = "disconnect"
         account.callFunc("disconnect", {})
+    else if row.id = "phoneStreaming"
+        openPhoneStreaming()
     else if row.id = "coffee"
         kitNavigate("SupportScreen")
     else if row.id = "support" or row.id = "source" or row.id = "terms" or row.id = "privacy"
@@ -153,6 +156,46 @@ sub showLink(id as string)
     d.message = kitTr("dialog.link." + id + ".message") + Chr(10) + urls[id]
     d.actions = [{ id: "done", text: kitTr("common.done"), variant: "primary" }]
     kitShowModal(d)
+end sub
+
+' ---------------------------------------------------------------- phone streaming
+
+' Optional Stroku Server address; Real-Debrid stays the recommended way.
+sub openPhoneStreaming()
+    menu = CreateObject("roSGNode", "KMenuDialog")
+    menu.title = kitTr("settings.player.phoneStreaming")
+    menu.options = [kitTr("phone.menu.off"), kitTr("phone.menu.enter")]
+    menu.panelWidth = 680
+    current = 1
+    if m.global.settings.prefs.streamServer = "" then current = 0
+    menu.current = current
+    menu.observeFieldScoped("chosen", "onPhoneMenu")
+    kitShowModal(menu)
+end sub
+
+sub onPhoneMenu(event as object)
+    i = event.getData()
+    if i = 0 then setPref("streamServer", "")
+    if i <> 1 then return
+    d = CreateObject("roSGNode", "KInputDialog")
+    d.title = kitTr("phone.dialog.title")
+    d.message = kitTr("phone.dialog.message")
+    d.placeholder = "192.168.1.20:11470"
+    d.text = m.global.settings.prefs.streamServer.Replace("http://", "")
+    d.doneText = kitTr("common.save")
+    d.observeFieldScoped("result", "onPhoneAddress")
+    kitShowModal(d)
+end sub
+
+sub onPhoneAddress(event as object)
+    r = event.getData()
+    if r.action <> "done" then return
+    server = streamServerNormalize(r.text)
+    if server = ""
+        kitToast(kitTr("phone.invalid"), { tone: "danger", icon: "alert" })
+        return
+    end if
+    setPref("streamServer", server)
 end sub
 
 ' ---------------------------------------------------------------- UI scale

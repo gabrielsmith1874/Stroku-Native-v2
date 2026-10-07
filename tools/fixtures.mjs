@@ -45,6 +45,8 @@ function dynamicFixture(url) {
         const count = { movie: 5, series: 3, channel: 2 }[m[1]];
         return json({ metas: Array.from({ length: count }, (_, i) => fixtureMeta(m[1], `fxsearch${m[1][0]}${i}`)) });
     }
+    // A Stroku Server phone app (StreamsScreen__Phone).
+    if (url.host === 'phone.stroku.test:11470' && p === '/status') return json({ app: 'stroku-server', version: '1.0.0' });
     if (url.host !== 'addon.stroku.test') return null;
     if (p === '/manifest.json') return json(FIXTURE_ADDON);
     if ((m = p.match(/^\/stream\/(\w+)\/(.+)\.json$/))) return json({ streams: fixtureStreams(m[2]) });
