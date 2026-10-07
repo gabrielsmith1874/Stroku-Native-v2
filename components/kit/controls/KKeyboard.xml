@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc On-screen keyboard (composite) with letter and symbol layouts suited to URLs and search, plus Shift, Space, Delete, and Clear. Edits `text` directly; also accepts literal keys typed from the Roku mobile app. Up from the top row and Down from the bottom row leave the keyboard. -->
+<!-- @doc On-screen keyboard (composite) with letter and symbol layouts suited to URLs and search, plus Shift, Space, Delete, and Clear, and an optional top row of `shortcuts` that insert whole strings. Edits `text` directly; also accepts literal keys typed from the Roku mobile app. Up from the top row and Down from the bottom row leave the keyboard. -->
 <component name="KKeyboard" extends="Group">
     <interface>
         <field id="navigable" type="boolean" value="true" />
         <field id="composite" type="boolean" value="true" />
         <!-- The text being edited. -->
         <field id="text" type="string" value="" />
+        <!-- Strings for a top row of keys that each append the whole string, e.g. ["https://", "/manifest.json"]. -->
+        <field id="shortcuts" type="array" onChange="build" />
         <!-- Fires when the user presses Done on the keyboard (OK on the done key). -->
         <field id="submitted" type="boolean" alwaysNotify="true" />
         <function name="focusRect" />

@@ -9,6 +9,7 @@ sub onStart()
     d.title = "Stremio add-on manifest URL"
     d.message = "Paste an HTTPS Stremio add-on URL ending in /manifest.json."
     d.placeholder = "https://.../manifest.json"
+    d.shortcuts = ["https://", "/manifest.json"]
     kitShowModal(d)
     m.top.ready = true
 end sub

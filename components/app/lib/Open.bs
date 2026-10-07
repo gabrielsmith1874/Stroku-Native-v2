@@ -58,6 +58,8 @@ sub appAskManifest()
     d.title = kitTr("dialog.manifest.title")
     d.message = kitTr("dialog.manifest.message")
     d.placeholder = "https://.../manifest.json"
+    ' Nearly every add-on URL starts and ends with these.
+    d.shortcuts = ["https://", "/manifest.json"]
     d.doneText = kitTr("common.install")
     d.observeFieldScoped("result", "appOnManifestResult")
     kitShowModal(d)

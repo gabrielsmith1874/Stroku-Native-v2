@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @covers KKeyboard -->
-<!-- @steps wait:ready,sleep:300,shot:empty,key:ok,key:right,key:right,key:ok,key:down,key:down,key:down,key:ok,sleep:400,shot:typed -->
+<!-- @steps wait:ready,sleep:300,shot:empty,key:ok,key:down,key:ok,key:right,key:right,key:ok,key:up,key:right,key:ok,sleep:400,shot:typed -->
 <component name="KInputDialogStory" extends="Group">
     <interface>
         <!-- Set once the dialog is shown; KStoryHost waits for it. -->

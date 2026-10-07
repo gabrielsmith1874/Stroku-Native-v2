@@ -22,6 +22,10 @@ sub layout()
     m.cancel.translation = [m.done.width + 16, 0]
 end sub
 
+sub onShortcuts()
+    m.keyboard.shortcuts = m.top.shortcuts
+end sub
+
 sub onText()
     if m.keyboard.text <> m.top.text then m.keyboard.text = m.top.text
     render()
