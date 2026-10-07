@@ -229,7 +229,7 @@ Extends `Group`. Story: `DiscoverPageStory`.
 
 ### KRail
 
-Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
+Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
 
 Extends `Group`. Story: `ShellScreenStory`.
 

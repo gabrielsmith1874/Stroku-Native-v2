@@ -223,3 +223,8 @@ cause, fix.
   TV is fine). Stories are unaffected except for a rare blank Board. Check a
   full launch, including the release build, on the TV
   (`device:check -- --release`).
+- **Stremio accounts without a picture report a dead default avatar.** The
+  URL is `http://linvo.com/img/...`, which redirects to
+  `os.linvo.com/img/avatar.png` and returns 404. KRail falls back to its
+  stock icon when the avatar fails to load; stories can test failed loads
+  with `https://fixtures.stroku.test/missing/...`.
