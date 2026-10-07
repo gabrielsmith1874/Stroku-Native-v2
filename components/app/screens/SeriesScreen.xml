@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Series episode browser (parity section 3): backdrop header, season tabs (Specials first), and episodes with watched marks and progress. OK opens the stream lookup; * toggles the series in the library. -->
+<!-- @doc Series episode browser (parity section 3): backdrop header, season tabs (Specials first), and episodes with watched marks and progress; Left/Right in the list switch seasons. OK opens the stream lookup; * toggles the series in the library. -->
 <component name="SeriesScreen" extends="KScreen">
     <children>
         <KImage id="backdrop" width="1920" height="720" radius="0" placeholder="" />
