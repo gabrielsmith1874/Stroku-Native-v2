@@ -18,6 +18,15 @@ sub init()
     m.shelfByUrl = {}
     m.top.observeField("active", "onActive")
     m.top.observeField("covered", "onShown")
+    m.top.observeField("focusedChild", "onFocusChain")
+    m.inRows = false
+end sub
+
+sub onFocusChain()
+    inRows = m.top.findNode("rows").isInFocusChain()
+    if inRows = m.inRows then return
+    m.inRows = inRows
+    if m.hero <> invalid then updateSaveLabel()
 end sub
 
 sub onActive()
@@ -113,9 +122,7 @@ end sub
 sub updateSaveLabel()
     account = m.global.account
     key = libraryActionKey(account.library[m.hero.id], account.signedIn)
-    m.save.text = kitTr(key)
-    m.save.icon = { "library.action.connect": "user", "library.action.remove": "check", "library.action.add": "plus" }[key]
-    layoutActions()
+    appRenderActions(m.watch, m.save, key, m.inRows)
 end sub
 
 sub layoutActions()
