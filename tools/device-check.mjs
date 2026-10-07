@@ -16,7 +16,7 @@ import path from 'node:path';
 import { runDevice } from './device.mjs';
 import { sideload } from './sideload.mjs';
 
-const host = process.env.ROKU_HOST;
+const host = process.env.ROKU_HOST?.trim();
 if (!host) {
     console.error('Set ROKU_HOST to the Roku IP address.');
     process.exit(1);

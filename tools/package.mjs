@@ -39,13 +39,14 @@ function cachedSecrets() {
     }
 }
 const cache = process.env.ROKU_PASS && process.env.ROKU_SIGN_PASS ? {} : cachedSecrets();
-const host = process.env.ROKU_HOST ?? process.env.ROKU_IP;
+// cmd's `set X=v && ...` keeps the space before &&.
+const host = (process.env.ROKU_HOST ?? process.env.ROKU_IP)?.trim();
 const pass = process.env.ROKU_PASS ?? process.env.ROKU_DEV_PASSWORD ?? cache.ROKU_DEV_PASSWORD;
 const signPass = process.env.ROKU_SIGN_PASS ?? process.env.ROKU_SIGNING_PASSWORD ?? cache.ROKU_SIGNING_PASSWORD;
 const args = process.argv.slice(2);
 const rekey = args.includes('--rekey') ? args[args.indexOf('--rekey') + 1] : null;
 if (!host || !pass || !signPass) {
-    console.error('Set ROKU_HOST, and ROKU_PASS / ROKU_SIGN_PASS unless the old app cached them in %LOCALAPPDATA%\Stroku\roku-secrets.xml.');
+    console.error('Set ROKU_HOST, and ROKU_PASS / ROKU_SIGN_PASS unless the old app cached them in %LOCALAPPDATA%\\Stroku\\roku-secrets.xml.');
     process.exit(1);
 }
 

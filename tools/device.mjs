@@ -168,7 +168,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
 }
 
 if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}`) {
-    const host = process.env.ROKU_HOST;
+    const host = process.env.ROKU_HOST?.trim();
     if (!host) {
         console.error('Set ROKU_HOST.');
         process.exit(1);
