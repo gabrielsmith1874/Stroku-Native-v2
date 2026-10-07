@@ -181,11 +181,12 @@ Extends `Group`. Story: `KInputDialogStory`.
 | `placeholder` | string | `` | Shown in the field while it is empty. |
 | `doneText` | string | `` | Label of the confirm button. |
 | `result` | assocarray |  | {action, text} when the dialog closes. |
+| `shortcuts` | array |  | Passed to the keyboard's top row (KKeyboard.shortcuts). |
 | `initialFocus` | string | `keyboard` | KScene focuses the keyboard first. |
 
 ### KKeyboard
 
-On-screen keyboard (composite) with letter and symbol layouts suited to URLs and search, plus Shift, Space, Delete, and Clear. Edits `text` directly; also accepts literal keys typed from the Roku mobile app. Up from the top row and Down from the bottom row leave the keyboard.
+On-screen keyboard (composite) with letter and symbol layouts suited to URLs and search, plus Shift, Space, Delete, and Clear, and an optional top row of `shortcuts` that insert whole strings. Edits `text` directly; also accepts literal keys typed from the Roku mobile app. Up from the top row and Down from the bottom row leave the keyboard.
 
 Extends `Group`. Story: `KInputDialogStory`.
 
@@ -194,6 +195,7 @@ Extends `Group`. Story: `KInputDialogStory`.
 | `navigable` | boolean | `true` |  |
 | `composite` | boolean | `true` |  |
 | `text` | string | `` | The text being edited. |
+| `shortcuts` | array |  | Strings for a top row of keys that each append the whole string, e.g. ["https://", "/manifest.json"]. |
 | `submitted` | boolean |  | Fires when the user presses Done on the keyboard (OK on the done key). |
 
 Functions: `focusRect()`, `focusEnter()`

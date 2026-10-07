@@ -13,6 +13,8 @@
         <field id="doneText" type="string" value="" onChange="layout" />
         <!-- {action, text} when the dialog closes. -->
         <field id="result" type="assocarray" alwaysNotify="true" />
+        <!-- Passed to the keyboard's top row (KKeyboard.shortcuts). -->
+        <field id="shortcuts" type="array" onChange="onShortcuts" />
         <!-- KScene focuses the keyboard first. -->
         <field id="initialFocus" type="string" value="keyboard" />
     </interface>

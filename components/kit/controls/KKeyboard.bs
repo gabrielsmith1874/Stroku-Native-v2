@@ -34,6 +34,17 @@ function layoutRows() as object
         rows = letters
     end if
     rows.push(special)
+    shortcuts = kitDefault(m.top.shortcuts, [])
+    if shortcuts.count() > 0
+        ' The row spans the 13 key columns; the first keys take any remainder.
+        row = []
+        for i = 0 to shortcuts.count() - 1
+            span = 13 \ shortcuts.count()
+            if i < 13 mod shortcuts.count() then span += 1
+            row.push({ id: "insert", label: shortcuts[i], span: span })
+        end for
+        rows.unshift(row)
+    end if
     return rows
 end function
 
@@ -142,7 +153,9 @@ end function
 
 sub pressKey(key as object)
     t = m.top.text
-    if key.id = "char"
+    if key.id = "insert"
+        m.top.text = t + key.label
+    else if key.id = "char"
         m.top.text = t + key.label
         if m.mode = "upper"
             m.mode = "lower"
