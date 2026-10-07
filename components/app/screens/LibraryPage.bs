@@ -21,6 +21,14 @@ sub init()
     m.top.initialFocus = "saved"
     m.top.observeField("active", "onActive")
     m.top.observeField("covered", "onShown")
+    m.top.observeField("focusedChild", "onFocusChain")
+end sub
+
+sub onFocusChain()
+    inRows = m.top.findNode("rows").isInFocusChain()
+    if inRows = (m.inRows = true) then return
+    m.inRows = inRows
+    updateSave()
 end sub
 
 sub onActive()
@@ -111,8 +119,7 @@ sub updateSave()
     if m.current = invalid then return
     account = m.global.account
     key = libraryActionKey(account.library[m.current.id], account.signedIn)
-    m.saveButton.text = kitTr(key)
-    if key = "library.action.remove" then m.saveButton.icon = "check" else m.saveButton.icon = "plus"
+    appRenderActions(m.watchButton, m.saveButton, key, m.inRows = true)
 end sub
 
 sub onFocusedItem(event as object)

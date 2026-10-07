@@ -69,3 +69,23 @@ sub appOnManifestResult(event as object)
     r = event.getData()
     if r.action = "done" then m.global.addons.callFunc("install", { url: r.text })
 end sub
+
+' Watch and library buttons above poster rows (Board, Library). Up from a lower
+' row goes up a row, not to the buttons, so while focus is in the rows they
+' name the key that does the same on the focused poster: OK and *.
+sub appRenderActions(watch as object, save as object, saveKey as string, inRows as boolean)
+    watchText = kitTr("board.watch")
+    saveText = kitTr(saveKey)
+    if inRows
+        watch.icon = ""
+        watch.text = "OK   " + watchText
+        save.icon = ""
+        save.text = "*   " + saveText
+    else
+        watch.icon = "play"
+        watch.text = watchText
+        save.icon = { "library.action.connect": "user", "library.action.remove": "check", "library.action.add": "plus" }[saveKey]
+        save.text = saveText
+    end if
+    save.translation = [watch.width + kitTheme().space["4"], 0]
+end sub
