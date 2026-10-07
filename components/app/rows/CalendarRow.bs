@@ -31,6 +31,7 @@ sub layout()
     m.bg.height = h
     m.day.text = item.day
     m.month.text = UCase(item.month)
+    m.thumb.fallbackUri = kitDefault(item.fallback, "")
     m.thumb.uri = item.thumbnail
     x = 300
     tw = w - x - 24

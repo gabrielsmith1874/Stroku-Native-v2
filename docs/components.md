@@ -66,6 +66,8 @@ Extends `Group`. Story: `KListStory`.
 | `focusIndex` | integer | `-1` | Index of the current row. |
 | `selected` | integer |  | Fires with the row index on OK. |
 | `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
+| `handlesSides` | boolean | `false` | Set true to take Left/Right: they fire sideStep instead of moving focus out. |
+| `sideStep` | integer |  | Fires with -1 (Left) or 1 (Right) when handlesSides is set. |
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed. |
 | `composite` | boolean | `true` |  |
 
@@ -456,6 +458,7 @@ Extends `Group`. Story: `KImageStory`.
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
 | `uri` | string | `` |  |
+| `fallbackUri` | string | `` | Loaded instead when `uri` fails, e.g. a series poster for an episode still that does not exist yet. |
 | `width` | float | `0` |  |
 | `height` | float | `0` |  |
 | `radius` | float | `12` |  |

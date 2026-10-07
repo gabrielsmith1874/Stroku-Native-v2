@@ -3,6 +3,8 @@
 <component name="KImage" extends="Group">
     <interface>
         <field id="uri" type="string" value="" onChange="onUri" />
+        <!-- Loaded instead when `uri` fails, e.g. a series poster for an episode still that does not exist yet. -->
+        <field id="fallbackUri" type="string" value="" />
         <field id="width" type="float" value="0" onChange="layout" />
         <field id="height" type="float" value="0" onChange="layout" />
         <field id="radius" type="float" value="12" onChange="layout" />

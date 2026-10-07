@@ -36,6 +36,7 @@ sub layout()
 end sub
 
 sub onUri()
+    m.usedFallback = false
     m.image.opacity = 0
     m.image.uri = m.top.uri
 end sub
@@ -43,6 +44,11 @@ end sub
 sub onLoadStatus()
     status = m.image.loadStatus
     m.top.loadStatus = status
+    if status = "failed" and m.top.fallbackUri <> "" and m.usedFallback <> true
+        m.usedFallback = true
+        m.image.uri = m.top.fallbackUri
+        return
+    end if
     if status = "ready"
         kitAnimate(m.image, "opacity", 1.0, { duration: kitTheme().motion.slow })
     end if

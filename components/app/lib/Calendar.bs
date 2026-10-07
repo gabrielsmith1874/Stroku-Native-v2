@@ -2,14 +2,14 @@
 
 ' metas: series meta AAs; today: "YYYY-MM-DD" (UTC).
 ' -> {upcoming: [entry] soonest first, recent: [entry] newest first}, 12 each.
-' entry: {date, status: "today" | "upcoming" | "aired", series: {id, name, poster}, video}
+' entry: {date, status: "today" | "upcoming" | "aired", series: {id, name, poster, background}, video}
 function calendarEntries(metas as object, today as string) as object
     upcoming = []
     recent = []
     for each meta in metas
         videos = meta.videos
         if type(videos) = "roArray"
-            series = { id: kitDefault(meta.id, ""), name: kitDefault(meta.name, ""), poster: kitDefault(meta.poster, "") }
+            series = { id: kitDefault(meta.id, ""), name: kitDefault(meta.name, ""), poster: kitDefault(meta.poster, ""), background: kitDefault(meta.background, "") }
             for each v in videos
                 released = kitDefault(v.released, "")
                 if Len(released) >= 10
@@ -52,4 +52,10 @@ function calendarSeriesIds(library as object) as object
         if doc.type = "series" and not kitIsTrue(doc.removed) and ids.count() < 24 then ids.push(id)
     end for
     return ids
+end function
+
+' Landscape art for an episode whose still fails to load.
+function calendarFallbackArt(series as object) as string
+    if kitDefault(series.background, "") <> "" then return series.background
+    return kitDefault(series.poster, "")
 end function
