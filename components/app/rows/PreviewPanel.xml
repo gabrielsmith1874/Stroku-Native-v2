@@ -15,7 +15,9 @@
     </interface>
     <children>
         <KImage id="backdrop" width="1920" radius="0" placeholder="" />
-        <KGradient id="scrimLeft" direction="toLeft" color="bg" width="1300" />
+        <!-- An even tint keeps the text readable over bright backdrops (silent films). -->
+        <KBox id="tint" width="1920" radius="0" color="bg" opacity="0.35" />
+        <KGradient id="scrimLeft" direction="toLeft" color="bg" width="1500" />
         <KGradient id="scrimBottom" direction="toBottom" color="bg" width="1920" height="400" />
         <KImage id="logo" translation="[176, 96]" width="560" height="170" radius="0" placeholder="" displayMode="scaleToFit" />
         <KText id="heroTitle" variant="h1" translation="[176, 150]" width="1000" maxLines="2" wrap="true" />

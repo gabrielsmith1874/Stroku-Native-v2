@@ -14,6 +14,7 @@ end sub
 sub layout()
     h = m.top.backdropHeight
     m.backdrop.height = h
+    m.top.findNode("tint").height = h
     m.top.findNode("scrimLeft").height = h
     scrimBottom = m.top.findNode("scrimBottom")
     scrimBottom.translation = [0, h - 400]
