@@ -8,6 +8,8 @@ sub init()
     m.seasonsTabs.observeField("changed", "onSeasonChanged")
     m.list.observeField("selected", "onEpisodeSelected")
     m.list.observeField("contextAction", "onContextAction")
+    m.list.handlesSides = true
+    m.list.observeField("sideStep", "onSideStep")
     m.list.handlesContext = true
     m.status.observeField("action", "onStatusAction")
     m.top.initialFocus = "episodes"
@@ -95,6 +97,7 @@ function episodeItems() as object
         current = doc.state.video_id
         progress = libraryProgress(doc)
     end if
+    fallback = kitDefault(m.meta.background, m.item.poster)
     items = []
     m.episodeVideos = []
     for each e in seriesEpisodes(m.videos, m.season)
@@ -108,6 +111,8 @@ function episodeItems() as object
             date: seriesDate(v.released),
             description: kitDefault(v.overview, kitDefault(v.description, "")),
             thumbnail: kitDefault(v.thumbnail, m.item.poster),
+            ' Stills for new or upcoming episodes are often missing (404).
+            fallback: fallback,
             progress: p,
             watched: isWatched,
             dim: blur and not isWatched
@@ -166,14 +171,11 @@ end sub
 
 ' Left/Right in the episode list switch seasons too, without going up to the
 ' tabs.
-function onKeyEvent(key as string, press as boolean) as boolean
-    if not press or (key <> "left" and key <> "right") then return false
-    if not m.list.isInFocusChain() or m.seasons = invalid then return false
-    i = m.seasonsTabs.index + 1
-    if key = "left" then i = m.seasonsTabs.index - 1
-    if i < 0 or i >= m.seasons.count() then return true
+sub onSideStep(event as object)
+    if m.seasons = invalid then return
+    i = m.seasonsTabs.index + event.getData()
+    if i < 0 or i >= m.seasons.count() then return
     m.seasonsTabs.index = i
     renderSeason(m.seasons[i])
     m.list.focusIndex = 0
-    return true
-end function
+end sub

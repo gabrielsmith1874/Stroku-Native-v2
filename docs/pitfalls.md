@@ -234,4 +234,9 @@ cause, fix.
   URL is `http://linvo.com/img/...`, which redirects to
   `os.linvo.com/img/avatar.png` and returns 404. KRail falls back to its
   stock icon when the avatar fails to load; stories can test failed loads
-  with `https://fixtures.stroku.test/missing/...`.
+  with `https://fixtures.stroku.test/missing/...`. KImage `fallbackUri`
+  is device-only: brs-engine reports `failed` but loads nothing set from
+  that callback, so no golden covers it.
+- **Episode stills 404 for upcoming episodes** (and many anime): Cinemeta
+  lists `episodes.metahub.space/.../w780.jpg` before the image exists.
+  Episode and calendar rows set the series backdrop as `fallbackUri`.

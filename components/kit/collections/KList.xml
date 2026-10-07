@@ -21,6 +21,10 @@
         <field id="selected" type="integer" alwaysNotify="true" />
         <!-- Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). -->
         <field id="handlesContext" type="boolean" value="false" />
+        <!-- Set true to take Left/Right: they fire sideStep instead of moving focus out. -->
+        <field id="handlesSides" type="boolean" value="false" />
+        <!-- Fires with -1 (Left) or 1 (Right) when handlesSides is set. -->
+        <field id="sideStep" type="integer" alwaysNotify="true" />
         <!-- Fires with the focused index when the options (*) key is pressed. -->
         <field id="contextAction" type="integer" alwaysNotify="true" />
         <field id="composite" type="boolean" value="true" />

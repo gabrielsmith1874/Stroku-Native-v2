@@ -135,6 +135,8 @@ function rowItem(e as object) as object
         series: e.series.name,
         meta: code + "    " + seriesDate(v.released) + "    " + kitTr("calendar.status." + e.status),
         thumbnail: kitDefault(v.thumbnail, e.series.poster),
+        ' Stills for upcoming episodes are usually missing (404).
+        fallback: calendarFallbackArt(e.series),
         day: chip.day,
         month: chip.month,
         today: e.status = "today",
@@ -147,7 +149,9 @@ sub onFocusIndex()
     if m.entries = invalid or i < 0 or i >= m.entries.count() or m.entries[i] = invalid then return
     e = m.entries[i]
     item = rowItem(e)
-    m.top.findNode("detailThumb").uri = item.thumbnail
+    thumb = m.top.findNode("detailThumb")
+    thumb.fallbackUri = item.fallback
+    thumb.uri = item.thumbnail
     m.top.findNode("detailStatus").text = UCase(kitTr("calendar.status." + e.status)) + "    " + seriesDate(e.video.released)
     m.top.findNode("detailTitle").text = item.title
     m.top.findNode("detailSeries").text = e.series.name + "    " + item.code

@@ -33,6 +33,7 @@ sub layout()
     m.description.text = item.description
     m.description.width = textWidth
     m.description.translation = [x, 104]
+    m.thumb.fallbackUri = kitDefault(item.fallback, "")
     if m.thumb.uri <> item.thumbnail then m.thumb.uri = item.thumbnail
     m.dim.visible = kitIsTrue(item.dim)
     progress = kitDefault(item.progress, 0)
