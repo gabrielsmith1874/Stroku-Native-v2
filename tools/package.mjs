@@ -12,7 +12,8 @@
 // environment only; agents never type them (AGENTS.md).
 //
 // Steps: release build (no emulator stories), optional rekey, sideload,
-// package on the device, download the .pkg, print its Dev ID.
+// package on the device, download the .pkg (and keep the signed zip beside
+// it as Stroku-<version>.zip), print its Dev ID.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -103,6 +104,8 @@ try {
     if (res.status !== 200) throw new Error(`Download failed: HTTP ${res.status}`);
     const out = path.join('out', 'release', `Stroku-${version}.pkg`);
     fs.writeFileSync(out, Buffer.from(await res.arrayBuffer()));
+    // The exact zip that was signed, for sideloading or inspecting the release.
+    fs.copyFileSync(zip, path.join('out', 'release', `Stroku-${version}.zip`));
 
     // The Dev ID must match the one the Channel Store shows for the channel.
     const inspect = await (await rokuRequest({ host, pass, method: 'GET', path: '/plugin_package' })).text();
