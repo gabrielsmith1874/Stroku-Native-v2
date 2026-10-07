@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @showcase -->
+<!-- @steps wait:series,sleep:6000,shot:episodes -->
+<component name="SeriesScreen__ShowcaseStory" extends="SeriesScreen">
+</component>

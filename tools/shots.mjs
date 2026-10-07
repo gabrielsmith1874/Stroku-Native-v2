@@ -23,7 +23,7 @@ const MAX_DIFF_RATIO = 0.0005;
 const args = process.argv.slice(2);
 const update = args.includes('--update');
 const only = args.filter((a) => !a.startsWith('--'));
-const stories = scanStories().filter((s) => !only.length || only.includes(s.name));
+const stories = scanStories().filter((s) => !s.showcase && (!only.length || only.includes(s.name)));
 if (only.length && stories.length !== only.length) {
     console.error(`Unknown story in: ${only.join(', ')}`);
     process.exit(1);

@@ -1,0 +1,4 @@
+' Sherlock Holmes (1954), a public-domain series, for website screenshots.
+sub init()
+    m.top.params = { item: { id: "tt0046642", type: "series", title: "Sherlock Holmes", poster: "https://images.metahub.space/poster/small/tt0046642/img", background: "" } }
+end sub

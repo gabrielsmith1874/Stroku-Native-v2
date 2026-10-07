@@ -14,6 +14,7 @@
     "fmt": "bsfmt \"components/**/*.bs\" \"source/**/*.bs\" --write",
     "fmt:check": "bsfmt \"components/**/*.bs\" \"source/**/*.bs\" --check",
     "shots": "node tools/shots.mjs",
+    "showcase": "npm run build && node tools/showcase.mjs",
     "verify": "node tools/verify.mjs",
     "new": "node tools/new.mjs",
     "sideload": "npm run build && node tools/sideload.mjs",

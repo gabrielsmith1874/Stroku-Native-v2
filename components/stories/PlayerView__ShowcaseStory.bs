@@ -1,0 +1,26 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/Player.bs"
+
+' Metropolis (1927, public domain) behind the player overlay, with a subtitle
+' line drawn above the controls.
+sub init()
+    ' The Video node paints black in the emulator; the still stands in for the picture.
+    m.top.findNode("video").visible = false
+    m.top.findNode("player").session = {
+        item: { id: "tt0017136", type: "movie", title: "Metropolis" },
+        type: "movie",
+        id: "tt0017136",
+        episodeLabel: "1927  |  Fritz Lang",
+        stream: { url: "https://video.stroku.test/clip.mp4", name: "Public Domain Archive" },
+        subtitles: [{ url: "https://addon.stroku.test/subs/en.srt", lang: "eng", addon: "OpenSubtitles" }],
+        startAt: 0
+    }
+    s = playerSubtitleStyle({ subtitleStyle: "Box", subtitleTextSize: "Large", subtitleTextColor: "White", subtitleOutlineColor: "Black", subtitleBackdropOpacity: "75%", subtitlePosition: "Higher", subtitleFont: "Default" })
+    s.bottom = 820
+    line = m.top.findNode("line")
+    line.style = s
+    scrubber = m.top.findNode("scrubber")
+    scrubber.duration = 9180
+    scrubber.position = 2785
+    line.text = "The mediator between head and hands must be the heart."
+end sub
