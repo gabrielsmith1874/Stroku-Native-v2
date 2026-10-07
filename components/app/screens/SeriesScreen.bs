@@ -163,3 +163,17 @@ end sub
 sub onStatusAction()
     kitBack()
 end sub
+
+' Left/Right in the episode list switch seasons too, without going up to the
+' tabs.
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or (key <> "left" and key <> "right") then return false
+    if not m.list.isInFocusChain() or m.seasons = invalid then return false
+    i = m.seasonsTabs.index + 1
+    if key = "left" then i = m.seasonsTabs.index - 1
+    if i < 0 or i >= m.seasons.count() then return true
+    m.seasonsTabs.index = i
+    renderSeason(m.seasons[i])
+    m.list.focusIndex = 0
+    return true
+end function
