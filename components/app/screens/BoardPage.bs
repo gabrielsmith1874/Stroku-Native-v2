@@ -152,3 +152,11 @@ sub onSettled()
     kitLaunchComplete()
     kitReady("board")
 end sub
+
+' Up walks back through the rows, so Back is the quick way to the actions;
+' the preview keeps the title focused last, which they act on.
+function handleBack(_args as object) as boolean
+    if not m.top.findNode("rows").isInFocusChain() or m.hero = invalid then return false
+    kitFocus(m.watch)
+    return true
+end function

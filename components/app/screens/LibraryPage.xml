@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Library tab (parity section 2.4): signed out, a sign-in prompt; signed in, a preview of the focused title above "Library" and "Previously watched" rows, newest first. * removes the focused title. -->
+<!-- @doc Library tab (parity section 2.4): signed out, a sign-in prompt; signed in, a preview of the focused title above "Library" and "Previously watched" rows, newest first. * removes the focused title. Back from a row moves to Watch, keeping the title in the preview. -->
 <component name="LibraryPage" extends="KScreen">
+    <interface>
+        <!-- The shell offers Back here first: from a poster row it moves to Watch. -->
+        <field id="handlesBack" type="boolean" value="true" />
+        <function name="handleBack" />
+    </interface>
     <children>
         <PreviewPanel id="preview" visible="false" />
         <Group id="actions" translation="[176, 504]" visible="false">

@@ -88,8 +88,9 @@ returns to its opener); UI scale slider reverts; status without spinner
 hides; active stream lookup cancels; queued lookup drops; subtitle lookup
 cancels back to the picker; player handles its own (section 5); picker or
 episode loading returns to tab or episode screen; no-streams returns to
-episodes or tab; episodes returns to tab; non-Board tab goes to Board; Board
-asks "Exit Stroku?" (Exit / Stay).
+episodes or tab; episodes returns to tab; a poster row on Board or Library
+moves to Watch (Stroku 2; the preview keeps that title); non-Board tab goes
+to Board; Board asks "Exit Stroku?" (Exit / Stay).
 
 `*` (options): poster focused on Board/Library/Discover toggles it in the
 library (signed out starts linking); episodes or stream picker toggles the
