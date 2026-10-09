@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Preview of the focused title for Board, Library, and Discover (parity section 2.1): backdrop after focus rests 0.35 s, logo or title, IMDb rating, year, runtime, genres, description, and cast. Fetches missing details once per title per session. `compact` hides description and cast. Prints the `preview` ready marker when fetched details land. -->
+<!-- @doc Preview of the focused title for Board, Library, and Discover (parity section 2.1): backdrop after focus rests 0.35 s (then the neighbors in `prefetch`), logo or title, IMDb rating, year, runtime, genres, description, and cast. Fetches missing details once per title per session. `compact` hides description and cast. Prints the `preview` ready marker when fetched details land. -->
 <component name="PreviewPanel" extends="Group">
     <interface>
         <!-- catalogItem() AA of the title to show. -->
@@ -10,11 +10,18 @@
         <field id="compact" type="boolean" value="false" onChange="layout" />
         <!-- Shows "*  Add to Library / Remove / Connect Stremio" for the title (Discover, which has no buttons). -->
         <field id="starHint" type="boolean" value="false" onChange="renderHint" />
+        <!-- Backdrop URLs of the titles next to this one; loaded once focus rests so moving on shows them at once. -->
+        <field id="prefetch" type="array" />
         <!-- The item after details were filled in. Read-only. -->
         <field id="detailed" type="assocarray" />
     </interface>
     <children>
         <KImage id="backdrop" width="1920" radius="0" placeholder="" decodeScale="0.6667" />
+        <!-- Same size and decode scale as the backdrop, so Roku's texture cache serves it. -->
+        <Group id="nextBackdrops" visible="false">
+            <KImage id="nextBackdrop0" width="1920" radius="0" placeholder="" decodeScale="0.6667" />
+            <KImage id="nextBackdrop1" width="1920" radius="0" placeholder="" decodeScale="0.6667" />
+        </Group>
         <!-- An even tint keeps the text readable over bright backdrops (silent films). -->
         <KBox id="tint" width="1920" radius="0" color="bg" opacity="0.35" />
         <KGradient id="scrimLeft" direction="toLeft" color="bg" width="1500" />

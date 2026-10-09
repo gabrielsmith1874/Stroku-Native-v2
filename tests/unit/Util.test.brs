@@ -34,3 +34,13 @@ function test_shape_uris_follow_device_resolution() as string
     if err <> "" then return err
     return assertEqual(kitRingUri(16, 2), expected + "ring-16-2.9.png", "ring")
 end function
+
+function test_cache_round_trip() as string
+    key = "https://addon.example/abc123secret/catalog/movie/top.json"
+    if kitCacheGet("never stored") <> invalid then return "missing key returned a value"
+    kitCacheSet(key, [{ id: "tt1", title: "Amélie" }])
+    got = kitCacheGet(key)
+    err = assertEqual(got[0].title, "Amélie", "non-ASCII title survives")
+    if err <> "" then return err
+    return assertEqual(Instr(1, kitCachePath(key), "secret"), 0, "file name never carries the key")
+end function

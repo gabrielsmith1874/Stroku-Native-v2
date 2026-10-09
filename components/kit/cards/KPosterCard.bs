@@ -51,7 +51,11 @@ sub onItem()
 end sub
 
 sub onLoad()
-    if m.top.load and m.top.item <> invalid then m.poster.uri = kitDefault(m.top.item.poster, "")
+    if not m.top.load
+        m.poster.uri = ""
+    else if m.top.item <> invalid
+        m.poster.uri = kitDefault(m.top.item.poster, "")
+    end if
 end sub
 
 sub onFocused()

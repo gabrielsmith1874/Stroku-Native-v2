@@ -126,3 +126,29 @@ function test_stats_url_sits_before_the_trackers() as string
     if err <> "" then return err
     return assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/-1"), "http://10.0.0.80:11470/abc/-1/stats.json", "without")
 end function
+
+function test_size_bytes() as string
+    if Abs(streamSizeBytes("1.5GB") - 1.5# * 1073741824#) > 1024 then return "attached GB"
+    if Abs(streamSizeBytes("700 MB") - 700# * 1048576#) > 1024 then return "separate MB"
+    if Abs(streamSizeBytes("3.2 GiB") - 3.2# * 1073741824#) > 1024 then return "GiB"
+    if streamSizeBytes("") <> 0 then return "unknown"
+    return ""
+end function
+
+function test_phone_download_too_slow_for_the_bitrate() as string
+    ' A 24 GB 4K release of a two-hour film needs about 3.6 MB/s.
+    size = 24# * 1073741824#
+    if not streamTooSlow(1000000, size, 7200) then return "1 MB/s for a 4K remux"
+    if streamTooSlow(5000000, size, 7200) then return "fast enough"
+    if streamTooSlow(1000000, 2.4# * 1073741824#, 7200) then return "a 1080p release at the same speed"
+    if streamTooSlow(0, size, 7200) then return "no rate reported: already on the phone"
+    if streamTooSlow(1000000, 0, 7200) then return "size unknown"
+    if streamTooSlow(1000000, size, 0) then return "runtime unknown"
+    return ""
+end function
+
+function test_mbps_label() as string
+    err = assertEqual(streamMbps(1000000), "8", "whole")
+    if err <> "" then return err
+    return assertEqual(streamMbps(3579139), "28.6", "one decimal")
+end function

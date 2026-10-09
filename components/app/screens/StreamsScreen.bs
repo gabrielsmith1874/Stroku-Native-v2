@@ -173,6 +173,8 @@ sub onStatusAction(event as object)
         kitBack()
     else if action = "list"
         showList()
+    else if action = "playAnyway"
+        play(m.slowStartAt)
     else if action = "addons"
         appOpenTab("addons")
     end if
@@ -348,6 +350,14 @@ sub onWarm(event as object)
         startAt = m.warm.startAt
         m.warmed = m.warm.url
         stopWarm()
+        ' A swarm slower than the bitrate stalls the player over and over; on
+        ' the TV a starving 4K stream ended in a full reboot (docs/pitfalls.md).
+        size = streamSizeBytes(streamSize(streamMetadataLine(m.streams[m.streamIndex])))
+        rate = kitDefault(st.downloadBps, 0)
+        if streamTooSlow(rate, size, playerRuntimeSeconds(kitDefault(m.p.item.runtime, "")))
+            showTooSlow(startAt, rate, size / playerRuntimeSeconds(m.p.item.runtime))
+            return
+        end if
         play(startAt)
     else if st.state = "error"
         stopWarm()
@@ -355,6 +365,17 @@ sub onWarm(event as object)
     else if st.state = "buffering"
         m.status.title = kitTrFormat("phone.preparing.buffering", [kitDefault(st.warmPercent, 0), kitDefault(st.peers, 0)])
     end if
+end sub
+
+sub showTooSlow(startAt as integer, rate as double, needed as double)
+    m.slowStartAt = startAt
+    showStatus("error", kitTr("phone.preparing.title"), kitTrFormat("phone.preparing.tooSlow", [streamMbps(rate), streamMbps(needed)]))
+    m.status.icon = "alert"
+    m.status.actions = [
+        { id: "list", text: kitTr("common.back"), icon: "back", variant: "primary" },
+        { id: "playAnyway", text: kitTr("phone.preparing.playAnyway"), icon: "play" }
+    ]
+    kitFocusInto(m.status)
 end sub
 
 sub showWarmFailure(message as string)

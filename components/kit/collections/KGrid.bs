@@ -97,7 +97,12 @@ sub updateWindow()
     lastRow = Int((m.offset + m.top.viewportHeight) / m.top.rowStride) + 2
     for i = 0 to m.cards.count() - 1
         r = Int(i / cols)
-        if r >= firstRow and r <= lastRow then m.cards[i].load = true
+        ' Rows far from view release their posters to save texture memory.
+        if r >= firstRow and r <= lastRow
+            m.cards[i].load = true
+        else if r < firstRow - 3 or r > lastRow + 3
+            m.cards[i].load = false
+        end if
         ' Rows scrolled above the viewport are hidden: the emulator ignores
         ' clippingRect (docs/pitfalls.md).
         if r * m.top.rowStride + 1 <= m.offset then m.cards[i].opacity = 0 else m.cards[i].opacity = 1

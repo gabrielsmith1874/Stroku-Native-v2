@@ -124,9 +124,14 @@ sub updateWindow()
     first = Int(m.offset / stride) - 1
     last = Int((m.offset + m.top.viewportWidth) / stride) + 2
     ensureCards(last + 3)
-    if not m.top.inView then return
+    ' Posters far from view are released: every loaded card holds its texture,
+    ' and a long session filled Roku's texture memory (docs/pitfalls.md).
     for i = 0 to m.cards.count() - 1
-        if i >= first and i <= last then m.cards[i].load = true
+        if m.top.inView and i >= first and i <= last
+            m.cards[i].load = true
+        else if not m.top.inView or i < first - 8 or i > last + 8
+            m.cards[i].load = false
+        end if
     end for
 end sub
 

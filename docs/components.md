@@ -19,7 +19,7 @@ Extends `Group`. Story: `KShelfStory`.
 | `width` | float | `220` |  |
 | `height` | float | `330` | Poster height; the title adds below it. |
 | `focused` | boolean | `false` |  |
-| `load` | boolean | `false` | Set true by the container once the card is near the viewport; starts the image download. |
+| `load` | boolean | `false` | Set by the container: true near the viewport starts the image download, false far from it releases the texture. |
 
 ### KGrid
 
@@ -109,7 +109,7 @@ Extends `Group`. Story: `KShelfStory`.
 | `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid; fires again when the row regains focus. |
 | `selected` | integer |  | Fires with the index on OK. |
 | `height` | float | `0` | Total height including header and card titles. Read-only. |
-| `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. |
+| `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards download images while true and release them when false. |
 | `clipped` | boolean | `false` | True while scrolled above the page viewport (set by KScrollView): the row hides its content but stays a focus target. |
 | `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |

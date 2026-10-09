@@ -25,7 +25,7 @@
         <field id="selected" type="integer" alwaysNotify="true" />
         <!-- Total height including header and card titles. Read-only. -->
         <field id="height" type="float" value="0" />
-        <!-- False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. -->
+        <!-- False while the row is far outside the page viewport; set by KScrollView. Cards download images while true and release them when false. -->
         <field id="inView" type="boolean" value="true" onChange="updateWindow" />
         <!-- True while scrolled above the page viewport (set by KScrollView): the row hides its content but stays a focus target. -->
         <field id="clipped" type="boolean" value="false" onChange="onClipped" />

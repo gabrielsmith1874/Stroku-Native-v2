@@ -14,6 +14,8 @@ end sub
 sub layout()
     h = m.top.backdropHeight
     m.backdrop.height = h
+    m.top.findNode("nextBackdrop0").height = h
+    m.top.findNode("nextBackdrop1").height = h
     m.top.findNode("tint").height = h
     m.top.findNode("scrimLeft").height = h
     scrimBottom = m.top.findNode("scrimBottom")
@@ -90,6 +92,13 @@ end sub
 sub onDelay()
     m.rested = true
     if m.current <> invalid then m.backdrop.uri = m.current.background
+    uris = kitDefault(m.top.prefetch, [])
+    for i = 0 to 1
+        uri = ""
+        if i < uris.count() then uri = uris[i]
+        node = m.top.findNode("nextBackdrop" + StrI(i).Trim())
+        if node.uri <> uri then node.uri = uri
+    end for
 end sub
 
 sub onMeta(event as object)

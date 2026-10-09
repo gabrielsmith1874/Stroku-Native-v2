@@ -1,0 +1,21 @@
+' Persistent JSON cache in cachefs:, which Roku may purge under storage
+' pressure, so callers treat a miss as normal. Files are named by an MD5 of
+' the key: keys can be add-on URLs carrying private tokens.
+
+function kitCacheGet(key as string) as dynamic
+    text = ReadAsciiFile(kitCachePath(key))
+    if text = "" then return invalid
+    return ParseJson(text)
+end function
+
+sub kitCacheSet(key as string, value as dynamic)
+    WriteAsciiFile(kitCachePath(key), FormatJson(value))
+end sub
+
+function kitCachePath(key as string) as string
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(key)
+    digest = CreateObject("roEVPDigest")
+    digest.Setup("md5")
+    return "cachefs:/kit-" + digest.Process(bytes) + ".json"
+end function

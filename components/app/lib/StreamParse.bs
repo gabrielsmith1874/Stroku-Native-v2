@@ -197,6 +197,30 @@ function streamTracker(line as string, addonName as string) as string
     return addonName
 end function
 
+' "1.5GB", "700 MB", "3.2 GiB" -> bytes (binary units, as trackers mean them); 0 if unknown.
+function streamSizeBytes(size as string) as double
+    t = LCase(size.Replace(" ", ""))
+    units = { kb: 1024#, mb: 1048576#, gb: 1073741824# }
+    for each u in units
+        i = Instr(1, t, Left(u, 1))
+        if i > 1 and (Mid(t, i, 2) = u or Mid(t, i, 3) = Left(u, 1) + "ib") then return Val(Left(t, i - 1)) * units[u]
+    end for
+    return 0
+end function
+
+' True when a phone download (bytes/s) cannot keep up with the release's
+' average bitrate (size over runtime), so playback would keep pausing. A rate
+' of 0 means the file is already on the phone, or the rate is not known yet.
+function streamTooSlow(downloadBps as double, sizeBytes as double, runtimeSec as integer) as boolean
+    if downloadBps <= 0 or sizeBytes <= 0 or runtimeSec <= 0 then return false
+    return downloadBps < sizeBytes / runtimeSec * 0.8
+end function
+
+' Bytes per second as megabits with one decimal: 1000000 -> "8".
+function streamMbps(bytesPerSec as double) as string
+    return Str(Int(bytesPerSec * 80 / 1000000) / 10).Trim()
+end function
+
 function streamIsSizeUnit(token as string) as boolean
     t = LCase(token.Trim())
     r2 = Right(t, 2)
