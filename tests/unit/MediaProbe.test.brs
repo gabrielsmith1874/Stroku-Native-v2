@@ -59,3 +59,7 @@ function test_probe_decode_query() as string
     q = mediaProbeDecodeQuery(mediaProbeMkv(probeBytes(probeFixtures().hevc6)))
     return assertEqual(q.Codec + "|" + q.Profile + "|" + q.Level + "|" + q.Container, "hevc|main 10|6.0|mkv", "query")
 end function
+
+function test_probe_trace_lists_walked_elements() as string
+    return assertEqual(Left(mediaProbeTrace(probeBytes(probeFixtures().hevc6)), 34), "1a45dfa3@0 18538067@16 1549a966@28", "trace")
+end function

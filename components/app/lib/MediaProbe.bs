@@ -152,6 +152,23 @@ function mediaProbeAscii(b as object, el as object) as string
     return s
 end function
 
+' "1a45dfa3@0 18538067@40 114d9b74@52 ...": the elements walked before the
+' track list, for the log when a header does not parse on a device.
+function mediaProbeTrace(b as object) as string
+    out = []
+    p = 0
+    while p < b.count() and out.count() < 12
+        el = mediaProbeElement(b, p)
+        if el = invalid
+            out.push("bad@" + StrI(Int(p)).Trim())
+            exit while
+        end if
+        out.push(LCase(StrI(el.id, 16)) + "@" + StrI(Int(p)).Trim())
+        if el.id = &h18538067 then p = el.data else p = el.data + el.size
+    end while
+    return out.join(" ")
+end function
+
 ' canDecode: what roDeviceInfo.CanDecodeVideo said. HEVC above level 5.1 is
 ' flagged even when the TV says yes: the 6.0 file was accepted, then lagged
 ' and froze the TV.

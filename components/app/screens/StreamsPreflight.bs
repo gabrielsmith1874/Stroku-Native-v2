@@ -130,14 +130,16 @@ sub onProbe(event as object)
     m.probeTimer.control = "stop"
     info = invalid
     received = 0
+    bytes = CreateObject("roByteArray")
     if res.ok
         received = Len(res.hex) / 2
-        bytes = CreateObject("roByteArray")
         bytes.FromHexString(res.hex)
         info = mediaProbeMkv(bytes)
     end if
     ' Logged without the URL, which can carry a debrid key.
-    probeDone(info, "status=" + StrI(res.status).Trim() + " bytes=" + StrI(received).Trim() + " " + kitDefault(res.error, ""))
+    detail = "status=" + StrI(res.status).Trim() + " bytes=" + StrI(received).Trim() + " " + kitDefault(res.error, "")
+    if res.ok and info = invalid then detail += " head=" + Left(res.hex, 48) + " walk=" + mediaProbeTrace(bytes)
+    probeDone(info, detail)
 end sub
 
 ' An unreadable 4K file is not played unasked: one froze the TV after a

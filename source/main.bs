@@ -1,6 +1,9 @@
 ' The scene is KScene itself, configured here. Subclassing it would hide its
 ' onKeyEvent on devices (docs/pitfalls.md), so app setup lives in Main. Main
 ' also runs the phone setup server, which needs the main thread's event loop.
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/MediaProbe.bs"
+
 sub Main(args as object)
     print "[app] build " + ReadAsciiFile("pkg:/build.txt").Trim()
     screen = CreateObject("roSGScreen")
@@ -17,6 +20,9 @@ sub Main(args as object)
     scene.services = { settings: "SettingsService", addons: "AddonService", account: "AccountService" }
     scene.initialScreen = "ShellScreen"
     scene.launchArgs = args
+    ' probe=<public MKV URL> runs the stream probe at launch and logs what it
+    ' read, so it can be checked on a device over ECP (docs/pitfalls.md).
+    if args.probe <> invalid then probeSelfTest(args.probe, port)
     while true
         msg = wait(0, port)
         t = type(msg)
@@ -29,4 +35,33 @@ sub Main(args as object)
         end if
     end while
     setupClose(server)
+end sub
+
+sub probeSelfTest(url as string, port as object)
+    task = CreateObject("roSGNode", "KFetch")
+    task.request = { url: url, bytes: 65536, timeoutMs: 10000 }
+    task.observeField("response", port)
+    task.control = "run"
+    msg = wait(15000, port)
+    while msg <> invalid and not (type(msg) = "roSGNodeEvent" and msg.getField() = "response")
+        msg = wait(15000, port)
+    end while
+    if msg = invalid
+        print "[app] probe test: no answer"
+        return
+    end if
+    res = msg.getData()
+    if not res.ok
+        print "[app] probe test: status=" + StrI(res.status).Trim() + " " + res.error
+        return
+    end if
+    bytes = CreateObject("roByteArray")
+    bytes.FromHexString(res.hex)
+    info = mediaProbeMkv(bytes)
+    if info = invalid
+        print "[app] probe test: unreadable bytes=" + StrI(bytes.count()).Trim() + " head=" + Left(res.hex, 48) + " walk=" + mediaProbeTrace(bytes)
+    else
+        answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
+        print "[app] probe test: " + mediaProbeLabel(info) + " canDecode=" + FormatJson(answer)
+    end if
 end sub
