@@ -122,3 +122,81 @@ function test_title_subtitle_choice_wins() as string
     on = { mode: "Default language", enabled: true, language: "English", last: "off" }
     return assertEqual(playerPickSubtitle(opts, playerTitleSubtitlePrefs(on, "off")), -1, "remembered off")
 end function
+
+function test_embedded_subtitles_come_first_without_duplicates() as string
+    addon = playerSubtitleOptions([{ lang: "eng", url: "http://subs/a.srt", addon: "Subs" }])
+    tracks = [
+        { Language: "eng", TrackName: "webvtt/1", Description: "" },
+        { Language: "jpn", TrackName: "webvtt/2", Description: "Signs & Songs" },
+        { Language: "eng", TrackName: "http://subs/a.srt", Description: "English 1 | Subs" },
+        { Language: "", TrackName: "", Description: "" }
+    ]
+    opts = playerMergeSubtitleTracks(addon, tracks, "In video")
+    err = assertEqual(opts.count(), 3, "native echo of an add-on track and nameless tracks are skipped")
+    if err <> "" then return err
+    err = assertEqual(opts[0].label, "English 1 | In video", "embedded label")
+    if err <> "" then return err
+    err = assertEqual(opts[0].track, "webvtt/1", "embedded track name")
+    if err <> "" then return err
+    err = assertEqual(opts[1].label, "Japanese 1 | Signs & Songs", "description beats the generic label")
+    if err <> "" then return err
+    err = assertEqual(opts[2].url, "http://subs/a.srt", "add-on track kept after embedded")
+    if err <> "" then return err
+    err = assertEqual(opts[2].label, "English 1 | Subs", "add-on label unchanged")
+    if err <> "" then return err
+    again = playerMergeSubtitleTracks(opts, tracks, "In video")
+    err = assertEqual(again.count(), 3, "merging the same tracks twice adds nothing")
+    if err <> "" then return err
+    return assertEqual(playerPickSubtitle(opts, { mode: "Default language", enabled: true, language: "English", last: "off" }), 0, "embedded preferred for the default language")
+end function
+
+function test_two_letter_language_codes() as string
+    err = assertEqual(playerLanguageName("en"), "English", "en")
+    if err <> "" then return err
+    return assertEqual(playerLanguageName("ja"), "Japanese", "ja")
+end function
+
+function test_unexpected_jump_back_is_detected() as string
+    err = assertEqual(playerUnexpectedJump(900, 120, false), true, "player restarted from the old resume point")
+    if err <> "" then return err
+    err = assertEqual(playerUnexpectedJump(900, 2, false), true, "reconnect reports 0-ish before playStart applies")
+    if err <> "" then return err
+    err = assertEqual(playerUnexpectedJump(900, 120, true), false, "user seek back")
+    if err <> "" then return err
+    err = assertEqual(playerUnexpectedJump(900, 895, false), false, "small drift")
+    if err <> "" then return err
+    err = assertEqual(playerUnexpectedJump(900, 1500, false), false, "forward")
+    if err <> "" then return err
+    return assertEqual(playerUnexpectedJump(0, 0.5, false), false, "start of a fresh title")
+end function
+
+function test_listed_runtime_ends_a_title_with_a_wrong_duration() as string
+    ' Roku reported 40 min for a 24 min anime episode; its real end looked like a drop.
+    err = assertEqual(playerEndKind("finished", 1400, 2400, 1440), "ended", "real end inside the listed runtime")
+    if err <> "" then return err
+    err = assertEqual(playerEndKind("finished", 600, 2400, 1440), "dropped", "mid-episode drop still reconnects")
+    if err <> "" then return err
+    err = assertEqual(playerEndKind("error", 1420, 2400, 1440), "ended", "error in the credits")
+    if err <> "" then return err
+    return assertEqual(playerEndKind("finished", 1, 2400, 1440), "failed", "refused at start")
+end function
+
+function test_runtime_seconds() as string
+    err = assertEqual(playerRuntimeSeconds("24 min"), 1440, "minutes")
+    if err <> "" then return err
+    err = assertEqual(playerRuntimeSeconds("1h 30min"), 5400, "hours and minutes")
+    if err <> "" then return err
+    err = assertEqual(playerRuntimeSeconds("2h"), 7200, "hours")
+    if err <> "" then return err
+    err = assertEqual(playerRuntimeSeconds("45"), 2700, "bare number is minutes")
+    if err <> "" then return err
+    return assertEqual(playerRuntimeSeconds(""), 0, "unknown")
+end function
+
+function test_reconnect_that_ends_at_once_is_the_real_end() as string
+    err = assertEqual(playerReconnectHitEnd(1400, 1404, true), true, "played a few seconds and ended")
+    if err <> "" then return err
+    err = assertEqual(playerReconnectHitEnd(1400, 1400, false), false, "refused without playing")
+    if err <> "" then return err
+    return assertEqual(playerReconnectHitEnd(1400, 1700, true), false, "played on, then dropped again")
+end function

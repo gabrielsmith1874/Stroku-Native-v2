@@ -54,7 +54,7 @@ end function
 
 ' ISO 639-2 code -> English display name; unknown codes upper-cased.
 function playerLanguageName(code as string) as string
-    names = { eng: "English", spa: "Spanish", fre: "French", fra: "French", ger: "German", deu: "German", ita: "Italian", por: "Portuguese", dut: "Dutch", nld: "Dutch", pol: "Polish", rus: "Russian", ukr: "Ukrainian", tur: "Turkish", ara: "Arabic", chi: "Chinese", zho: "Chinese", jpn: "Japanese", kor: "Korean", hin: "Hindi", swe: "Swedish", nor: "Norwegian", dan: "Danish", fin: "Finnish", cze: "Czech", ces: "Czech", rum: "Romanian", ron: "Romanian", hun: "Hungarian", gre: "Greek", ell: "Greek", heb: "Hebrew" }
+    names = { eng: "English", spa: "Spanish", fre: "French", fra: "French", ger: "German", deu: "German", ita: "Italian", por: "Portuguese", dut: "Dutch", nld: "Dutch", pol: "Polish", rus: "Russian", ukr: "Ukrainian", tur: "Turkish", ara: "Arabic", chi: "Chinese", zho: "Chinese", jpn: "Japanese", kor: "Korean", hin: "Hindi", swe: "Swedish", nor: "Norwegian", dan: "Danish", fin: "Finnish", cze: "Czech", ces: "Czech", rum: "Romanian", ron: "Romanian", hun: "Hungarian", gre: "Greek", ell: "Greek", heb: "Hebrew", en: "English", es: "Spanish", fr: "French", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch", pl: "Polish", ru: "Russian", uk: "Ukrainian", tr: "Turkish", ar: "Arabic", zh: "Chinese", ja: "Japanese", ko: "Korean", hi: "Hindi", sv: "Swedish", no: "Norwegian", da: "Danish", fi: "Finnish", cs: "Czech", ro: "Romanian", hu: "Hungarian", el: "Greek", he: "Hebrew" }
     lower = LCase(code)
     if names.DoesExist(lower) then return names[lower]
     if code = "" then return kitTr("common.unknown")
@@ -72,6 +72,41 @@ function playerSubtitleOptions(subtitles as object) as object
         label = name + " " + StrI(counts[name]).Trim()
         if kitDefault(s.addon, "") <> "" then label += " | " + s.addon
         out.push({ label: label, language: name, url: s.url })
+    end for
+    return out
+end function
+
+' Adds the stream's own tracks (Video availableSubtitleTracks) ahead of the
+' add-on options, since they are timed to this release. Native mode lists
+' add-on URLs back as tracks; those and already merged tracks are skipped.
+' Embedded options carry `track` and an empty `url`.
+function playerMergeSubtitleTracks(options as object, tracks as object, builtInLabel as string) as object
+    known = {}
+    for each o in options
+        if kitDefault(o.url, "") <> "" then known[o.url] = true
+        if kitDefault(o.track, "") <> "" then known[o.track] = true
+    end for
+    counts = {}
+    out = []
+    for each o in options
+        if kitDefault(o.track, "") <> ""
+            out.push(o)
+            if counts.DoesExist(o.language) then counts[o.language] += 1 else counts[o.language] = 1
+        end if
+    end for
+    for each t in tracks
+        name = kitDefault(t.TrackName, "")
+        if name <> "" and not known.DoesExist(name)
+            known[name] = true
+            language = playerLanguageName(kitDefault(t.Language, ""))
+            if counts.DoesExist(language) then counts[language] += 1 else counts[language] = 1
+            desc = kitDefault(t.Description, "").Trim()
+            if desc = "" or LCase(desc) = LCase(language) then desc = builtInLabel
+            out.push({ label: language + " " + StrI(counts[language]).Trim() + " | " + desc, language: language, url: "", track: name })
+        end if
+    end for
+    for each o in options
+        if kitDefault(o.track, "") = "" then out.push(o)
     end for
     return out
 end function
@@ -146,18 +181,58 @@ function playerDelayLabel(seconds as float) as string
     return sign + Str(seconds).Trim() + " s"
 end function
 
+' True when the reported position fell well behind the last one without a
+' seek: Roku restarting a dropped stream from the session's playStart, or a
+' reconnect reporting 0 before its own playStart applies.
+function playerUnexpectedJump(lastPosition as float, position as float, seeking as boolean) as boolean
+    return not seeking and position < lastPosition - 10
+end function
+
 ' How playback that stopped should be handled: "failed" (never got going),
 ' "dropped" (lost mid-title; a closed debrid connection reports "finished"
 ' early), or "ended". lastPosition is the last reported position, since an
 ' error can reset the Video node's.
-function playerEndKind(state as string, lastPosition as float, duration as float) as string
-    if state = "error"
-        if lastPosition >= 10 then return "dropped"
-        return "failed"
-    end if
-    if lastPosition < 3 then return "failed"
+' expected: the listed runtime in seconds (0 if unknown). Roku misreports the
+' duration of some files (40 min for a 24 min episode). When the duration is
+' well over the listed runtime, a stop in the runtime's last 90 s is the end.
+' A drop near the listed runtime in a longer special looks the same; it ends
+' the title instead of reconnecting, an accepted cost.
+function playerEndKind(state as string, lastPosition as float, duration as float, expected = 0 as float) as string
+    if state = "error" and lastPosition < 10 then return "failed"
+    if state <> "error" and lastPosition < 3 then return "failed"
+    if expected > 0 and duration > expected * 1.25 and lastPosition >= expected - 90 then return "ended"
+    if state = "error" then return "dropped"
     if duration > 0 and lastPosition < duration - 30 then return "dropped"
     return "ended"
+end function
+
+' A reconnect that played and finished within seconds of where it resumed hit
+' the end of the file, not another drop.
+function playerReconnectHitEnd(resumedAt as float, lastPosition as float, playedAgain as boolean) as boolean
+    return playedAgain and lastPosition - resumedAt < 15
+end function
+
+' "24 min", "1h 30min", "2h", or bare minutes; 0 when unknown.
+function playerRuntimeSeconds(text as string) as integer
+    t = LCase(text).Replace(" ", "")
+    total = 0
+    h = Instr(1, t, "h")
+    if h > 0
+        total = playerLeadingNumber(Left(t, h - 1)) * 3600
+        t = Mid(t, h + 1)
+    end if
+    return total + playerLeadingNumber(t) * 60
+end function
+
+' Val() of "24min" is 0 in brs-engine, so digits are read one by one.
+function playerLeadingNumber(text as string) as integer
+    n = 0
+    for i = 1 to Len(text)
+        c = Asc(Mid(text, i, 1))
+        if c < 48 or c > 57 then return n
+        n = n * 10 + c - 48
+    end for
+    return n
 end function
 
 ' A subtitle choice remembered for the title ("off" or a language) overrides

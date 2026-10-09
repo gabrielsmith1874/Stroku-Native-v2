@@ -53,12 +53,16 @@ sub beginPlayback()
     layoutButtons()
     m.lastPos = s.startAt
     m.retries = 0
+    m.seekTarget = -1
+    m.jumpFixes = 0
+    m.expected = playerRuntimeSeconds(kitDefault(s.item.runtime, ""))
     loadStream(s.startAt)
     m.video.notificationInterval = 1
     m.video.observeField("state", "onState")
     m.video.observeField("position", "onPosition")
     m.video.observeField("duration", "onDuration")
     m.video.observeField("availableAudioTracks", "onAudioTracks")
+    m.video.observeField("availableSubtitleTracks", "onSubtitleTracks")
     showOverlay()
 end sub
 
@@ -73,6 +77,7 @@ sub loadStream(startAt as float)
     if format <> "" then content.streamFormat = format
     if startAt > 0 then content.playStart = startAt
     if m.prefs.subtitleRenderMode = "Native" then content.subtitleTracks = tracksNativeList(m.subtitleOptions)
+    m.playedSinceLoad = false
     headers = {}
     hints = stream.behaviorHints
     if hints <> invalid and hints.proxyHeaders <> invalid and type(hints.proxyHeaders.request) = "roAssociativeArray" then headers = hints.proxyHeaders.request
@@ -101,6 +106,7 @@ sub onState()
     state = m.video.state
     if state = "playing"
         m.hasPlayed = true
+        m.playedSinceLoad = true
         m.buttons.playPause.icon = "pause"
         m.buttons.playPause.text = kitTr("player.pause")
         if m.subtitlesApplied <> true then applyDefaultSubtitles()
@@ -119,7 +125,18 @@ end sub
 
 sub onPosition()
     playPos = m.video.position
-    ' A reconnect starts at 0 until playStart applies; keep the real position.
+    if m.seekTarget >= 0 and Abs(playPos - m.seekTarget) < 15 then m.seekTarget = -1
+    ' Keep the real position when Roku reports an earlier one on its own: a
+    ' dropped stream it restarted from the session's playStart (then seek
+    ' back), or a reconnect at 0 until its playStart applies.
+    if playerUnexpectedJump(m.lastPos, playPos, m.seekTarget >= 0)
+        if m.video.state = "playing" and playPos > 0 and m.jumpFixes < 3
+            m.jumpFixes += 1
+            print "[app] position jumped back to " + StrI(Int(playPos)).Trim() + "s from " + StrI(Int(m.lastPos)).Trim() + "s; seeking back"
+            seekTo(m.lastPos)
+        end if
+        return
+    end if
     if playPos > 0 then m.lastPos = playPos
     if m.retries > 0 and playPos > m.retryAt + 60 then m.retries = 0
     m.scrubber.position = playPos
@@ -142,13 +159,15 @@ sub onStopped(state as string)
     ' A resume point that never played is not progress.
     progress = 0
     if m.hasPlayed = true then progress = m.lastPos
-    kind = playerEndKind(state, progress, m.scrubber.duration)
+    kind = playerEndKind(state, progress, m.scrubber.duration, m.expected)
+    if kind = "dropped" and m.retries > 0 and state = "finished" and playerReconnectHitEnd(m.retryAt, m.lastPos, m.playedSinceLoad) then kind = "ended"
     if kind = "ended"
         saveProgress(true)
         endPlayback("finished", "")
     else if kind = "dropped" and m.retries < 3
         m.retries += 1
         m.retryAt = m.lastPos
+        m.seekTarget = -1
         print "[app] playback dropped at " + StrI(Int(m.lastPos)).Trim() + "s; reconnecting (" + StrI(m.retries).Trim() + ")"
         kitToast(kitTr("player.reconnecting"), { icon: "refresh" })
         ' Native tracks live on the content; reapply the title's choice.
@@ -243,8 +262,13 @@ sub togglePause()
     if m.video.state = "paused" then m.video.control = "resume" else m.video.control = "pause"
 end sub
 
+sub seekTo(seconds as float)
+    m.seekTarget = seconds
+    m.video.seek = seconds
+end sub
+
 sub onSeekTo()
-    m.video.seek = m.scrubber.seekTo
+    seekTo(m.scrubber.seekTo)
     m.scrubber.target = -1
     restartHideTimer()
 end sub
@@ -264,7 +288,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     else if key = "fastforward" and m.scrubber.target < 0
         ' Fast-forward seeks at once; inside scrub mode it moves the target.
-        m.video.seek = m.video.position + 30
+        seekTo(m.video.position + 30)
         hideOverlay()
         return true
     end if

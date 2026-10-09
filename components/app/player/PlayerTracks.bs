@@ -59,6 +59,7 @@ sub onMenuChosen()
         setAudio(i)
     else
         selectSubtitle(i - 1)
+        m.subtitleChosen = true
         lang = "off"
         if i > 0 then lang = m.subtitleOptions[i - 1].language
         m.global.settings.callFunc("set", { key: "lastSubtitleSelection", value: lang })
@@ -90,27 +91,58 @@ end sub
 
 sub applyDefaultSubtitles()
     m.subtitlesApplied = true
-    p = m.prefs
-    prefs = { mode: p.subtitleDefaultMode, enabled: p.subtitlesEnabledByDefault = "true", language: p.defaultSubtitleLanguage, last: p.lastSubtitleSelection }
-    selectSubtitle(playerPickSubtitle(m.subtitleOptions, playerTitleSubtitlePrefs(prefs, prefGetJson("subtitleChoices", {})[m.syncKey])))
+    selectSubtitle(defaultSubtitle())
 end sub
 
-' -1 turns subtitles off.
+function defaultSubtitle() as integer
+    p = m.prefs
+    prefs = { mode: p.subtitleDefaultMode, enabled: p.subtitlesEnabledByDefault = "true", language: p.defaultSubtitleLanguage, last: p.lastSubtitleSelection }
+    return playerPickSubtitle(m.subtitleOptions, playerTitleSubtitlePrefs(prefs, prefGetJson("subtitleChoices", {})[m.syncKey]))
+end function
+
+' The stream's own tracks (multi-sub releases) show up once it loads.
+sub onSubtitleTracks()
+    tracks = m.video.availableSubtitleTracks
+    if tracks = invalid then return
+    current = invalid
+    if kitDefault(m.subtitleIndex, -1) >= 0 then current = m.subtitleOptions[m.subtitleIndex]
+    merged = playerMergeSubtitleTracks(m.subtitleOptions, tracks, kitTr("player.subtitles.builtIn"))
+    if merged.count() = m.subtitleOptions.count() then return
+    m.subtitleOptions = merged
+    if current <> invalid
+        for i = 0 to merged.count() - 1
+            if merged[i].url = current.url and kitDefault(merged[i].track, "") = kitDefault(current.track, "") then m.subtitleIndex = i
+        end for
+    end if
+    layoutButtons()
+    ' A pick made before these arrived is redone unless the user chose.
+    if m.subtitlesApplied = true and m.subtitleChosen <> true
+        pick = defaultSubtitle()
+        if pick <> kitDefault(m.subtitleIndex, -1) then selectSubtitle(pick)
+    end if
+end sub
+
+' -1 turns subtitles off. Embedded tracks always render natively.
 sub selectSubtitle(index as integer)
     m.subtitleIndex = index
     m.cues = invalid
     m.subs.text = ""
-    native = m.prefs.subtitleRenderMode = "Native"
-    if index < 0
-        if native then m.video.globalCaptionMode = "Off"
-        return
-    end if
-    url = m.subtitleOptions[index].url
-    if native
-        m.video.subtitleTrack = url
+    o = invalid
+    if index >= 0 then o = m.subtitleOptions[index]
+    if o <> invalid and (kitDefault(o.track, "") <> "" or m.prefs.subtitleRenderMode = "Native")
+        track = o.url
+        if kitDefault(o.track, "") <> "" then track = o.track
+        m.video.subtitleTrack = track
         m.video.globalCaptionMode = "On"
+        m.captionsOn = true
         return
     end if
+    if m.captionsOn = true or m.prefs.subtitleRenderMode = "Native"
+        m.video.globalCaptionMode = "Off"
+        m.captionsOn = false
+    end if
+    if o = invalid then return
+    url = o.url
     m.cueRequest = url
     kitFetch(url, "onCues", { raw: true, timeoutMs: 20000, tag: url })
 end sub
@@ -129,7 +161,7 @@ end sub
 function tracksNativeList(options as object) as object
     out = []
     for each o in options
-        out.push({ Language: o.language, Description: o.label, TrackName: o.url })
+        if o.url <> "" then out.push({ Language: o.language, Description: o.label, TrackName: o.url })
     end for
     return out
 end function
@@ -167,7 +199,9 @@ sub setAudio(index as integer)
     if tracks = invalid or index < 0 or index >= tracks.count() then return
     m.audioIndex = index
     t = tracks[index]
-    m.video.audioTrack = kitDefault(t.Track, kitDefault(t.TrackName, kitDefault(t.Name, kitDefault(t.Language, StrI(index).Trim()))))
+    name = kitDefault(t.Track, kitDefault(t.TrackName, kitDefault(t.Name, kitDefault(t.Language, StrI(index).Trim()))))
+    ' Re-selecting the playing track still makes Roku switch audio.
+    if m.video.audioTrack <> name then m.video.audioTrack = name
 end sub
 
 sub updateAudioButton()

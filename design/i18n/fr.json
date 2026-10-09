@@ -261,6 +261,7 @@
   "player.scrub.back": "{0} en arrière",
   "player.scrub.currentPosition": "Position actuelle",
   "player.speed.normal": "{0} (Normal)",
+  "player.subtitles.builtIn": "Dans la vidéo",
   "player.subtitles.cycleHint": "Gauche/Droite pour changer",
   "player.subtitles.delay": "Décalage",
   "player.subtitles.delayHint": "Gauche/Droite pour régler",

@@ -261,6 +261,7 @@
   "player.scrub.back": "{0} back",
   "player.scrub.currentPosition": "Current position",
   "player.speed.normal": "{0} (Normal)",
+  "player.subtitles.builtIn": "In video",
   "player.subtitles.cycleHint": "Left/Right to change",
   "player.subtitles.delay": "Delay",
   "player.subtitles.delayHint": "Left/Right to adjust",
