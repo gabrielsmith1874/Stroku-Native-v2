@@ -379,6 +379,8 @@
   "streams.externalTitle": "External stream",
   "streams.playAnyway": "Play anyway",
   "streams.playbackFailed": "The Roku could not play this file. Try another release or codec.",
+  "streams.unchecked.message": "This 4K file could not be checked before playing. Some 4K files freeze or restart this TV; a 1080p stream is the safe choice.",
+  "streams.unchecked.title": "Couldn't check this 4K file",
   "streams.unsupported.message": "{0} is beyond what this TV's decoder handles. Playing it can freeze or restart the TV. A 1080p stream will play fine.",
   "streams.unsupported.pick": "Pick another stream",
   "streams.unsupported.title": "This TV can't play this file",

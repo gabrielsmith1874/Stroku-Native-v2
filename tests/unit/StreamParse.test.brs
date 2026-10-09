@@ -152,3 +152,8 @@ function test_mbps_label() as string
     if err <> "" then return err
     return assertEqual(streamMbps(3579139), "28.6", "one decimal")
 end function
+
+function test_torrentio_4k_label_reads_as_2160p() as string
+    s = { name: "[RD+] Torrentio" + Chr(10) + "4k", title: "Solo Leveling S2 Complete - Eng Dub - 2160p SDR 2.0 MKV -Mesc" }
+    return assertEqual(streamQualityHint(streamQuality(s), false), "2160p", "torrentio 4k")
+end function

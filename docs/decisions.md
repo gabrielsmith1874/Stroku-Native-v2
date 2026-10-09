@@ -399,8 +399,10 @@ an http(s) stream (`kitFetch` with `bytes`, which cuts a download off at that
 size even when the server ignores Range) and parses the MKV video track
 (`mediaProbeMkv`). If `roDeviceInfo.CanDecodeVideo` says no, or the track is
 HEVC above level 5.1, a screen explains why and offers Pick another stream
-(primary) and Play anyway. Anything unreadable (MP4 with a trailing moov,
-no answer in 5 s) plays as before. Stories skip the probe (`story` flag).
+(primary) and Play anyway. An unreadable 4K stream (Torrentio labels it
+"4k") gets the same choice with a "could not check" message; other
+unreadable files (MP4 with a trailing moov, no answer in 10 s) play as
+before. Stories skip the probe (`story` flag).
 Consequences: Every play waits for one ranged request first. MP4 and
 non-MKV containers are not checked. The HEVC level rule comes from one TV;
 AVC and AV1 rely on CanDecodeVideo alone.

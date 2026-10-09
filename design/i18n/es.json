@@ -379,6 +379,8 @@
   "streams.externalTitle": "Stream externo",
   "streams.playAnyway": "Reproducir igualmente",
   "streams.playbackFailed": "El Roku no ha podido reproducir este archivo. Prueba con otra versión u otro códec.",
+  "streams.unchecked.message": "No se pudo comprobar este archivo 4K antes de reproducirlo. Algunos archivos 4K bloquean o reinician este televisor; un stream 1080p es la opción segura.",
+  "streams.unchecked.title": "No se pudo comprobar este archivo 4K",
   "streams.unsupported.message": "{0} supera lo que puede procesar el decodificador de este televisor. Reproducirlo puede bloquear o reiniciar el televisor. Un stream 1080p se reproducirá bien.",
   "streams.unsupported.pick": "Elegir otro stream",
   "streams.unsupported.title": "Este televisor no puede reproducir este archivo",

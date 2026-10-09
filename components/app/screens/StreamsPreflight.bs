@@ -106,11 +106,12 @@ sub startProbe(startAt as integer)
     headers = {}
     hints = s.behaviorHints
     if hints <> invalid and hints.proxyHeaders <> invalid and type(hints.proxyHeaders.request) = "roAssociativeArray" then headers = hints.proxyHeaders.request
-    kitFetch(s.url, "onProbe", { bytes: 65536, headers: headers, timeoutMs: 5000, tag: { gen: m.gen } })
-    ' A probe that never answers (a crashed task) must not hold up playback.
+    ' A debrid link resolves through the add-on first, which can take seconds.
+    kitFetch(s.url, "onProbe", { bytes: 65536, headers: headers, timeoutMs: 10000, tag: { gen: m.gen } })
+    ' A probe that never answers (a crashed task) must not leave the screen waiting.
     if m.probeTimer = invalid
         m.probeTimer = m.top.createChild("Timer")
-        m.probeTimer.duration = 8
+        m.probeTimer.duration = 14
         m.probeTimer.observeField("fire", "onProbeTimeout")
     end if
     m.probeTimer.control = "stop"
@@ -119,44 +120,59 @@ end sub
 
 sub onProbeTimeout()
     if m.probe = invalid or kitDetached() then return
-    p = m.probe
-    m.probe = invalid
-    m.probed = p.url
     m.gen += 1
-    print "[app] probe: no answer; playing unchecked"
-    play(p.startAt)
+    probeDone(invalid, "no answer")
 end sub
 
 sub onProbe(event as object)
     res = event.getData()
     if stale(res.tag) or m.probe = invalid then return
-    p = m.probe
-    m.probe = invalid
-    m.probed = p.url
     m.probeTimer.control = "stop"
-    ' Anything unreadable (not MKV, no answer) plays as before.
     info = invalid
+    received = 0
     if res.ok
+        received = Len(res.hex) / 2
         bytes = CreateObject("roByteArray")
         bytes.FromHexString(res.hex)
         info = mediaProbeMkv(bytes)
     end if
-    canDecode = true
-    if info <> invalid
-        answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
-        canDecode = answer <> invalid and kitIsTrue(answer.result)
-        print "[app] probe: " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr()
-    end if
-    if mediaProbeRisky(info, canDecode)
-        m.anywayStartAt = p.startAt
-        showStatus("error", kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]))
-        m.status.icon = "alert"
-        m.status.actions = [
-            { id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" },
-            { id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" }
-        ]
-        kitFocusInto(m.status)
+    ' Logged without the URL, which can carry a debrid key.
+    probeDone(info, "status=" + StrI(res.status).Trim() + " bytes=" + StrI(received).Trim() + " " + kitDefault(res.error, ""))
+end sub
+
+' An unreadable 4K file is not played unasked: one froze the TV after a
+' probe that failed quietly. Other unreadable files (MP4, slow hosts) play.
+sub probeDone(info as object, detail as string)
+    p = m.probe
+    m.probe = invalid
+    m.probed = p.url
+    if info = invalid
+        print "[app] probe: unreadable (" + detail.Trim() + ")"
+        ' Torrentio labels these "4k", other add-ons "2160p".
+        if streamQualityHint(streamQuality(m.streams[m.streamIndex]), false) = "2160p"
+            showProbeWarning(p.startAt, kitTr("streams.unchecked.title"), kitTr("streams.unchecked.message"))
+        else
+            play(p.startAt)
+        end if
         return
     end if
-    play(p.startAt)
+    answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
+    canDecode = answer <> invalid and kitIsTrue(answer.result)
+    print "[app] probe: " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr()
+    if mediaProbeRisky(info, canDecode)
+        showProbeWarning(p.startAt, kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]))
+    else
+        play(p.startAt)
+    end if
+end sub
+
+sub showProbeWarning(startAt as integer, title as string, message as string)
+    m.anywayStartAt = startAt
+    showStatus("error", title, message)
+    m.status.icon = "alert"
+    m.status.actions = [
+        { id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" },
+        { id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" }
+    ]
+    kitFocusInto(m.status)
 end sub

@@ -379,6 +379,8 @@
   "streams.externalTitle": "Flux externe",
   "streams.playAnyway": "Lire quand même",
   "streams.playbackFailed": "Le Roku n'a pas pu lire ce fichier. Essayez une autre version ou un autre codec.",
+  "streams.unchecked.message": "Ce fichier 4K n’a pas pu être vérifié avant la lecture. Certains fichiers 4K figent ou redémarrent ce téléviseur ; un flux 1080p est le choix sûr.",
+  "streams.unchecked.title": "Impossible de vérifier ce fichier 4K",
   "streams.unsupported.message": "{0} dépasse ce que le décodeur de ce téléviseur peut gérer. La lecture peut figer ou redémarrer le téléviseur. Un flux 1080p sera lu sans problème.",
   "streams.unsupported.pick": "Choisir un autre flux",
   "streams.unsupported.title": "Ce téléviseur ne peut pas lire ce fichier",

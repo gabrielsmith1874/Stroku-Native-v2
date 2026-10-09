@@ -289,5 +289,10 @@ cause, fix.
   invalid, so `stat.size` is invalid and `>=` crashed the KFetch task
   (Type Mismatch); the stream screen then waited on "Checking the video
   file" forever. brs-engine never ran it (stories skip the probe). Check
-  `stat.size <> invalid`; the probe also gives up after 8 s and plays.
+  `stat.size <> invalid`. The probe gives up after 14 s.
+- **A failed probe let the 4K file play and froze the TV again.** The probe
+  logged nothing on failure, and unreadable files played. It now logs
+  `[app] probe: unreadable (status=, bytes=, error)` and stops an unreadable
+  4K stream with a warning. Torrentio's quality line is "4k", not "2160p";
+  read it through `streamQualityHint`.
 

@@ -379,6 +379,8 @@
   "streams.externalTitle": "Externer Stream",
   "streams.playAnyway": "Trotzdem abspielen",
   "streams.playbackFailed": "Der Roku konnte diese Datei nicht abspielen. Probiere eine andere Version oder einen anderen Codec.",
+  "streams.unchecked.message": "Diese 4K-Datei konnte vor der Wiedergabe nicht geprüft werden. Manche 4K-Dateien lassen diesen Fernseher einfrieren oder neu starten; ein 1080p-Stream ist die sichere Wahl.",
+  "streams.unchecked.title": "Diese 4K-Datei konnte nicht geprüft werden",
   "streams.unsupported.message": "{0} übersteigt, was der Decoder dieses Fernsehers verarbeiten kann. Die Wiedergabe kann den Fernseher einfrieren oder neu starten. Ein 1080p-Stream läuft problemlos.",
   "streams.unsupported.pick": "Anderen Stream wählen",
   "streams.unsupported.title": "Dieser Fernseher kann diese Datei nicht abspielen",
