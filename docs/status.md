@@ -107,6 +107,14 @@ keys or playback):
 
 ## Not verified
 
+- Low-end devices: store analytics (2026-06-01 to 10-07, mostly the old app)
+  put 44% of visits on 512 MB, HD-UI hardware. Streams per visit there were
+  0.27 against 0.43 on 1 GB FHD hardware, and near zero on Express/Stick
+  players (Nemo 0.06, Lakeport 0.11, Rockett 0.13), MIPS (Liberty 0.06,
+  Littlefield 0) and Roku 2/3 (Austin 0.03). Stroku 2 has never run on a
+  512 MB or 720p device; texture use was 91.7 MB on the 1 GB test TV before
+  D25. Needs a cheap Express for `device:check` and a low-memory mode.
+
 - Branch `fix/memory-and-load-time`: the last full `npm run verify` is
   green, but earlier runs intermittently timed out on `wait:board` in BoardPage and the ShellScreen stories (one
   KFetch task never finishes); the same stories pass when run alone, and the
