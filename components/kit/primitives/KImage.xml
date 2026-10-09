@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Remote or package image with a placeholder, a fade-in on load, and rounded corners painted by a corner mask in `maskColor` (the color behind the image, D5). Decodes at display size to save texture memory. -->
+<!-- @doc Remote or package image with a placeholder, a fade-in on load, and rounded corners painted by a corner mask in `maskColor` (the color behind the image, D5). Decodes at display size (or `decodeScale` of it) to save texture memory. -->
 <component name="KImage" extends="Group">
     <interface>
         <field id="uri" type="string" value="" onChange="onUri" />
@@ -14,6 +14,8 @@
         <field id="placeholder" type="string" value="surfaceRaised" onChange="layout" />
         <!-- scaleToZoom (crop to fill) | scaleToFit | noScale -->
         <field id="displayMode" type="string" value="scaleToZoom" onChange="layout" />
+        <!-- Decode size as a fraction of the display size. Full-screen art from a smaller source (metahub backdrops are 1280x720) uses 2/3: it looks the same stretched and takes 2.25x less texture memory. -->
+        <field id="decodeScale" type="float" value="1" onChange="layout" />
         <!-- Poster loadStatus: none | loading | ready | failed. Read-only. -->
         <field id="loadStatus" type="string" value="none" />
     </interface>

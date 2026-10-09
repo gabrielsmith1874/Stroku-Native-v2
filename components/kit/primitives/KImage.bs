@@ -21,8 +21,8 @@ sub layout()
 
     m.image.width = w
     m.image.height = h
-    m.image.loadWidth = w
-    m.image.loadHeight = h
+    m.image.loadWidth = Int(w * m.top.decodeScale + 0.5)
+    m.image.loadHeight = Int(h * m.top.decodeScale + 0.5)
     m.image.loadDisplayMode = m.top.displayMode
 
     m.mask.visible = r > 0 and m.top.maskColor <> "" and w > 0

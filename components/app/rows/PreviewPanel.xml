@@ -14,7 +14,7 @@
         <field id="detailed" type="assocarray" />
     </interface>
     <children>
-        <KImage id="backdrop" width="1920" radius="0" placeholder="" />
+        <KImage id="backdrop" width="1920" radius="0" placeholder="" decodeScale="0.6667" />
         <!-- An even tint keeps the text readable over bright backdrops (silent films). -->
         <KBox id="tint" width="1920" radius="0" color="bg" opacity="0.35" />
         <KGradient id="scrimLeft" direction="toLeft" color="bg" width="1500" />

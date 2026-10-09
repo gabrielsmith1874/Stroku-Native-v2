@@ -451,7 +451,7 @@ Extends `Poster`. Story: `KIconStory`.
 
 ### KImage
 
-Remote or package image with a placeholder, a fade-in on load, and rounded corners painted by a corner mask in `maskColor` (the color behind the image, D5). Decodes at display size to save texture memory.
+Remote or package image with a placeholder, a fade-in on load, and rounded corners painted by a corner mask in `maskColor` (the color behind the image, D5). Decodes at display size (or `decodeScale` of it) to save texture memory.
 
 Extends `Group`. Story: `KImageStory`.
 
@@ -465,6 +465,7 @@ Extends `Group`. Story: `KImageStory`.
 | `maskColor` | string | `bg` | Color token or 0xRRGGBBAA of whatever is behind the image; paints the corners. |
 | `placeholder` | string | `surfaceRaised` | Placeholder fill while loading or on failure; empty for none. |
 | `displayMode` | string | `scaleToZoom` | scaleToZoom (crop to fill) | scaleToFit | noScale |
+| `decodeScale` | float | `1` | Decode size as a fraction of the display size. Full-screen art from a smaller source (metahub backdrops are 1280x720) uses 2/3: it looks the same stretched and takes 2.25x less texture memory. |
 | `loadStatus` | string | `none` | Poster loadStatus: none | loading | ready | failed. Read-only. |
 
 ### KText
