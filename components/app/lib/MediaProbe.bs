@@ -101,8 +101,8 @@ end sub
 
 ' One EBML element at p: {id, size, data (offset), unknown (size not given)},
 ' or invalid past the end of the bytes. Offsets and sizes are LongInteger:
-' on a Roku a Double variable here kept only Float precision, so 0x1A45DFA3
-' read as 0x1A45DFA0 and no header parsed (docs/pitfalls.md).
+' on a Roku a Double variable here kept only Float precision, so id 1A45DFA3
+' read as 1A45DFA0 and no header parsed (docs/pitfalls.md).
 function mediaProbeElement(b as object, p as dynamic) as object
     id = mediaProbeVint(b, p, true)
     if id = invalid then return invalid
