@@ -399,8 +399,8 @@ an http(s) stream (`kitFetch` with `bytes`, which cuts a download off at that
 size even when the server ignores Range) and parses the MKV video track
 (`mediaProbeMkv`). If `roDeviceInfo.CanDecodeVideo` says no, or the track is
 HEVC above level 5.1, a screen explains why and offers Pick another stream
-(primary) and Play anyway. An unreadable 4K stream (Torrentio labels it
-"4k") gets the same choice with a "could not check" message; other
+(primary); no Play anyway, since such a file restarted the TV every time. An unreadable 4K stream (Torrentio labels it
+"4k") gets a "could not check" message with Play anyway; other
 unreadable files (MP4 with a trailing moov, no answer in 10 s) play as
 before. Stories skip the probe (`story` flag).
 Consequences: Every play waits for one ranged request first. MP4 and

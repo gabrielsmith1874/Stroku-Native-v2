@@ -152,7 +152,7 @@ sub probeDone(info as object, detail as string)
         print "[app] probe: unreadable (" + detail.Trim() + ")"
         ' Torrentio labels these "4k", other add-ons "2160p".
         if streamQualityHint(streamQuality(m.streams[m.streamIndex]), false) = "2160p"
-            showProbeWarning(p.startAt, kitTr("streams.unchecked.title"), kitTr("streams.unchecked.message"))
+            showProbeWarning(p.startAt, kitTr("streams.unchecked.title"), kitTr("streams.unchecked.message"), true)
         else
             play(p.startAt)
         end if
@@ -162,13 +162,14 @@ sub probeDone(info as object, detail as string)
     canDecode = answer <> invalid and kitIsTrue(answer.result)
     print "[app] probe: " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr()
     if mediaProbeRisky(info, canDecode)
-        showProbeWarning(p.startAt, kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]))
+        ' A file the TV says it cannot decode restarts it; no Play anyway.
+        showProbeWarning(p.startAt, kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]), false)
     else
         play(p.startAt)
     end if
 end sub
 
-sub showProbeWarning(startAt as integer, title as string, message as string)
+sub showProbeWarning(startAt as integer, title as string, message as string, allowAnyway as boolean)
     m.anywayStartAt = startAt
     showStatus("error", title, message)
     m.status.icon = "alert"
@@ -182,7 +183,7 @@ sub showProbeWarning(startAt as integer, title as string, message as string)
         if answer <> invalid and kitIsTrue(answer.result) then actions.unshift({ id: "convert4k", text: kitTr("streams.convert4k"), icon: "play" })
         actions[0].variant = "primary"
     end if
-    actions.push({ id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" })
+    if allowAnyway then actions.push({ id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" })
     m.status.actions = actions
     kitFocusInto(m.status)
 end sub

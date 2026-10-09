@@ -100,15 +100,16 @@ sub mediaProbeFields(b as object, start as dynamic, finish as dynamic, t as obje
 end sub
 
 ' One EBML element at p: {id, size, data (offset), unknown (size not given)},
-' or invalid past the end of the bytes. Offsets and sizes are LongInteger:
-' on a Roku a Double variable here kept only Float precision, so id 1A45DFA3
-' read as 1A45DFA0 and no header parsed (docs/pitfalls.md).
+' or invalid past the end of the bytes. Ids stay Integer and sizes
+' LongInteger with no Int()/CInt() on them: those take a Float argument on a
+' Roku, so id 1A45DFA3 read as 1A45DFA0 and no header parsed
+' (docs/pitfalls.md). Offsets stay under 64 KB, where Float is exact.
 function mediaProbeElement(b as object, p as dynamic) as object
     id = mediaProbeVint(b, p, true)
     if id = invalid then return invalid
     size = mediaProbeVint(b, p + id.length, false)
     if size = invalid then return invalid
-    return { id: CInt(id.value), size: size.value, data: CInt(p) + id.length + size.length, unknown: size.unknown }
+    return { id: id.value, size: size.value, data: CInt(p) + id.length + size.length, unknown: size.unknown }
 end function
 
 ' roByteArray indexes must be integers; offsets past the bytes stop first.
@@ -123,8 +124,10 @@ function mediaProbeVint(b as object, at as dynamic, keepMarker as boolean) as ob
         mask = mask >> 1
     end while
     if length > 8 or p + length > b.count() then return invalid
-    v = 0&
-    if keepMarker then v = v + first else v = v + (first and (mask - 1))
+    ' Ids (at most 4 bytes, under 2^29) fit Integer; sizes need LongInteger.
+    if keepMarker and length > 4 then return invalid
+    v = first
+    if not keepMarker then v = 0& + (first and (mask - 1))
     allOnes = v = mask - 1
     for i = 1 to length - 1
         v = v * 256 + b[p + i]

@@ -60,6 +60,14 @@ function test_probe_decode_query() as string
     return assertEqual(q.Codec + "|" + q.Profile + "|" + q.Level + "|" + q.Container, "hevc|main 10|6.0|mkv", "query")
 end function
 
+function test_probe_element_ids_are_exact_integers() as string
+    el = mediaProbeElement(probeBytes(probeFixtures().hevc6), 0)
+    if el.id <> &h1A45DFA3 then return "EBML id not exact"
+    t = LCase(type(el.id))
+    if t <> "integer" and t <> "roint" and t <> "rointeger" then return "id is " + type(el.id) + ", which Roku may round"
+    return ""
+end function
+
 function test_probe_trace_lists_walked_elements() as string
     return assertEqual(Left(mediaProbeTrace(probeBytes(probeFixtures().hevc6)), 34), "1a45dfa3@0 18538067@16 1549a966@28", "trace")
 end function

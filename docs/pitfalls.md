@@ -299,8 +299,11 @@ cause, fix.
   device self-test (`probe=<url>` launch param) showed EBML ids read as
   0x1A45DFA0 and 0x18538060 instead of 0x1A45DFA3 and 0x18538067, so no header
   parsed and every 4K stream got the warning; brs-engine kept full Double
-  precision and the unit tests passed. Byte math uses LongInteger (`0&`) and
-  `CInt` offsets now. Check device-only arithmetic with the self-test.
+  precision and the unit tests passed. Switching to LongInteger did not help:
+  `Int()` and `CInt()` take a Float argument on a Roku, so any id passed
+  through them rounds (step 32 at this size). Ids now stay Integer, sizes
+  LongInteger, with no `Int`/`CInt` on them. Check device-only arithmetic
+  with the self-test.
 - **`npm run package` failed with "Referenced file does not exist:
   pkg:/components/kit/gen/Theme.bs".** Another build or `gen` was running in
   the same checkout and had cleared `gen/`. The same release build passed
