@@ -1,0 +1,61 @@
+' Headers built like a real mkvmerge file; HEVC6 carries the codec private
+' bytes of the 4K Solo Leveling release that froze the owner's TV.
+function probeBytes(hex as string) as object
+    b = CreateObject("roByteArray")
+    b.FromHexString(hex)
+    return b
+end function
+
+function probeFixtures() as object
+    head = "1a45dfa38b4282886d6174726f736b611853806701ffffffffffffff1549a966872ad7b1830f4240eca8000000000000000000000000000000000000000000000000000000000000000000000000000000001654ae6b"
+    return {
+        hevc6: head + "c9ae8dd781028381028685415f414143aeb8d781018381018690565f4d504547482f49534f2f4845564363a293010220000000900000000000b4f000fcfdfafae088b0820f00ba8208701f43b67501ffffffffffffff",
+        hevc51: head + "c9ae8dd781028381028685415f414143aeb8d781018381018690565f4d504547482f49534f2f4845564363a293010220000000900000000000990000fcfdfafae088b0820f00ba8208701f43b67501ffffffffffffff",
+        avc: head + "bbae8dd781028381028685415f414143aeaad78101838101868f565f4d504547342f49534f2f41564363a28601640028ffe1e088b0820780ba8204381f43b67501ffffffffffffff",
+        av1: head + "afae8dd781028381028685415f414143ae9ed781018381018685565f41563163a284810d0c00e088b0820f00ba8208701f43b67501ffffffffffffff"
+    }
+end function
+
+function test_probe_reads_hevc_profile_level_and_size() as string
+    info = mediaProbeMkv(probeBytes(probeFixtures().hevc6))
+    if info = invalid then return "no video track found"
+    err = assertEqual(info.codec, "hevc", "codec")
+    if err <> "" then return err
+    err = assertEqual(info.profile, "main 10", "profile")
+    if err <> "" then return err
+    err = assertEqual(info.level, "6.0", "level")
+    if err <> "" then return err
+    err = assertEqual(info.width, 3840, "width")
+    if err <> "" then return err
+    err = assertEqual(info.height, 2160, "height")
+    if err <> "" then return err
+    return assertEqual(info.bitDepth, 10, "bit depth")
+end function
+
+function test_probe_reads_avc_and_av1() as string
+    avc = mediaProbeMkv(probeBytes(probeFixtures().avc))
+    err = assertEqual(avc.codec + " " + avc.profile + " " + avc.level, "avc high 4.0", "avc")
+    if err <> "" then return err
+    av1 = mediaProbeMkv(probeBytes(probeFixtures().av1))
+    return assertEqual(av1.codec + " " + av1.profile + " " + av1.level, "av1 main 5.1", "av1")
+end function
+
+function test_probe_gives_up_on_other_data() as string
+    if mediaProbeMkv(probeBytes("00000020667479706d703432")) <> invalid then return "an MP4 header parsed as MKV"
+    if mediaProbeMkv(probeBytes(Left(probeFixtures().hevc6, 200))) <> invalid then return "a header cut before Tracks parsed"
+    if mediaProbeMkv(probeBytes("")) <> invalid then return "empty data parsed"
+    return ""
+end function
+
+function test_probe_flags_what_the_tv_cannot_decode() as string
+    fx = probeFixtures()
+    if not mediaProbeRisky(mediaProbeMkv(probeBytes(fx.hevc6)), true) then return "HEVC level 6.0 passed although the TV said yes"
+    if mediaProbeRisky(mediaProbeMkv(probeBytes(fx.hevc51)), true) then return "HEVC level 5.1 flagged"
+    if not mediaProbeRisky(mediaProbeMkv(probeBytes(fx.av1)), false) then return "the TV said no to AV1"
+    return assertEqual(mediaProbeLabel(mediaProbeMkv(probeBytes(fx.hevc6))), "HEVC Main 10, level 6.0, 3840x2160", "label")
+end function
+
+function test_probe_decode_query() as string
+    q = mediaProbeDecodeQuery(mediaProbeMkv(probeBytes(probeFixtures().hevc6)))
+    return assertEqual(q.Codec + "|" + q.Profile + "|" + q.Level + "|" + q.Container, "hevc|main 10|6.0|mkv", "query")
+end function

@@ -268,5 +268,21 @@ cause, fix.
   rows fetched after the first `WriteAsciiFile` never answered; from eight
   KFetch tasks at once, writes failed with "An error was suppressed during
   disposal" and some tasks never finished. Either way `wait:board` timed out.
-  Cache IO lives in KFetch (`cached: true`), and story runs add the
-  `nocache` debug flag (KScene), so the cache path is checked only on the TV.
+  Cache IO lives in KFetch (`cached: true`), and story runs add the `story`
+  debug flag (KScene), which skips the cache and the stream probe, so both
+  are checked only on the TV.
+- **A 4K HEVC level 6.0 file froze and restarted the TV.** Roku accepted it,
+  lagged, then the whole TV hung with the channel idle (2% CPU, flat memory
+  in `chanperf`). Level 6.0 is an 8K tier; the 4K decoder is specified to
+  5.1. Caught before playback by the stream probe (D26).
+- **`EXIT_SYSTEM_KILL` is Roku ending the channel, not a script error.** A
+  BrightScript crash logs `EXIT_BRIGHTSCRIPT_CRASH` with a backtrace. Record
+  `chanperf -r 1` (port 8080; its lines go to the 8085 console) while
+  reproducing to see memory and CPU before the kill.
+- **Each channel has its own registry.** The store build (869649) and the
+  dev channel keep separate add-ons and sign-in, so a debrid Torrentio set up
+  in one is missing in the other. `/query/registry/<id>` (ECP) shows both;
+  its values hold debrid keys, so never print them.
+- **roByteArray indexes must be integers.** A Double index returns invalid in
+  brs-engine (then "Type Mismatch" on `and`); cast with `Int()`.
+

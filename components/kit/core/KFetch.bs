@@ -26,6 +26,10 @@ sub fetch()
     xfer.AddHeader("User-Agent", "Stroku/2.0 Roku")
     host = fetchHost(req.url)
     res = { ok: false, status: 0, json: invalid, error: "", url: req.url, tag: req.tag }
+    if req.bytes <> invalid
+        fetchBytes(xfer, port, req, res, timeoutMs)
+        return
+    end if
     useCache = req.cached <> invalid and req.cached = true
     cachedBody = ""
     if useCache
@@ -81,6 +85,46 @@ sub fetch()
             res.error = msg.GetFailureReason() + " (" + host + ")"
         end if
     end if
+    m.top.response = res
+end sub
+
+' The first req.bytes bytes as res.hex. The body goes to a tmp: file that is
+' watched and cut off at that size, since a server that ignores Range sends
+' the whole file (a whole film for a stream URL).
+sub fetchBytes(xfer as object, port as object, req as object, res as object, timeoutMs as integer)
+    path = "tmp:/kfetch-" + StrI(Rnd(1000000000)).Trim() + ".bin"
+    xfer.AddHeader("Range", "bytes=0-" + StrI(req.bytes - 1).Trim())
+    if type(req.headers) = "roAssociativeArray"
+        for each name in req.headers
+            xfer.AddHeader(name, req.headers[name])
+        end for
+    end if
+    fs = CreateObject("roFileSystem")
+    if not xfer.AsyncGetToFile(path)
+        res.error = kitTr("fetch.notStarted") + " (" + fetchHost(req.url) + ")"
+        m.top.response = res
+        return
+    end if
+    clock = CreateObject("roTimespan")
+    done = false
+    while not done
+        msg = wait(100, port)
+        if type(msg) = "roUrlEvent"
+            res.status = msg.GetResponseCode()
+            done = true
+        else
+            stat = fs.Stat(path)
+            if (stat <> invalid and stat.size >= req.bytes) or clock.TotalMilliseconds() > timeoutMs
+                xfer.AsyncCancel()
+                done = true
+            end if
+        end if
+    end while
+    bytes = CreateObject("roByteArray")
+    if fs.Exists(path) then bytes.ReadFile(path, 0, req.bytes)
+    fs.Delete(path)
+    res.ok = bytes.count() > 0 and (res.status = 0 or (res.status >= 200 and res.status < 300))
+    if res.ok then res.hex = bytes.ToHexString() else res.error = kitTrFormat("fetch.http", [res.status]) + " (" + fetchHost(req.url) + ")"
     m.top.response = res
 end sub
 

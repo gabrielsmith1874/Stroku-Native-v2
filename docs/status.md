@@ -50,6 +50,9 @@
   decode at 2/3 (`decodeScale`), shelves and grids release far posters,
   Board rows answer from the KFetch cache first, the preview prefetches
   neighbor backdrops, and a phone stream slower than its bitrate warns first.
+- Stream probe (D26): the first 64 KB of an MKV stream are checked before
+  playback; HEVC above level 5.1 or a codec `CanDecodeVideo` refuses shows a
+  warning with Pick another stream and Play anyway.
 - Player: embedded subtitle tracks (multi-sub releases) are listed and render
   natively; position jumps back without a seek are ignored and corrected, so
   a reconnect resumes where the drop happened; a misreported duration no
@@ -67,6 +70,11 @@
    without "reconnecting"; a slow 4K phone torrent shows the warning. If
    texture memory still runs high with the player open, release the images
    of screens beneath the player (D25 consequences).
+   Then play Solo Leveling S2E1 "2160p SDR 2.0 MKV -Mesc" (Torrentio RD):
+   the probe screen must appear (console `[app] probe: HEVC Main 10, level
+   6.0`) and Pick another stream must return to the list. The dev channel
+   needs the debrid Torrentio link added again (its registry has plain
+   Torrentio; the store build's still has the debrid one).
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -121,7 +129,9 @@ keys or playback):
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
 phone stream. Memory, launch time, subtitle, reconnect, and end-detection
-fixes (D25, pitfalls). Nothing in this session ran on the TV yet.
+fixes (D25, pitfalls). The dev build then still froze the TV on a 4K
+stream; a header probe found HEVC level 6.0, so streams are now checked
+before playback (D26). The probe has not run on the TV yet.
 
 2026-10-07: TV feedback fixes (see Open work 1), Style setting, Stroku
 Server tested on an emulator and pushed to its own private repo.

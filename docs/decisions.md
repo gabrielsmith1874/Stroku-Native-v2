@@ -385,3 +385,23 @@ texture at once still needs `r2d2_bitmaps` on the TV. The per-title subtitle
 choice stores a language, so of two tracks in one language the first in the
 list is picked again. Only phone streams get the speed check; a debrid 4K
 stream over Wi-Fi has none.
+
+## D26. Probe a stream's video track before playing it
+
+Status: Accepted
+Date: 2026-10-09
+Context: A 4K anime release (HEVC Main 10, level 6.0, 3840x2160, 8 Mbps)
+lagged and then froze and restarted the owner's Hisense Roku TV, every time,
+with the channel idle. Roku accepted the file; its 4K decoder is specified to
+level 5.1. No player setting avoids this; only not playing the file does.
+Decision: Before the player opens, StreamsScreen reads the first 64 KB of
+an http(s) stream (`kitFetch` with `bytes`, which cuts a download off at that
+size even when the server ignores Range) and parses the MKV video track
+(`mediaProbeMkv`). If `roDeviceInfo.CanDecodeVideo` says no, or the track is
+HEVC above level 5.1, a screen explains why and offers Pick another stream
+(primary) and Play anyway. Anything unreadable (MP4 with a trailing moov,
+no answer in 5 s) plays as before. Stories skip the probe (`story` flag).
+Consequences: Every play waits for one ranged request first. MP4 and
+non-MKV containers are not checked. The HEVC level rule comes from one TV;
+AVC and AV1 rely on CanDecodeVideo alone.
+

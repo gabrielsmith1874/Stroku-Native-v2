@@ -1,0 +1,143 @@
+' StreamsScreen's checks between choosing a stream and the player (same
+' component scope, split for size): the phone warm-up and the file probe.
+
+' ---------------------------------------------------------------- phone warm-up
+
+sub startWarm(startAt as integer)
+    m.warm = { url: m.streams[m.streamIndex].url, startAt: startAt, since: CreateObject("roTimespan") }
+    m.gen += 1
+    ' A phone icon, not the spinner: the title shows progress as the phone reports it.
+    showStatus("warming", kitTr("phone.preparing.metadata"), kitTr("phone.preparing.hint"))
+    m.status.icon = "phone"
+    if m.warmTimer = invalid
+        m.warmTimer = m.top.createChild("Timer")
+        m.warmTimer.duration = 1.5
+        m.warmTimer.repeat = true
+        m.warmTimer.observeField("fire", "pollWarm")
+    end if
+    m.warmTimer.control = "start"
+    pollWarm()
+end sub
+
+sub stopWarm()
+    m.warm = invalid
+    m.gen += 1
+    if m.warmTimer <> invalid then m.warmTimer.control = "stop"
+end sub
+
+sub pollWarm()
+    if m.warm = invalid or kitDetached() then return
+    ' Two minutes covers a slow swarm; past that, another result is the better bet.
+    if m.warm.since.TotalSeconds() > 120
+        stopWarm()
+        showWarmFailure(kitTr("phone.preparing.slow"))
+        return
+    end if
+    kitFetch(streamStatsUrl(m.warm.url), "onWarm", { timeoutMs: 5000, tag: { gen: m.gen } })
+end sub
+
+sub onWarm(event as object)
+    res = event.getData()
+    if stale(res.tag) or m.warm = invalid then return
+    ' Stroku Server 1.0.2 and older have no stats.json: play as before.
+    if res.status = 404
+        m.warmed = m.warm.url
+        startAt = m.warm.startAt
+        stopWarm()
+        play(startAt)
+        return
+    end if
+    ' A missed poll is retried on the next tick.
+    if not res.ok or type(res.json) <> "roAssociativeArray" then return
+    st = res.json
+    if st.state = "ready"
+        startAt = m.warm.startAt
+        m.warmed = m.warm.url
+        stopWarm()
+        ' A swarm slower than the bitrate stalls the player over and over; on
+        ' the TV a starving 4K stream ended in a full reboot (docs/pitfalls.md).
+        size = streamSizeBytes(streamSize(streamMetadataLine(m.streams[m.streamIndex])))
+        rate = kitDefault(st.downloadBps, 0)
+        if streamTooSlow(rate, size, playerRuntimeSeconds(kitDefault(m.p.item.runtime, "")))
+            showTooSlow(startAt, rate, size / playerRuntimeSeconds(m.p.item.runtime))
+            return
+        end if
+        play(startAt)
+    else if st.state = "error"
+        stopWarm()
+        showWarmFailure(kitTrFormat("phone.preparing.failed", [kitDefault(st.error, "")]))
+    else if st.state = "buffering"
+        m.status.title = kitTrFormat("phone.preparing.buffering", [kitDefault(st.warmPercent, 0), kitDefault(st.peers, 0)])
+        kitReady("warming")
+    end if
+end sub
+
+sub showTooSlow(startAt as integer, rate as double, needed as double)
+    m.anywayStartAt = startAt
+    showStatus("error", kitTr("phone.preparing.title"), kitTrFormat("phone.preparing.tooSlow", [streamMbps(rate), streamMbps(needed)]))
+    m.status.icon = "alert"
+    m.status.actions = [
+        { id: "list", text: kitTr("common.back"), icon: "back", variant: "primary" },
+        { id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" }
+    ]
+    kitFocusInto(m.status)
+end sub
+
+sub showWarmFailure(message as string)
+    showStatus("error", kitTr("phone.preparing.title"), message)
+    m.status.icon = "alert"
+    m.status.actions = [{ id: "list", text: kitTr("common.back"), icon: "back" }]
+end sub
+
+' ---------------------------------------------------------------- file probe
+
+' A file the TV cannot decode can freeze or restart it (a 4K HEVC level 6.0
+' release did, D26), so the first 64 KB are read and checked first. Stories
+' skip it: brs-engine fails file writes from tasks under load.
+function needsProbe(s as object) as boolean
+    return m.probed <> s.url and LCase(Left(s.url, 4)) = "http" and not kitDebugFlag("story")
+end function
+
+sub startProbe(startAt as integer)
+    s = m.streams[m.streamIndex]
+    m.probe = { url: s.url, startAt: startAt }
+    m.gen += 1
+    showStatus("loading", kitTr("streams.checking"), "")
+    headers = {}
+    hints = s.behaviorHints
+    if hints <> invalid and hints.proxyHeaders <> invalid and type(hints.proxyHeaders.request) = "roAssociativeArray" then headers = hints.proxyHeaders.request
+    kitFetch(s.url, "onProbe", { bytes: 65536, headers: headers, timeoutMs: 5000, tag: { gen: m.gen } })
+end sub
+
+sub onProbe(event as object)
+    res = event.getData()
+    if stale(res.tag) or m.probe = invalid then return
+    p = m.probe
+    m.probe = invalid
+    m.probed = p.url
+    ' Anything unreadable (not MKV, no answer) plays as before.
+    info = invalid
+    if res.ok
+        bytes = CreateObject("roByteArray")
+        bytes.FromHexString(res.hex)
+        info = mediaProbeMkv(bytes)
+    end if
+    canDecode = true
+    if info <> invalid
+        answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
+        canDecode = answer <> invalid and kitIsTrue(answer.result)
+        print "[app] probe: " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr()
+    end if
+    if mediaProbeRisky(info, canDecode)
+        m.anywayStartAt = p.startAt
+        showStatus("error", kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]))
+        m.status.icon = "alert"
+        m.status.actions = [
+            { id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" },
+            { id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" }
+        ]
+        kitFocusInto(m.status)
+        return
+    end if
+    play(p.startAt)
+end sub

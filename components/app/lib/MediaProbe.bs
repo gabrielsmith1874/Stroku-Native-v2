@@ -1,0 +1,181 @@
+' Reads the video track of an MKV header (the first bytes of a stream) so a
+' file the TV cannot decode is caught before it reaches the player: a 4K HEVC
+' level 6.0 release froze and restarted the owner's TV (D26). Pure; tested in
+' tests/unit/MediaProbe.test.brs.
+
+' {codec: hevc | avc | av1 | vp9 | other, profile, level ("6.0"), levelTenths,
+' width, height, bitDepth} for the first video track, or invalid when the
+' bytes are not MKV or end before the track list.
+function mediaProbeMkv(b as object) as object
+    n = b.count()
+    if n < 4 or b[0] <> &h1A or b[1] <> &h45 or b[2] <> &hDF or b[3] <> &hA3 then return invalid
+    p = 0
+    while p < n
+        el = mediaProbeElement(b, p)
+        if el = invalid then return invalid
+        if el.id = &h18538067
+            ' Segment: its children hold the track list.
+            p = el.data
+        else if el.id = &h1654AE6B
+            return mediaProbeTracks(b, el.data, mediaProbeEnd(el, n))
+        else if el.id = &h1F43B675 or el.unknown
+            return invalid
+        else
+            p = el.data + el.size
+        end if
+    end while
+    return invalid
+end function
+
+function mediaProbeTracks(b as object, start as double, finish as double) as object
+    p = start
+    while p < finish
+        el = mediaProbeElement(b, p)
+        if el = invalid then return invalid
+        if el.id = &hAE
+            info = mediaProbeTrack(b, el.data, mediaProbeEnd(el, b.count()))
+            if info <> invalid then return info
+        end if
+        p = el.data + el.size
+    end while
+    return invalid
+end function
+
+function mediaProbeTrack(b as object, start as double, finish as double) as object
+    t = { type: 0, codecId: "", priv: -1, privSize: 0, width: 0, height: 0, bits: 0 }
+    mediaProbeFields(b, start, finish, t)
+    if t.type <> 1 then return invalid
+    info = { codec: "other", profile: "", level: "", levelTenths: 0, width: t.width, height: t.height, bitDepth: t.bits }
+    q = t.priv
+    if t.codecId = "V_MPEGH/ISO/HEVC" and t.privSize > 18
+        info.codec = "hevc"
+        profiles = { "1": "main", "2": "main 10" }
+        info.profile = kitDefault(profiles[StrI(b[q + 1] and 31).Trim()], "rext")
+        info.levelTenths = Int(b[q + 12] / 3)
+        info.bitDepth = (b[q + 17] and 7) + 8
+    else if t.codecId = "V_MPEG4/ISO/AVC" and t.privSize > 3
+        info.codec = "avc"
+        profiles = { "66": "baseline", "77": "main", "100": "high", "110": "high 10" }
+        info.profile = kitDefault(profiles[StrI(b[q + 1]).Trim()], "high")
+        info.levelTenths = b[q + 3]
+    else if t.codecId = "V_AV1" and t.privSize > 2
+        info.codec = "av1"
+        info.profile = ["main", "high", "professional", "main"][(b[q + 1] >> 5) and 3]
+        idx = b[q + 1] and 31
+        info.levelTenths = (2 + (idx >> 2)) * 10 + (idx and 3)
+        info.bitDepth = 8
+        if (b[q + 2] and &h40) <> 0 then info.bitDepth = 10
+        if (b[q + 2] and &h20) <> 0 then info.bitDepth = 12
+    else if Left(t.codecId, 5) = "V_VP9"
+        info.codec = "vp9"
+    end if
+    if info.levelTenths > 0 then info.level = StrI(Int(info.levelTenths / 10)).Trim() + "." + StrI(info.levelTenths mod 10).Trim()
+    return info
+end function
+
+' TrackEntry fields, descending into Video and Colour.
+sub mediaProbeFields(b as object, start as double, finish as double, t as object)
+    p = start
+    while p < finish
+        el = mediaProbeElement(b, p)
+        if el = invalid then return
+        if el.id = &h83
+            t.type = mediaProbeUint(b, el)
+        else if el.id = &h86
+            t.codecId = mediaProbeAscii(b, el)
+        else if el.id = &h63A2 and el.data + el.size <= b.count()
+            t.priv = el.data
+            t.privSize = el.size
+        else if el.id = &hB0
+            t.width = mediaProbeUint(b, el)
+        else if el.id = &hBA
+            t.height = mediaProbeUint(b, el)
+        else if el.id = &h55B2
+            t.bits = mediaProbeUint(b, el)
+        else if el.id = &hE0 or el.id = &h55B0
+            mediaProbeFields(b, el.data, mediaProbeEnd(el, b.count()), t)
+        end if
+        p = el.data + el.size
+    end while
+end sub
+
+' One EBML element at p: {id, size, data (offset), unknown (size not given)},
+' or invalid past the end of the bytes.
+function mediaProbeElement(b as object, p as double) as object
+    id = mediaProbeVint(b, p, true)
+    if id = invalid then return invalid
+    size = mediaProbeVint(b, p + id.length, false)
+    if size = invalid then return invalid
+    return { id: Int(id.value), size: size.value, data: Int(p) + id.length + size.length, unknown: size.unknown }
+end function
+
+' roByteArray indexes must be integers; offsets past the bytes stop first.
+function mediaProbeVint(b as object, at as double, keepMarker as boolean) as object
+    if at >= b.count() then return invalid
+    p = Int(at)
+    first = b[p]
+    length = 1
+    mask = &h80
+    while length <= 8 and (first and mask) = 0
+        length += 1
+        mask = mask >> 1
+    end while
+    if length > 8 or p + length > b.count() then return invalid
+    v# = first
+    if not keepMarker then v# = first and (mask - 1)
+    allOnes = v# = mask - 1
+    for i = 1 to length - 1
+        v# = v# * 256 + b[p + i]
+        if b[p + i] <> 255 then allOnes = false
+    end for
+    return { value: v#, length: length, unknown: not keepMarker and allOnes }
+end function
+
+function mediaProbeEnd(el as object, n as integer) as double
+    if el.unknown or el.data + el.size > n then return n
+    return el.data + el.size
+end function
+
+function mediaProbeUint(b as object, el as object) as integer
+    v = 0
+    for i = 0 to el.size - 1
+        if el.data + i < b.count() then v = v * 256 + b[el.data + i]
+    end for
+    return v
+end function
+
+function mediaProbeAscii(b as object, el as object) as string
+    s = ""
+    for i = 0 to el.size - 1
+        if el.data + i < b.count() then s += Chr(b[el.data + i])
+    end for
+    return s
+end function
+
+' canDecode: what roDeviceInfo.CanDecodeVideo said. HEVC above level 5.1 is
+' flagged even when the TV says yes: the 6.0 file was accepted, then lagged
+' and froze the TV.
+function mediaProbeRisky(info as object, canDecode as boolean) as boolean
+    if info = invalid then return false
+    if not canDecode then return true
+    return info.codec = "hevc" and info.levelTenths > 51
+end function
+
+' Arguments for roDeviceInfo.CanDecodeVideo.
+function mediaProbeDecodeQuery(info as object) as object
+    names = { avc: "mpeg4 avc" }
+    q = { Codec: kitDefault(names[info.codec], info.codec), Container: "mkv" }
+    if info.profile <> "" then q.Profile = info.profile
+    if info.level <> "" then q.Level = info.level
+    return q
+end function
+
+' "HEVC Main 10, level 6.0, 3840x2160"
+function mediaProbeLabel(info as object) as string
+    names = { hevc: "HEVC", avc: "H.264", av1: "AV1", vp9: "VP9", other: "Video" }
+    parts = [names[info.codec]]
+    if info.profile <> "" then parts[0] = parts[0] + " " + UCase(Left(info.profile, 1)) + Mid(info.profile, 2)
+    if info.level <> "" then parts.push("level " + info.level)
+    if info.width > 0 then parts.push(StrI(info.width).Trim() + "x" + StrI(info.height).Trim())
+    return parts.join(", ")
+end function
