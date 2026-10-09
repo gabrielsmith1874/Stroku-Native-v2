@@ -87,8 +87,8 @@ keys or playback):
 
 ## Not verified
 
-- Branch `fix/memory-and-load-time`: full `npm run verify` intermittently
-  timed out on `wait:board` in BoardPage and the ShellScreen stories (one
+- Branch `fix/memory-and-load-time`: the last full `npm run verify` is
+  green, but earlier runs intermittently timed out on `wait:board` in BoardPage and the ShellScreen stories (one
   KFetch task never finishes); the same stories pass when run alone, and the
   baseline (22e11e4) did not flake in two runs. Likely tied to the extra
   KFetch/cachefs work or machine load; rerun the gate, and if it recurs,
