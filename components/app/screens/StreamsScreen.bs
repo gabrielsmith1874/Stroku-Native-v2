@@ -176,6 +176,8 @@ sub onStatusAction(event as object)
         showList()
     else if action = "playAnyway"
         play(m.anywayStartAt)
+    else if action = "find4k"
+        startSearch(m.anywayStartAt)
     else if action = "convert"
         startConvert(m.anywayStartAt)
     else if action = "convert4k"
@@ -232,6 +234,8 @@ end sub
 ' otherwise KScene closes the screen.
 function handleBack(_args as object) as boolean
     if m.warm <> invalid or m.probe <> invalid or m.converting = true
+        if m.search <> invalid then m.streamIndex = m.search.original
+        m.search = invalid
         stopWarm()
         m.probe = invalid
         m.converting = false

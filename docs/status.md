@@ -53,6 +53,10 @@
 - Stream probe (D26): the first 64 KB of an MKV stream are checked before
   playback; HEVC above level 5.1 or a codec `CanDecodeVideo` refuses shows a
   warning with Pick another stream and Play anyway.
+- Native 4K first: a blocked 4K file offers Play another 4K version, which
+  probes the other 4K links and plays the first this TV decodes (D26). On the
+  TV the probe now reads headers (self-test: HEVC Main 10, level 5.1,
+  3840x2160); Play converted (1080p) worked on the -Mesc file.
 - Real-Debrid 1080p fallback (D27): a flagged Real-Debrid stream offers Play
   converted (1080p), Real-Debrid's H.264 HLS of the same file.
 - Player: embedded subtitle tracks (multi-sub releases) are listed and render

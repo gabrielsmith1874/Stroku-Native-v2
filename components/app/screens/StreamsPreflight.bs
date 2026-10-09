@@ -148,6 +148,10 @@ sub probeDone(info as object, detail as string)
     p = m.probe
     m.probe = invalid
     m.probed = p.url
+    if m.search <> invalid
+        searchStep(info, detail)
+        return
+    end if
     if info = invalid
         print "[app] probe: unreadable (" + detail.Trim() + ")"
         ' Torrentio labels these "4k", other add-ons "2160p".
@@ -173,17 +177,18 @@ sub showProbeWarning(startAt as integer, title as string, message as string, all
     m.anywayStartAt = startAt
     showStatus("error", title, message)
     m.status.icon = "alert"
-    actions = [{ id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" }]
-    ' A Real-Debrid link can play as Real-Debrid's own 1080p H.264 encode.
+    ' Native 4K first, then Real-Debrid's encodes, then the list; the first is primary.
+    actions = []
+    if otherFourK().count() > 0 then actions.push({ id: "find4k", text: kitTr("streams.find4k"), icon: "play" })
     if rdKeyFromStreamUrl(m.streams[m.streamIndex].url) <> ""
-        actions[0].variant = "secondary"
-        actions.unshift({ id: "convert", text: kitTr("streams.convert"), icon: "play" })
         ' The full-size encode is 4K H.264; only offered when the TV says it decodes that.
         answer = CreateObject("roDeviceInfo").CanDecodeVideo(rdFullDecodeQuery())
-        if answer <> invalid and kitIsTrue(answer.result) then actions.unshift({ id: "convert4k", text: kitTr("streams.convert4k"), icon: "play" })
-        actions[0].variant = "primary"
+        if answer <> invalid and kitIsTrue(answer.result) then actions.push({ id: "convert4k", text: kitTr("streams.convert4k"), icon: "play" })
+        actions.push({ id: "convert", text: kitTr("streams.convert"), icon: "play" })
     end if
+    actions.push({ id: "list", text: kitTr("streams.unsupported.pick"), icon: "back" })
     if allowAnyway then actions.push({ id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" })
+    actions[0].variant = "primary"
     m.status.actions = actions
     kitFocusInto(m.status)
 end sub
@@ -247,3 +252,64 @@ sub convertFailed(detail as string)
     m.status.actions = [{ id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" }]
     kitFocusInto(m.status)
 end sub
+
+' ---------------------------------------------------------------- another 4K version
+
+' Other 4K links in the list (not phone streams, which need a warm-up), at
+' most five so the search stays short.
+function otherFourK() as object
+    out = []
+    for i = 0 to m.streams.count() - 1
+        s = m.streams[i]
+        if i <> m.streamIndex and not kitIsTrue(s.strokuViaPhone) and LCase(Left(s.url, 4)) = "http" and streamQualityHint(streamQuality(s), false) = "2160p" and out.count() < 5 then out.push(i)
+    end for
+    return out
+end function
+
+' Probes the other 4K links in list order and plays the first the TV can
+' decode; unreadable ones are skipped, never played unchecked.
+sub startSearch(startAt as integer)
+    m.search = { startAt: startAt, original: m.streamIndex, candidates: otherFourK(), pos: -1 }
+    searchNext()
+end sub
+
+sub searchNext()
+    m.search.pos += 1
+    if m.search.pos >= m.search.candidates.count()
+        m.streamIndex = m.search.original
+        startAt = m.search.startAt
+        m.search = invalid
+        m.anywayStartAt = startAt
+        showStatus("error", kitTr("streams.unsupported.title"), kitTr("streams.no4k"))
+        m.status.icon = "alert"
+        actions = []
+        if rdKeyFromStreamUrl(m.streams[m.streamIndex].url) <> "" then actions.push({ id: "convert", text: kitTr("streams.convert"), icon: "play" })
+        actions.push({ id: "list", text: kitTr("streams.unsupported.pick"), icon: "back" })
+        actions[0].variant = "primary"
+        m.status.actions = actions
+        kitFocusInto(m.status)
+        return
+    end if
+    m.streamIndex = m.search.candidates[m.search.pos]
+    startProbe(m.search.startAt)
+    m.status.title = kitTrFormat("streams.finding4k", [m.search.pos + 1, m.search.candidates.count()])
+end sub
+
+sub searchStep(info as object, detail as string)
+    if info = invalid
+        print "[app] probe: other 4K unreadable (" + detail.Trim() + ")"
+        searchNext()
+        return
+    end if
+    answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
+    canDecode = answer <> invalid and kitIsTrue(answer.result)
+    print "[app] probe: other 4K " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr()
+    if mediaProbeRisky(info, canDecode)
+        searchNext()
+        return
+    end if
+    startAt = m.search.startAt
+    m.search = invalid
+    play(startAt)
+end sub
+
