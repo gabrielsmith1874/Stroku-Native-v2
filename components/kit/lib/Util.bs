@@ -58,6 +58,17 @@ function kitRingUri(radius as integer, width as integer) as string
     return kitShapeDir() + "ring-" + StrI(radius).Trim() + "-" + StrI(width).Trim() + ".9.png"
 end function
 
+' Lite mode for low-memory devices: every 512 MB Roku reports an HD UI (store
+' analytics, docs/status.md), Main turns it on when Roku reports low general
+' memory, and debug=lite forces it for measuring on an FHD device. It drops
+' animations, shrinks full-screen art, and keeps fewer images loaded.
+function kitLite() as boolean
+    g = m.global
+    if g <> invalid and g.hasField("kitLite") and g.kitLite = true then return true
+    if m.kitLiteBase = invalid then m.kitLiteBase = kitDebugFlag("lite") or CreateObject("roDeviceInfo").GetUIResolution().name <> "FHD"
+    return m.kitLiteBase
+end function
+
 ' Roku scales this FHD-only app down on HD and SD devices. In case 9-patch
 ' corners keep their pixel size there, those devices get a 2/3-size set
 ' (D22; unverified on hardware).

@@ -14,6 +14,12 @@ sub Main(args as object)
     scene.observeField("exitRequested", port)
     globalNode = screen.getGlobalNode()
     globalNode.addField("setupAddress", "string", false)
+    globalNode.addField("kitLite", "boolean", false)
+    ' Roku warns before it kills a channel for memory; lite mode lightens the
+    ' screens built after that.
+    deviceInfo = CreateObject("roDeviceInfo")
+    deviceInfo.SetMessagePort(port)
+    deviceInfo.EnableLowGeneralMemoryEvent(true)
     ' The server starts before the shell so it can announce the address.
     server = setupStart(port)
     if server <> invalid then globalNode.setupAddress = server.url
@@ -30,6 +36,14 @@ sub Main(args as object)
             setupHandle(msg, server, globalNode)
         else if t = "roSGScreenEvent" and msg.isScreenClosed()
             exit while
+        else if t = "roDeviceInfoEvent"
+            level = ""
+            info = msg.GetInfo()
+            if type(info) = "roAssociativeArray" then level = kitDefault(info.generalMemoryLevel, "")
+            if level = "low" or level = "critical"
+                print "[app] memory " + level + "; lite mode on"
+                globalNode.kitLite = true
+            end if
         else if t = "roSGNodeEvent" and msg.getField() = "exitRequested" and msg.getData() = true
             exit while
         end if

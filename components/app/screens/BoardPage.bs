@@ -14,6 +14,12 @@ sub init()
     m.settle.observeField("fire", "onSettled")
     m.top.initialFocus = "watch"
     m.rows = catalogBoardRows()
+    ' Lite devices load five rows: each holds a shelf of posters.
+    if kitLite()
+        while m.rows.count() > 5
+            m.rows.pop()
+        end while
+    end if
     m.rawByUrl = {}
     m.shelfByUrl = {}
     m.top.observeField("active", "onActive")

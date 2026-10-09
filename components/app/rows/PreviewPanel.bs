@@ -94,6 +94,8 @@ sub onDelay()
     m.rested = true
     if m.current <> invalid then m.backdrop.uri = m.current.background
     uris = kitDefault(m.top.prefetch, [])
+    ' Two more backdrops do not fit a lite device's texture memory.
+    if kitLite() then uris = []
     for i = 0 to 1
         uri = ""
         if i < uris.count() then uri = uris[i]

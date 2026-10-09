@@ -113,7 +113,8 @@ keys or playback):
   players (Nemo 0.06, Lakeport 0.11, Rockett 0.13), MIPS (Liberty 0.06,
   Littlefield 0) and Roku 2/3 (Austin 0.03). Stroku 2 has never run on a
   512 MB or 720p device; texture use was 91.7 MB on the 1 GB test TV before
-  D25. Needs a cheap Express for `device:check` and a low-memory mode.
+  D25. Lite mode (D28) is the mitigation; measure it on the TV with
+  `debug=lite` against a normal launch.
 
 - Branch `fix/memory-and-load-time`: the last full `npm run verify` is
   green, but earlier runs intermittently timed out on `wait:board` in BoardPage and the ShellScreen stories (one

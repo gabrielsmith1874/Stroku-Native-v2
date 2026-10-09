@@ -431,3 +431,22 @@ embedded subtitles (add-on subtitles still work). Whether this TV plays the
 4K encode with its understated level is not yet tried. Other debrid services and
 direct links get only Pick another stream and Play anyway.
 
+## D28. Lite mode for 512 MB devices, detected by HD UI or low memory
+
+Status: Accepted
+Date: 2026-10-09
+Context: Store analytics put 44% of visits on 512 MB Rokus, with far fewer
+streams per visit than on 1 GB devices (docs/status.md). No such device is
+available and the owner will not buy one. In Roku's hardware table every
+512 MB device has an HD UI and every 1 GB or larger one an FHD UI.
+Decision: `kitLite()` is true on a non-FHD UI, after Roku reports low or
+critical general memory (Main listens with EnableLowGeneralMemoryEvent and
+sets `m.global.kitLite`), or with `debug=lite`. In lite mode `kitAnimate`
+jumps to the end value, KImage decodes full-screen art (decodeScale below 1)
+at half size, KShelf keeps 2 cards beyond the window loaded (not 8) and
+KGrid 1 row (not 3), the preview skips neighbor prefetch, and the Board
+loads 5 catalog rows instead of 8.
+Consequences: Lite devices lose motion and three Board rows. Its effect is
+measured on the FHD test TV with `debug=lite` (r2d2_bitmaps); real 512 MB
+behavior stays unverified.
+

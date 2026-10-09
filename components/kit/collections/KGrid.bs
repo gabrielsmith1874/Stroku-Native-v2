@@ -95,12 +95,14 @@ sub updateWindow()
     cols = m.top.columns
     firstRow = Int(m.offset / m.top.rowStride) - 1
     lastRow = Int((m.offset + m.top.viewportHeight) / m.top.rowStride) + 2
+    keep = 3
+    if kitLite() then keep = 1
     for i = 0 to m.cards.count() - 1
         r = Int(i / cols)
         ' Rows far from view release their posters to save texture memory.
         if r >= firstRow and r <= lastRow
             m.cards[i].load = true
-        else if r < firstRow - 3 or r > lastRow + 3
+        else if r < firstRow - keep or r > lastRow + keep
             m.cards[i].load = false
         end if
         ' Rows scrolled above the viewport are hidden: the emulator ignores

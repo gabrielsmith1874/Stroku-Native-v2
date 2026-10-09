@@ -126,10 +126,12 @@ sub updateWindow()
     ensureCards(last + 3)
     ' Posters far from view are released: every loaded card holds its texture,
     ' and a long session filled Roku's texture memory (docs/pitfalls.md).
+    margin = 8
+    if kitLite() then margin = 2
     for i = 0 to m.cards.count() - 1
         if m.top.inView and i >= first and i <= last
             m.cards[i].load = true
-        else if not m.top.inView or i < first - 8 or i > last + 8
+        else if not m.top.inView or i < first - margin or i > last + margin
             m.cards[i].load = false
         end if
     end for

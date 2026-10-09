@@ -21,8 +21,11 @@ sub layout()
 
     m.image.width = w
     m.image.height = h
-    m.image.loadWidth = Int(w * m.top.decodeScale + 0.5)
-    m.image.loadHeight = Int(h * m.top.decodeScale + 0.5)
+    ' Lite devices draw at 720p at best: full-screen art drops to half size.
+    scale = m.top.decodeScale
+    if scale < 1 and kitLite() then scale = 0.5
+    m.image.loadWidth = Int(w * scale + 0.5)
+    m.image.loadHeight = Int(h * scale + 0.5)
     m.image.loadDisplayMode = m.top.displayMode
 
     m.mask.visible = r > 0 and m.top.maskColor <> "" and w > 0
