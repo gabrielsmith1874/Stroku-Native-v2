@@ -23,9 +23,17 @@ function rdDownloadId(downloads as dynamic, filename as string) as string
     return ""
 end function
 
-' The HLS URL from /streaming/transcode/{id}: 1080p 8 Mbps ("high"), else the
-' full-size encode.
-function rdTranscodeUrl(json as dynamic) as string
+' The HLS URL from /streaming/transcode/{id}. "original" keeps the source size
+' (measured: 3840x2160 H.264 Baseline, about 15 Mbps, labelled level 3.1);
+' "high" is 1080p at 8 Mbps. Either falls back to the other.
+function rdTranscodeUrl(json as dynamic, full = false as boolean) as string
     if type(json) <> "roAssociativeArray" or type(json.apple) <> "roAssociativeArray" then return ""
+    if full then return kitDefault(json.apple.original, kitDefault(json.apple.high, ""))
     return kitDefault(json.apple.high, kitDefault(json.apple.original, ""))
+end function
+
+' Arguments for roDeviceInfo.CanDecodeVideo: 4K H.264, what the full-size
+' transcode needs.
+function rdFullDecodeQuery() as object
+    return { Codec: "mpeg4 avc", Profile: "high", Level: "5.1", Container: "hls" }
 end function

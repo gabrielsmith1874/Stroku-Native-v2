@@ -178,6 +178,8 @@ sub onStatusAction(event as object)
         play(m.anywayStartAt)
     else if action = "convert"
         startConvert(m.anywayStartAt)
+    else if action = "convert4k"
+        startConvert(m.anywayStartAt, true)
     else if action = "addons"
         appOpenTab("addons")
     end if

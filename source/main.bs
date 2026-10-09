@@ -38,6 +38,11 @@ sub Main(args as object)
 end sub
 
 sub probeSelfTest(url as string, port as object)
+    info = CreateObject("roDeviceInfo")
+    print "[app] probe test: videoMode=" + info.GetVideoMode() + " display=" + FormatJson(info.GetDisplayProperties())
+    for each q in [{ Codec: "hevc", Profile: "main 10", Level: "5.1" }, { Codec: "hevc", Profile: "main 10", Level: "6.0" }, { Codec: "mpeg4 avc", Profile: "high", Level: "5.1" }, { Codec: "mpeg4 avc", Profile: "baseline", Level: "5.1" }, { Codec: "av1" }]
+        print "[app] probe test: CanDecodeVideo " + FormatJson(q) + " -> " + FormatJson(info.CanDecodeVideo(q))
+    end for
     task = CreateObject("roSGNode", "KFetch")
     task.request = { url: url, bytes: 65536, timeoutMs: 10000 }
     task.observeField("response", port)

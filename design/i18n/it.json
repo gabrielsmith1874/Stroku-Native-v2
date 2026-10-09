@@ -377,6 +377,7 @@
   "streams.choose": "Scegli uno stream ({0})",
   "streams.chooseTitle": "Scegli uno stream ({0})",
   "streams.convert": "Riproduci convertito (1080p)",
+  "streams.convert4k": "Riproduci convertito (4K)",
   "streams.convertFailed": "Real-Debrid non ha potuto fornire una versione convertita di questo file. Scegli un altro stream.",
   "streams.converting": "Recupero di una versione 1080p da Real-Debrid…",
   "streams.externalTitle": "Stream esterno",

@@ -377,6 +377,7 @@
   "streams.choose": "Choisir un flux ({0})",
   "streams.chooseTitle": "Choisissez un flux ({0})",
   "streams.convert": "Lire la version convertie (1080p)",
+  "streams.convert4k": "Lire la version convertie (4K)",
   "streams.convertFailed": "Real-Debrid n’a pas pu fournir de version convertie de ce fichier. Choisissez un autre flux.",
   "streams.converting": "Récupération d’une version 1080p auprès de Real-Debrid…",
   "streams.externalTitle": "Flux externe",

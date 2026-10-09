@@ -24,6 +24,10 @@ function test_rd_transcode_prefers_1080p_hls() as string
     json = { apple: { original: "https://rd/o.m3u8", high: "https://rd/h.m3u8" }, dash: {} }
     err = assertEqual(rdTranscodeUrl(json), "https://rd/h.m3u8", "1080p high")
     if err <> "" then return err
+    err = assertEqual(rdTranscodeUrl(json, true), "https://rd/o.m3u8", "full size")
+    if err <> "" then return err
+    err = assertEqual(rdTranscodeUrl({ apple: { high: "https://rd/h.m3u8" } }, true), "https://rd/h.m3u8", "full size missing")
+    if err <> "" then return err
     err = assertEqual(rdTranscodeUrl({ apple: { original: "https://rd/o.m3u8" } }), "https://rd/o.m3u8", "fallback")
     if err <> "" then return err
     return assertEqual(rdTranscodeUrl({ error: "x" }), "", "error answer")

@@ -420,7 +420,11 @@ link, the warning's primary action is Play converted (1080p). The key comes
 from the link (`/resolve/realdebrid/{key}/`); the probe's request already
 made Real-Debrid list the file, so the app finds it in `/downloads` by
 `behaviorHints.filename` and plays `/streaming/transcode/{id}` `apple.high`.
-Consequences: Converted playback is 1080p H.264 with one audio track and no
-embedded subtitles (add-on subtitles still work). Other debrid services and
+When `CanDecodeVideo` accepts 4K H.264, Play converted (4K) comes first: the
+`apple.original` encode, measured at 3840x2160 H.264 Baseline, about 15
+Mbps, labelled level 3.1, delivered at about twice real time.
+Consequences: Converted playback is H.264 with one audio track and no
+embedded subtitles (add-on subtitles still work). Whether this TV plays the
+4K encode with its understated level is not yet tried. Other debrid services and
 direct links get only Pick another stream and Play anyway.
 

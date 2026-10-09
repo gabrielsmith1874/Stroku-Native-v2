@@ -176,7 +176,11 @@ sub showProbeWarning(startAt as integer, title as string, message as string)
     ' A Real-Debrid link can play as Real-Debrid's own 1080p H.264 encode.
     if rdKeyFromStreamUrl(m.streams[m.streamIndex].url) <> ""
         actions[0].variant = "secondary"
-        actions.unshift({ id: "convert", text: kitTr("streams.convert"), icon: "play", variant: "primary" })
+        actions.unshift({ id: "convert", text: kitTr("streams.convert"), icon: "play" })
+        ' The full-size encode is 4K H.264; only offered when the TV says it decodes that.
+        answer = CreateObject("roDeviceInfo").CanDecodeVideo(rdFullDecodeQuery())
+        if answer <> invalid and kitIsTrue(answer.result) then actions.unshift({ id: "convert4k", text: kitTr("streams.convert4k"), icon: "play" })
+        actions[0].variant = "primary"
     end if
     actions.push({ id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" })
     m.status.actions = actions
@@ -187,9 +191,9 @@ end sub
 
 ' The probe already opened the link, so Real-Debrid lists the file among the
 ' account's downloads; its transcode gives an HLS URL the player takes as is.
-sub startConvert(startAt as integer)
+sub startConvert(startAt as integer, full = false as boolean)
     s = m.streams[m.streamIndex]
-    m.convert = { startAt: startAt, key: rdKeyFromStreamUrl(s.url), filename: "" }
+    m.convert = { startAt: startAt, key: rdKeyFromStreamUrl(s.url), filename: "", full: full }
     hints = s.behaviorHints
     if hints <> invalid then m.convert.filename = kitDefault(hints.filename, "")
     m.converting = true
@@ -219,12 +223,12 @@ sub onRdTranscode(event as object)
     if stale(res.tag) or m.converting <> true then return
     m.converting = false
     url = ""
-    if res.ok then url = rdTranscodeUrl(res.json)
+    if res.ok then url = rdTranscodeUrl(res.json, m.convert.full)
     if url = ""
         convertFailed(kitDefault(res.error, ""))
         return
     end if
-    print "[app] playing the Real-Debrid 1080p transcode"
+    print "[app] playing the Real-Debrid transcode full=" + m.convert.full.ToStr()
     converted = {}
     converted.append(m.streams[m.streamIndex])
     converted.url = url
