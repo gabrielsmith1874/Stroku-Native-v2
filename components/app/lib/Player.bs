@@ -76,11 +76,13 @@ function playerSubtitleOptions(subtitles as object) as object
     return out
 end function
 
-' Adds the stream's own tracks (Video availableSubtitleTracks) ahead of the
-' add-on options, since they are timed to this release. Native mode lists
-' add-on URLs back as tracks; those and already merged tracks are skipped.
-' Embedded options carry `track` and an empty `url`.
-function playerMergeSubtitleTracks(options as object, tracks as object, builtInLabel as string) as object
+' Adds the stream's own tracks (Video availableSubtitleTracks) to the add-on
+' options. They render natively only, so they go first (timed to this
+' release) only for the Native renderer; the custom renderer's add-on tracks
+' stay first to keep its style and delay. Native mode lists add-on URLs back
+' as tracks; those and already merged tracks are skipped. Embedded options
+' carry `track` and an empty `url`.
+function playerMergeSubtitleTracks(options as object, tracks as object, builtInLabel as string, embeddedFirst = true as boolean) as object
     known = {}
     for each o in options
         if kitDefault(o.url, "") <> "" then known[o.url] = true
@@ -105,10 +107,16 @@ function playerMergeSubtitleTracks(options as object, tracks as object, builtInL
             out.push({ label: language + " " + StrI(counts[language]).Trim() + " | " + desc, language: language, url: "", track: name })
         end if
     end for
+    addon = []
     for each o in options
-        if kitDefault(o.track, "") = "" then out.push(o)
+        if kitDefault(o.track, "") = "" then addon.push(o)
     end for
-    return out
+    if embeddedFirst
+        out.append(addon)
+        return out
+    end if
+    addon.append(out)
+    return addon
 end function
 
 ' Index into options to enable at start, or -1 for off.
@@ -183,9 +191,11 @@ end function
 
 ' True when the reported position fell well behind the last one without a
 ' seek: Roku restarting a dropped stream from the session's playStart, or a
-' reconnect reporting 0 before its own playStart applies.
-function playerUnexpectedJump(lastPosition as float, position as float, seeking as boolean) as boolean
-    return not seeking and position < lastPosition - 10
+' reconnect reporting 0 before its own playStart applies. After three
+' corrective seeks the stream cannot seek there; positions are taken as they
+' come again, so the scrubber and progress keep working.
+function playerUnexpectedJump(lastPosition as float, position as float, seeking as boolean, fixes = 0 as integer) as boolean
+    return fixes < 3 and not seeking and position < lastPosition - 10
 end function
 
 ' How playback that stopped should be handled: "failed" (never got going),

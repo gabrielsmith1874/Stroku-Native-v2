@@ -129,8 +129,8 @@ sub onPosition()
     ' Keep the real position when Roku reports an earlier one on its own: a
     ' dropped stream it restarted from the session's playStart (then seek
     ' back), or a reconnect at 0 until its playStart applies.
-    if playerUnexpectedJump(m.lastPos, playPos, m.seekTarget >= 0)
-        if m.video.state = "playing" and playPos > 0 and m.jumpFixes < 3
+    if playerUnexpectedJump(m.lastPos, playPos, m.seekTarget >= 0, m.jumpFixes)
+        if m.video.state = "playing" and playPos > 0
             m.jumpFixes += 1
             print "[app] position jumped back to " + StrI(Int(playPos)).Trim() + "s from " + StrI(Int(m.lastPos)).Trim() + "s; seeking back"
             seekTo(m.lastPos)

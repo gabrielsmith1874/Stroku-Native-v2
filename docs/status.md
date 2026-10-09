@@ -41,8 +41,9 @@
   SetupHttp, StreamServer. 85 unit tests.
 - Localization: six languages imported from the old app (`design/i18n`),
   `kitTr`/`kitTrFormat`/`kitTrOption`.
-- Gate: `npm run verify` green (gen check, format, lint, build with bslint,
-  unit tests, 40 stories with goldens). `npm run device:check` green on the
+- Gate: `npm run verify` (gen check, format, lint, build with bslint, unit
+  tests, stories with goldens); see Not verified for its state on this
+  branch. `npm run device:check` green on the
   TV (`board-focus-moves`, 7 expectations).
 
 - Memory and load time (D25, branch `fix/memory-and-load-time`): backdrops
@@ -85,6 +86,13 @@ keys or playback):
    and progress sync with a real release; 720p on a Roku player.
 
 ## Not verified
+
+- Branch `fix/memory-and-load-time`: full `npm run verify` intermittently
+  timed out on `wait:board` in BoardPage and the ShellScreen stories (one
+  KFetch task never finishes); the same stories pass when run alone, and the
+  baseline (22e11e4) did not flake in two runs. Likely tied to the extra
+  KFetch/cachefs work or machine load; rerun the gate, and if it recurs,
+  bisect with the emulator log (`Task worker stopped` count).
 
 - `device:check` on the Hisense TV (1080p UI), builds 25d5d53 to ba281fb: 12
   of 13 scenarios green every run (shell, Back and exit, series and streams,

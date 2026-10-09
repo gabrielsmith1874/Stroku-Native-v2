@@ -23,8 +23,10 @@ sub openMenu(kind as string)
             config.options.push(o.label)
         end for
         config.current = kitDefault(m.subtitleIndex, -1) + 1
-        ' The native renderer ignores delay and look.
-        if m.prefs.subtitleRenderMode <> "Native"
+        ' The native renderer (always used for built-in tracks) ignores delay and look.
+        selected = kitDefault(m.subtitleIndex, -1)
+        embedded = selected >= 0 and kitDefault(m.subtitleOptions[selected].track, "") <> ""
+        if m.prefs.subtitleRenderMode <> "Native" and not embedded
             config.sync = m.sync
             config.rows = []
             for each id in ["style", "textSize"]
@@ -106,7 +108,7 @@ sub onSubtitleTracks()
     if tracks = invalid then return
     current = invalid
     if kitDefault(m.subtitleIndex, -1) >= 0 then current = m.subtitleOptions[m.subtitleIndex]
-    merged = playerMergeSubtitleTracks(m.subtitleOptions, tracks, kitTr("player.subtitles.builtIn"))
+    merged = playerMergeSubtitleTracks(m.subtitleOptions, tracks, kitTr("player.subtitles.builtIn"), m.prefs.subtitleRenderMode = "Native")
     if merged.count() = m.subtitleOptions.count() then return
     m.subtitleOptions = merged
     if current <> invalid

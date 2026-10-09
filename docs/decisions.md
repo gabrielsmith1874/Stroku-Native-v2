@@ -375,9 +375,13 @@ from the network only when the body changed. The
 preview prefetches the two neighbors' backdrops into hidden KImages with the
 same size and decode scale once focus rests. A phone stream whose download
 rate is under 80% of size over runtime shows a warning with Back (primary)
-and Play anyway. Embedded subtitle tracks come before add-on ones and always
-render natively.
+and Play anyway. Embedded subtitle tracks always render natively; they come
+before add-on tracks with the Native renderer and after them with the custom
+one, so its style and delay stay in use by default.
 Consequences: Posters far off screen fade in again when scrolled back to. A
 cached row can show stale titles for a second. Releasing the images of
 screens beneath the player is not done; whether Roku frees a cleared
-texture at once still needs `r2d2_bitmaps` on the TV.
+texture at once still needs `r2d2_bitmaps` on the TV. The per-title subtitle
+choice stores a language, so of two tracks in one language the first in the
+list is picked again. Only phone streams get the speed check; a debrid 4K
+stream over Wi-Fi has none.

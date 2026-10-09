@@ -5,6 +5,7 @@ sub init()
     m.backdrop = m.top.findNode("backdrop")
     m.delay = m.top.findNode("backdropDelay")
     m.delay.observeField("fire", "onDelay")
+    m.backdrop.observeField("loadStatus", "onBackdropStatus")
     m.requested = {}
     ' Fetched catalogItem() details by id, so refocusing a title keeps them.
     m.details = {}
@@ -99,6 +100,11 @@ sub onDelay()
         node = m.top.findNode("nextBackdrop" + StrI(i).Trim())
         if node.uri <> uri then node.uri = uri
     end for
+end sub
+
+' Stories wait on this before shooting the faded-in backdrop.
+sub onBackdropStatus()
+    if m.backdrop.loadStatus = "ready" then kitReady("backdrop")
 end sub
 
 sub onMeta(event as object)

@@ -147,7 +147,12 @@ function test_embedded_subtitles_come_first_without_duplicates() as string
     again = playerMergeSubtitleTracks(opts, tracks, "In video")
     err = assertEqual(again.count(), 3, "merging the same tracks twice adds nothing")
     if err <> "" then return err
-    return assertEqual(playerPickSubtitle(opts, { mode: "Default language", enabled: true, language: "English", last: "off" }), 0, "embedded preferred for the default language")
+    err = assertEqual(playerPickSubtitle(opts, { mode: "Default language", enabled: true, language: "English", last: "off" }), 0, "embedded preferred for the default language")
+    if err <> "" then return err
+    custom = playerMergeSubtitleTracks(addon, tracks, "In video", false)
+    err = assertEqual(custom[0].url, "http://subs/a.srt", "custom renderer keeps add-on tracks first")
+    if err <> "" then return err
+    return assertEqual(custom.count(), 3, "same tracks either way")
 end function
 
 function test_two_letter_language_codes() as string
@@ -166,6 +171,8 @@ function test_unexpected_jump_back_is_detected() as string
     err = assertEqual(playerUnexpectedJump(900, 895, false), false, "small drift")
     if err <> "" then return err
     err = assertEqual(playerUnexpectedJump(900, 1500, false), false, "forward")
+    if err <> "" then return err
+    err = assertEqual(playerUnexpectedJump(900, 120, false, 3), false, "gave up after three corrective seeks")
     if err <> "" then return err
     return assertEqual(playerUnexpectedJump(0, 0.5, false), false, "start of a fresh title")
 end function

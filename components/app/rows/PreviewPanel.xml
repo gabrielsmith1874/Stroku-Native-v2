@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Preview of the focused title for Board, Library, and Discover (parity section 2.1): backdrop after focus rests 0.35 s (then the neighbors in `prefetch`), logo or title, IMDb rating, year, runtime, genres, description, and cast. Fetches missing details once per title per session. `compact` hides description and cast. Prints the `preview` ready marker when fetched details land. -->
+<!-- @doc Preview of the focused title for Board, Library, and Discover (parity section 2.1): backdrop after focus rests 0.35 s (then the neighbors in `prefetch`), logo or title, IMDb rating, year, runtime, genres, description, and cast. Fetches missing details once per title per session. `compact` hides description and cast. Prints the `preview` ready marker when fetched details land and `backdrop` when the backdrop has loaded. -->
 <component name="PreviewPanel" extends="Group">
     <interface>
         <!-- catalogItem() AA of the title to show. -->
