@@ -16,6 +16,9 @@ sub onLaunchArgs()
     ' rect; apps read their own flags with kitDebugFlag.
     flags = ""
     if args <> invalid and args.debug <> invalid then flags = args.debug
+    ' Stories skip the fetch cache: goldens must not depend on an earlier
+    ' run, and brs-engine fails concurrent cachefs writes (docs/pitfalls.md).
+    if args <> invalid and args.story <> invalid and args.story <> "" then flags += ",nocache"
     if not m.global.hasField("kitDebugFlags") then m.global.addField("kitDebugFlags", "string", false)
     m.global.kitDebugFlags = flags
     m.debugFocus = kitDebugFlag("focus")

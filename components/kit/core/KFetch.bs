@@ -26,7 +26,7 @@ sub fetch()
     xfer.AddHeader("User-Agent", "Stroku/2.0 Roku")
     host = fetchHost(req.url)
     res = { ok: false, status: 0, json: invalid, error: "", url: req.url, tag: req.tag }
-    useCache = req.cached = true
+    useCache = req.cached <> invalid and req.cached = true
     cachedBody = ""
     if useCache
         cachedBody = kitCacheRead(req.url)

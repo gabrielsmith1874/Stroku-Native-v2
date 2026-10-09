@@ -6,6 +6,7 @@ function kitFetch(url as string, handler as string, opts = {} as object) as obje
     task = CreateObject("roSGNode", "KFetch")
     req = { url: url }
     req.append(opts)
+    if kitIsTrue(req.cached) and kitDebugFlag("nocache") then req.cached = false
     task.request = req
     task.observeFieldScoped("response", handler)
     running = []

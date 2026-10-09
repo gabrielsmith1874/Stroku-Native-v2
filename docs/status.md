@@ -45,7 +45,27 @@
   unit tests, 40 stories with goldens). `npm run device:check` green on the
   TV (`board-focus-moves`, 7 expectations).
 
+- Memory and load time (D25, branch `fix/memory-and-load-time`): backdrops
+  decode at 2/3 (`decodeScale`), shelves and grids release far posters,
+  Board rows answer from the KFetch cache first, the preview prefetches
+  neighbor backdrops, and a phone stream slower than its bitrate warns first.
+- Player: embedded subtitle tracks (multi-sub releases) are listed and render
+  natively; position jumps back without a seek are ignored and corrected, so
+  a reconnect resumes where the drop happened; a misreported duration no
+  longer turns the real end into a reconnect; the default audio track is not
+  re-selected when it already plays.
+
 ## Open work
+
+0. Owner: sideload this branch, then on the TV (2026-10-09 reports): check
+   `r2d2_bitmaps` (port 8080) on the Board and in the player against the
+   91.7 MB measured before; a second launch shows Board rows at once;
+   built-in subtitles on a "multi sub" release; a drop mid-episode resumes
+   at the drop point (console shows `[app] position jumped back` if Roku
+   restarted the stream); an anime episode with a wrong duration ends
+   without "reconnecting"; a slow 4K phone torrent shows the warning. If
+   texture memory still runs high with the player open, release the images
+   of screens beneath the player (D25 consequences).
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -90,6 +110,10 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
+phone stream. Memory, launch time, subtitle, reconnect, and end-detection
+fixes (D25, pitfalls). Nothing in this session ran on the TV yet.
 
 2026-10-07: TV feedback fixes (see Open work 1), Style setting, Stroku
 Server tested on an emulator and pushed to its own private repo.

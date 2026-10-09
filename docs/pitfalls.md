@@ -264,7 +264,9 @@ cause, fix.
 - **`Val("24min")` is 0 in brs-engine.** Parse digits by hand
   (`playerLeadingNumber`). `24 * 1024 * 1024 * 1024` overflows Integer;
   use `#` doubles for byte counts.
-- **A `cachefs:` write on the render thread stalled running tasks in
-  brs-engine.** Board rows that fetched after the first `WriteAsciiFile`
-  never answered, so `wait:board` timed out. Cache IO lives in KFetch
-  (`cached: true`), on the task thread.
+- **`cachefs:` writes stall tasks in brs-engine.** From the render thread,
+  rows fetched after the first `WriteAsciiFile` never answered; from eight
+  KFetch tasks at once, writes failed with "An error was suppressed during
+  disposal" and some tasks never finished. Either way `wait:board` timed out.
+  Cache IO lives in KFetch (`cached: true`), and story runs add the
+  `nocache` debug flag (KScene), so the cache path is checked only on the TV.
