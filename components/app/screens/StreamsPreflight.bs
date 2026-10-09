@@ -107,6 +107,24 @@ sub startProbe(startAt as integer)
     hints = s.behaviorHints
     if hints <> invalid and hints.proxyHeaders <> invalid and type(hints.proxyHeaders.request) = "roAssociativeArray" then headers = hints.proxyHeaders.request
     kitFetch(s.url, "onProbe", { bytes: 65536, headers: headers, timeoutMs: 5000, tag: { gen: m.gen } })
+    ' A probe that never answers (a crashed task) must not hold up playback.
+    if m.probeTimer = invalid
+        m.probeTimer = m.top.createChild("Timer")
+        m.probeTimer.duration = 8
+        m.probeTimer.observeField("fire", "onProbeTimeout")
+    end if
+    m.probeTimer.control = "stop"
+    m.probeTimer.control = "start"
+end sub
+
+sub onProbeTimeout()
+    if m.probe = invalid or kitDetached() then return
+    p = m.probe
+    m.probe = invalid
+    m.probed = p.url
+    m.gen += 1
+    print "[app] probe: no answer; playing unchecked"
+    play(p.startAt)
 end sub
 
 sub onProbe(event as object)
@@ -115,6 +133,7 @@ sub onProbe(event as object)
     p = m.probe
     m.probe = invalid
     m.probed = p.url
+    m.probeTimer.control = "stop"
     ' Anything unreadable (not MKV, no answer) plays as before.
     info = invalid
     if res.ok

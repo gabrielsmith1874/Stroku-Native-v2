@@ -113,8 +113,11 @@ sub fetchBytes(xfer as object, port as object, req as object, res as object, tim
             res.status = msg.GetResponseCode()
             done = true
         else
+            ' Stat of a file not created yet is an empty AA on devices, not invalid.
+            size = 0
             stat = fs.Stat(path)
-            if (stat <> invalid and stat.size >= req.bytes) or clock.TotalMilliseconds() > timeoutMs
+            if stat <> invalid and stat.size <> invalid then size = stat.size
+            if size >= req.bytes or clock.TotalMilliseconds() > timeoutMs
                 xfer.AsyncCancel()
                 done = true
             end if

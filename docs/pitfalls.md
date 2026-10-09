@@ -285,4 +285,9 @@ cause, fix.
   its values hold debrid keys, so never print them.
 - **roByteArray indexes must be integers.** A Double index returns invalid in
   brs-engine (then "Type Mismatch" on `and`); cast with `Int()`.
+- **`roFileSystem.Stat()` of a missing file is an empty AA on a Roku**, not
+  invalid, so `stat.size` is invalid and `>=` crashed the KFetch task
+  (Type Mismatch); the stream screen then waited on "Checking the video
+  file" forever. brs-engine never ran it (stories skip the probe). Check
+  `stat.size <> invalid`; the probe also gives up after 8 s and plays.
 
