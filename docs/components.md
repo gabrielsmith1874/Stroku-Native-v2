@@ -355,7 +355,7 @@ Extends `Task`. Story: _none_.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?, raw?, cached?, bytes?, headers?}. `bytes: n` returns the first n bytes of a GET as `hex` (a Range request, cut off at n even if the server ignores Range); `headers` adds request headers. `cached: true` (GET JSON) first answers from the copy saved by the last success, flagged `cached: true`, then from the network unless the body is unchanged. |
+| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?, raw?, cached?, bytes?, headers?}. `bytes: n` returns the first n bytes of a GET as `hex` (a Range request, cut off at n even if the server ignores Range); `headers` adds request headers to any request. `cached: true` (GET JSON) first answers from the copy saved by the last success, flagged `cached: true`, then from the network unless the body is unchanged. |
 | `response` | assocarray |  | {ok, status, json, text (raw only), hex (bytes only), error, url, tag, cached?} |
 
 ### KScene

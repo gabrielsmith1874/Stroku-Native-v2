@@ -407,3 +407,20 @@ Consequences: Every play waits for one ranged request first. MP4 and
 non-MKV containers are not checked. The HEVC level rule comes from one TV;
 AVC and AV1 rely on CanDecodeVideo alone.
 
+## D27. Play undecodable Real-Debrid files as Real-Debrid's 1080p transcode
+
+Status: Accepted
+Date: 2026-10-09
+Context: The 4K file that froze the TV needs 9 decoded-picture buffers; HEVC
+level 5.1 allows 6 at 4K, so relabeling its level would not help, and a Roku
+cannot transcode. Real-Debrid's streaming service offers HLS H.264 encodes of
+a file it holds (1080p 8 Mbps "high", checked: H.264 + AAC in TS).
+Decision: When the probe warns and the stream is a Torrentio Real-Debrid
+link, the warning's primary action is Play converted (1080p). The key comes
+from the link (`/resolve/realdebrid/{key}/`); the probe's request already
+made Real-Debrid list the file, so the app finds it in `/downloads` by
+`behaviorHints.filename` and plays `/streaming/transcode/{id}` `apple.high`.
+Consequences: Converted playback is 1080p H.264 with one audio track and no
+embedded subtitles (add-on subtitles still work). Other debrid services and
+direct links get only Pick another stream and Play anyway.
+

@@ -53,6 +53,8 @@
 - Stream probe (D26): the first 64 KB of an MKV stream are checked before
   playback; HEVC above level 5.1 or a codec `CanDecodeVideo` refuses shows a
   warning with Pick another stream and Play anyway.
+- Real-Debrid 1080p fallback (D27): a flagged Real-Debrid stream offers Play
+  converted (1080p), Real-Debrid's H.264 HLS of the same file.
 - Player: embedded subtitle tracks (multi-sub releases) are listed and render
   natively; position jumps back without a seek are ignored and corrected, so
   a reconnect resumes where the drop happened; a misreported duration no
@@ -75,6 +77,12 @@
    6.0`) and Pick another stream must return to the list. The dev channel
    needs the debrid Torrentio link added again (its registry has plain
    Torrentio; the store build's still has the debrid one).
+   2026-10-09 on the TV: the probe read 64 KB (206) but `mediaProbeMkv`
+   returned invalid for every file, while the same bytes parse in brs-engine.
+   After sideloading c341130 or later, run
+   `npm run device -- --params probe=https://repo.jellyfin.org/archive/jellyfish/media/jellyfish-3-mbps-hd-hevc.mkv --steps "launch,sleep:15000"`
+   and read `[app] probe test:` (head bytes and walked elements) to find the
+   device difference. Then check Play converted (1080p) on the -Mesc file.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch

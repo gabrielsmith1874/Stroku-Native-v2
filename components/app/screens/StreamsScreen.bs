@@ -176,6 +176,8 @@ sub onStatusAction(event as object)
         showList()
     else if action = "playAnyway"
         play(m.anywayStartAt)
+    else if action = "convert"
+        startConvert(m.anywayStartAt)
     else if action = "addons"
         appOpenTab("addons")
     end if
@@ -227,9 +229,11 @@ end sub
 ' Back while subtitles load cancels back to the picker (parity section 4);
 ' otherwise KScene closes the screen.
 function handleBack(_args as object) as boolean
-    if m.warm <> invalid or m.probe <> invalid
+    if m.warm <> invalid or m.probe <> invalid or m.converting = true
         stopWarm()
         m.probe = invalid
+        m.converting = false
+        m.gen += 1
         showList()
         return true
     end if

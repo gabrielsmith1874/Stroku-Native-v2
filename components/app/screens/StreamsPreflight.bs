@@ -172,9 +172,73 @@ sub showProbeWarning(startAt as integer, title as string, message as string)
     m.anywayStartAt = startAt
     showStatus("error", title, message)
     m.status.icon = "alert"
-    m.status.actions = [
-        { id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" },
-        { id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" }
-    ]
+    actions = [{ id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" }]
+    ' A Real-Debrid link can play as Real-Debrid's own 1080p H.264 encode.
+    if rdKeyFromStreamUrl(m.streams[m.streamIndex].url) <> ""
+        actions[0].variant = "secondary"
+        actions.unshift({ id: "convert", text: kitTr("streams.convert"), icon: "play", variant: "primary" })
+    end if
+    actions.push({ id: "playAnyway", text: kitTr("streams.playAnyway"), icon: "play" })
+    m.status.actions = actions
+    kitFocusInto(m.status)
+end sub
+
+' ---------------------------------------------------------------- Real-Debrid 1080p
+
+' The probe already opened the link, so Real-Debrid lists the file among the
+' account's downloads; its transcode gives an HLS URL the player takes as is.
+sub startConvert(startAt as integer)
+    s = m.streams[m.streamIndex]
+    m.convert = { startAt: startAt, key: rdKeyFromStreamUrl(s.url), filename: "" }
+    hints = s.behaviorHints
+    if hints <> invalid then m.convert.filename = kitDefault(hints.filename, "")
+    m.converting = true
+    m.gen += 1
+    showStatus("loading", kitTr("streams.converting"), "")
+    kitFetch("https://api.real-debrid.com/rest/1.0/downloads?limit=50", "onRdDownloads", { headers: rdHeaders(), timeoutMs: 15000, tag: { gen: m.gen } })
+end sub
+
+function rdHeaders() as object
+    return { Authorization: "Bearer " + m.convert.key }
+end function
+
+sub onRdDownloads(event as object)
+    res = event.getData()
+    if stale(res.tag) or m.converting <> true then return
+    id = ""
+    if res.ok then id = rdDownloadId(res.json, m.convert.filename)
+    if id = ""
+        convertFailed(kitDefault(res.error, ""))
+        return
+    end if
+    kitFetch("https://api.real-debrid.com/rest/1.0/streaming/transcode/" + id, "onRdTranscode", { headers: rdHeaders(), timeoutMs: 15000, tag: { gen: m.gen } })
+end sub
+
+sub onRdTranscode(event as object)
+    res = event.getData()
+    if stale(res.tag) or m.converting <> true then return
+    m.converting = false
+    url = ""
+    if res.ok then url = rdTranscodeUrl(res.json)
+    if url = ""
+        convertFailed(kitDefault(res.error, ""))
+        return
+    end if
+    print "[app] playing the Real-Debrid 1080p transcode"
+    converted = {}
+    converted.append(m.streams[m.streamIndex])
+    converted.url = url
+    converted.behaviorHints = invalid
+    m.streams[m.streamIndex] = converted
+    m.probed = url
+    play(m.convert.startAt)
+end sub
+
+sub convertFailed(detail as string)
+    m.converting = false
+    print "[app] Real-Debrid transcode unavailable " + detail
+    showStatus("error", kitTr("streams.unsupported.title"), kitTr("streams.convertFailed"))
+    m.status.icon = "alert"
+    m.status.actions = [{ id: "list", text: kitTr("streams.unsupported.pick"), icon: "back", variant: "primary" }]
     kitFocusInto(m.status)
 end sub

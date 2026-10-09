@@ -24,6 +24,11 @@ sub fetch()
     xfer.RetainBodyOnError(true)
     xfer.AddHeader("Accept", "application/json")
     xfer.AddHeader("User-Agent", "Stroku/2.0 Roku")
+    if type(req.headers) = "roAssociativeArray"
+        for each name in req.headers
+            xfer.AddHeader(name, req.headers[name])
+        end for
+    end if
     host = fetchHost(req.url)
     res = { ok: false, status: 0, json: invalid, error: "", url: req.url, tag: req.tag }
     if req.bytes <> invalid
@@ -94,11 +99,6 @@ end sub
 sub fetchBytes(xfer as object, port as object, req as object, res as object, timeoutMs as integer)
     path = "tmp:/kfetch-" + StrI(Rnd(1000000000)).Trim() + ".bin"
     xfer.AddHeader("Range", "bytes=0-" + StrI(req.bytes - 1).Trim())
-    if type(req.headers) = "roAssociativeArray"
-        for each name in req.headers
-            xfer.AddHeader(name, req.headers[name])
-        end for
-    end if
     fs = CreateObject("roFileSystem")
     if not xfer.AsyncGetToFile(path)
         res.error = kitTr("fetch.notStarted") + " (" + fetchHost(req.url) + ")"

@@ -2,6 +2,7 @@
 import "pkg:/components/app/lib/Catalogs.bs"
 import "pkg:/components/app/lib/StreamParse.bs"
 import "pkg:/components/app/lib/MediaProbe.bs"
+import "pkg:/components/app/lib/RealDebrid.bs"
 import "pkg:/components/app/lib/Addons.bs"
 import "pkg:/components/app/lib/Library.bs"
 import "pkg:/components/app/lib/Watched.bs"

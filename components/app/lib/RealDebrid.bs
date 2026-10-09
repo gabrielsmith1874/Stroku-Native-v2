@@ -1,0 +1,31 @@
+' Real-Debrid streaming transcode (D27): a file this TV cannot decode (HEVC
+' level 6.0 4K) plays as Real-Debrid's 1080p H.264 HLS of the same file.
+' Pure; tested in tests/unit/RealDebrid.test.brs. Keys are never logged.
+
+' The API key Torrentio puts in its Real-Debrid links
+' (/resolve/realdebrid/{key}/{hash}/...), or "".
+function rdKeyFromStreamUrl(url as string) as string
+    marker = "/resolve/realdebrid/"
+    i = Instr(1, url, marker)
+    if i = 0 then return ""
+    rest = Mid(url, i + Len(marker))
+    slash = Instr(1, rest, "/")
+    if slash = 0 then return ""
+    return Left(rest, slash - 1)
+end function
+
+' The /downloads entry (newest first) for the stream's file, or "".
+function rdDownloadId(downloads as dynamic, filename as string) as string
+    if type(downloads) <> "roArray" or filename = "" then return ""
+    for each d in downloads
+        if d <> invalid and kitDefault(d.filename, "") = filename and kitDefault(d.streamable, 0) = 1 then return kitDefault(d.id, "")
+    end for
+    return ""
+end function
+
+' The HLS URL from /streaming/transcode/{id}: 1080p 8 Mbps ("high"), else the
+' full-size encode.
+function rdTranscodeUrl(json as dynamic) as string
+    if type(json) <> "roAssociativeArray" or type(json.apple) <> "roAssociativeArray" then return ""
+    return kitDefault(json.apple.high, kitDefault(json.apple.original, ""))
+end function

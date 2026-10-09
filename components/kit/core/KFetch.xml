@@ -2,7 +2,7 @@
 <!-- @doc Background HTTP JSON request (GET or POST with a JSON body). Use kitFetch(url, "handler", opts) rather than creating it directly; the handler receives {ok, status, json, error, url}. Errors name only the host. -->
 <component name="KFetch" extends="Task">
     <interface>
-        <!-- {url, method?, body?, timeoutMs?, tag?, raw?, cached?, bytes?, headers?}. `bytes: n` returns the first n bytes of a GET as `hex` (a Range request, cut off at n even if the server ignores Range); `headers` adds request headers. `cached: true` (GET JSON) first answers from the copy saved by the last success, flagged `cached: true`, then from the network unless the body is unchanged. -->
+        <!-- {url, method?, body?, timeoutMs?, tag?, raw?, cached?, bytes?, headers?}. `bytes: n` returns the first n bytes of a GET as `hex` (a Range request, cut off at n even if the server ignores Range); `headers` adds request headers to any request. `cached: true` (GET JSON) first answers from the copy saved by the last success, flagged `cached: true`, then from the network unless the body is unchanged. -->
         <field id="request" type="assocarray" />
         <!-- {ok, status, json, text (raw only), hex (bytes only), error, url, tag, cached?} -->
         <field id="response" type="assocarray" />
