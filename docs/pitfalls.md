@@ -295,4 +295,10 @@ cause, fix.
   `[app] probe: unreadable (status=, bytes=, error)` and stops an unreadable
   4K stream with a warning. Torrentio's quality line is "4k", not "2160p";
   read it through `streamQualityHint`.
+- **Double math in the MKV probe kept only Float precision on the TV.** The
+  device self-test (`probe=<url>` launch param) showed EBML ids read as
+  0x1A45DFA0 and 0x18538060 instead of 0x1A45DFA3 and 0x18538067, so no header
+  parsed and every 4K stream got the warning; brs-engine kept full Double
+  precision and the unit tests passed. Byte math uses LongInteger (`0&`) and
+  `CInt` offsets now. Check device-only arithmetic with the self-test.
 

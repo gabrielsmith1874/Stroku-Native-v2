@@ -27,7 +27,7 @@ function mediaProbeMkv(b as object) as object
     return invalid
 end function
 
-function mediaProbeTracks(b as object, start as double, finish as double) as object
+function mediaProbeTracks(b as object, start as dynamic, finish as dynamic) as object
     p = start
     while p < finish
         el = mediaProbeElement(b, p)
@@ -41,7 +41,7 @@ function mediaProbeTracks(b as object, start as double, finish as double) as obj
     return invalid
 end function
 
-function mediaProbeTrack(b as object, start as double, finish as double) as object
+function mediaProbeTrack(b as object, start as dynamic, finish as dynamic) as object
     t = { type: 0, codecId: "", priv: -1, privSize: 0, width: 0, height: 0, bits: 0 }
     mediaProbeFields(b, start, finish, t)
     if t.type <> 1 then return invalid
@@ -74,7 +74,7 @@ function mediaProbeTrack(b as object, start as double, finish as double) as obje
 end function
 
 ' TrackEntry fields, descending into Video and Colour.
-sub mediaProbeFields(b as object, start as double, finish as double, t as object)
+sub mediaProbeFields(b as object, start as dynamic, finish as dynamic, t as object)
     p = start
     while p < finish
         el = mediaProbeElement(b, p)
@@ -100,19 +100,21 @@ sub mediaProbeFields(b as object, start as double, finish as double, t as object
 end sub
 
 ' One EBML element at p: {id, size, data (offset), unknown (size not given)},
-' or invalid past the end of the bytes.
-function mediaProbeElement(b as object, p as double) as object
+' or invalid past the end of the bytes. Offsets and sizes are LongInteger:
+' on a Roku a Double variable here kept only Float precision, so 0x1A45DFA3
+' read as 0x1A45DFA0 and no header parsed (docs/pitfalls.md).
+function mediaProbeElement(b as object, p as dynamic) as object
     id = mediaProbeVint(b, p, true)
     if id = invalid then return invalid
     size = mediaProbeVint(b, p + id.length, false)
     if size = invalid then return invalid
-    return { id: Int(id.value), size: size.value, data: Int(p) + id.length + size.length, unknown: size.unknown }
+    return { id: CInt(id.value), size: size.value, data: CInt(p) + id.length + size.length, unknown: size.unknown }
 end function
 
 ' roByteArray indexes must be integers; offsets past the bytes stop first.
-function mediaProbeVint(b as object, at as double, keepMarker as boolean) as object
+function mediaProbeVint(b as object, at as dynamic, keepMarker as boolean) as object
     if at >= b.count() then return invalid
-    p = Int(at)
+    p = CInt(at)
     first = b[p]
     length = 1
     mask = &h80
@@ -121,17 +123,17 @@ function mediaProbeVint(b as object, at as double, keepMarker as boolean) as obj
         mask = mask >> 1
     end while
     if length > 8 or p + length > b.count() then return invalid
-    v# = first
-    if not keepMarker then v# = first and (mask - 1)
-    allOnes = v# = mask - 1
+    v = 0&
+    if keepMarker then v = v + first else v = v + (first and (mask - 1))
+    allOnes = v = mask - 1
     for i = 1 to length - 1
-        v# = v# * 256 + b[p + i]
+        v = v * 256 + b[p + i]
         if b[p + i] <> 255 then allOnes = false
     end for
-    return { value: v#, length: length, unknown: not keepMarker and allOnes }
+    return { value: v, length: length, unknown: not keepMarker and allOnes }
 end function
 
-function mediaProbeEnd(el as object, n as integer) as double
+function mediaProbeEnd(el as object, n as integer) as dynamic
     if el.unknown or el.data + el.size > n then return n
     return el.data + el.size
 end function
@@ -160,10 +162,10 @@ function mediaProbeTrace(b as object) as string
     while p < b.count() and out.count() < 12
         el = mediaProbeElement(b, p)
         if el = invalid
-            out.push("bad@" + StrI(Int(p)).Trim())
+            out.push("bad@" + StrI(CInt(p)).Trim())
             exit while
         end if
-        out.push(LCase(StrI(el.id, 16)) + "@" + StrI(Int(p)).Trim())
+        out.push(LCase(StrI(el.id, 16)) + "@" + StrI(CInt(p)).Trim())
         if el.id = &h18538067 then p = el.data else p = el.data + el.size
     end while
     return out.join(" ")
