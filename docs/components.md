@@ -355,8 +355,8 @@ Extends `Task`. Story: _none_.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?, raw?} |
-| `response` | assocarray |  | {ok, status, json, text (raw only), error, url, tag} |
+| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?, raw?, cached?}. `cached: true` (GET JSON) first answers from the copy saved by the last success, flagged `cached: true`, then from the network unless the body is unchanged. |
+| `response` | assocarray |  | {ok, status, json, text (raw only), error, url, tag, cached?} |
 
 ### KScene
 

@@ -1,4 +1,5 @@
 import "pkg:/components/kit/gen/Locale.bs"
+import "pkg:/components/kit/lib/Cache.bs"
 
 sub init()
     m.top.functionName = "fetch"
@@ -25,6 +26,14 @@ sub fetch()
     xfer.AddHeader("User-Agent", "Stroku/2.0 Roku")
     host = fetchHost(req.url)
     res = { ok: false, status: 0, json: invalid, error: "", url: req.url, tag: req.tag }
+    useCache = req.cached = true
+    cachedBody = ""
+    if useCache
+        cachedBody = kitCacheRead(req.url)
+        json = invalid
+        if cachedBody <> "" then json = ParseJson(cachedBody)
+        if json <> invalid then m.top.response = { ok: true, status: 200, json: json, error: "", url: req.url, tag: req.tag, cached: true }
+    end if
 
     started = false
     if req.method <> invalid and req.method = "POST"
@@ -55,10 +64,14 @@ sub fetch()
         else if res.status >= 200 and res.status < 300
             if body = ""
                 res.error = kitTrFormat("fetch.empty", [res.status]) + " (" + host + ")"
+            else if useCache and body = cachedBody
+                ' The cached answer already shown is current.
+                return
             else
                 res.json = ParseJson(body)
                 res.ok = res.json <> invalid
                 if not res.ok then res.error = kitTrFormat("fetch.invalidJson", [res.status]) + " (" + host + ")"
+                if res.ok and useCache then kitCacheWrite(req.url, body)
             end if
         else if res.status > 0
             reason = msg.GetFailureReason()

@@ -357,3 +357,27 @@ the stream at the last position up to three times, then saves progress and
 leaves with a message.
 Consequences: Real ends within 30 s of the duration count as watched, as
 before. A title whose duration is unknown still ends on "finished".
+
+## D25. Texture memory budget, cached Board rows, slow phone streams
+
+Status: Accepted
+Date: 2026-10-09
+Context: The TV rebooted at the start and at the stop of a stalling 4K phone
+stream, with the channel holding 91.7 of 100.7 MB texture memory. Every
+launch waited for eight catalog fetches, and backdrops loaded only after
+focus rested.
+Decision: KImage `decodeScale` decodes full-screen backdrops at 2/3 (their
+1280x720 source size). KShelf and KGrid set `load = false` on cards far from
+view, which clears the poster. Board rows use `kitFetch(url, handler, { cached: true })`: the
+KFetch task answers first from the body saved in `cachefs:` by the last
+success (file names are MD5s, since catalog URLs can hold add-on keys), then
+from the network only when the body changed. The
+preview prefetches the two neighbors' backdrops into hidden KImages with the
+same size and decode scale once focus rests. A phone stream whose download
+rate is under 80% of size over runtime shows a warning with Back (primary)
+and Play anyway. Embedded subtitle tracks come before add-on ones and always
+render natively.
+Consequences: Posters far off screen fade in again when scrolled back to. A
+cached row can show stale titles for a second. Releasing the images of
+screens beneath the player is not done; whether Roku frees a cleared
+texture at once still needs `r2d2_bitmaps` on the TV.

@@ -364,6 +364,7 @@ sub onWarm(event as object)
         showWarmFailure(kitTrFormat("phone.preparing.failed", [kitDefault(st.error, "")]))
     else if st.state = "buffering"
         m.status.title = kitTrFormat("phone.preparing.buffering", [kitDefault(st.warmPercent, 0), kitDefault(st.peers, 0)])
+        kitReady("warming")
     end if
 end sub
 

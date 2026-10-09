@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @steps wait:streams,sleep:600,key:down,key:down,key:down,sleep:600,shot:phone-stream,key:ok,sleep:2500,shot:warming,key:back,sleep:800,shot:cancelled -->
+<!-- @steps wait:streams,sleep:600,key:down,key:down,key:down,sleep:600,shot:phone-stream,key:ok,wait:warming,sleep:400,shot:warming,key:back,sleep:800,shot:cancelled -->
 <component name="StreamsScreen__PhoneStory" extends="StreamsScreen">
 </component>

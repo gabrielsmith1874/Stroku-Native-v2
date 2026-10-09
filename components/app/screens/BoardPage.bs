@@ -51,10 +51,8 @@ sub onActive()
         shelf.handlesContext = true
         m.shelfByUrl[row.url] = shelf
         y += 470
-        ' Last launch's rows show at once; the fetch replaces them if changed.
-        cached = kitCacheGet(row.url)
-        if type(cached) = "roArray" and cached.count() > 0 then showRow(row.url, cached)
-        kitFetch(row.url, "onCatalog")
+        ' Last launch's rows answer first; the network answer replaces them.
+        kitFetch(row.url, "onCatalog", { cached: true })
     end for
     m.page.callFunc("updateVisibility", {})
     layoutActions()
@@ -62,33 +60,26 @@ end sub
 
 sub onCatalog(event as object)
     res = event.getData()
-    if m.shelfByUrl[res.url] = invalid then return
+    shelf = m.shelfByUrl[res.url]
+    if shelf = invalid then return
     if not res.ok
         ' Cached rows stay quietly when offline.
         if m.rawByUrl[res.url] = invalid then kitToast(res.error, { tone: "danger", icon: "offline" })
         return
     end if
     items = catalogItems(res.json)
-    if showRow(res.url, items) then kitCacheSet(res.url, items)
-end sub
-
-' Returns false when the row already shows exactly these items.
-function showRow(url as string, catalog as object) as boolean
-    shelf = m.shelfByUrl[url]
-    items = []
-    items.append(catalog)
     ' The last card opens this catalog in Discover.
     items.push({ id: "seeall:" + StrI(shelf.row).Trim(), type: "action", title: kitTr("board.seeAll"), icon: "chevronRight", poster: "" })
-    if m.rawByUrl[url] <> invalid and FormatJson(m.rawByUrl[url]) = FormatJson(items) then return false
-    m.rawByUrl[url] = items
+    m.rawByUrl[res.url] = items
+    ' In place when the count matches, so a fresh answer after the cached one
+    ' does not rebuild the row under the user.
     shelf.callFunc("refreshItems", annotate(items))
     m.page.callFunc("updateVisibility", {})
     if m.hero = invalid and shelf.row = 0 and items.count() > 1
         showHero(items[0])
         m.settle.control = "start"
     end if
-    return true
-end function
+end sub
 
 function annotate(items as object) as object
     library = {}

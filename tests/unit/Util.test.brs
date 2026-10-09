@@ -37,9 +37,9 @@ end function
 
 function test_cache_round_trip() as string
     key = "https://addon.example/abc123secret/catalog/movie/top.json"
-    if kitCacheGet("never stored") <> invalid then return "missing key returned a value"
-    kitCacheSet(key, [{ id: "tt1", title: "Amélie" }])
-    got = kitCacheGet(key)
+    if kitCacheRead("never stored") <> "" then return "missing key returned a value"
+    kitCacheWrite(key, FormatJson([{ id: "tt1", title: "Amélie" }]))
+    got = ParseJson(kitCacheRead(key))
     err = assertEqual(got[0].title, "Amélie", "non-ASCII title survives")
     if err <> "" then return err
     return assertEqual(Instr(1, kitCachePath(key), "secret"), 0, "file name never carries the key")

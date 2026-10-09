@@ -243,3 +243,28 @@ cause, fix.
 - **Episode stills 404 for upcoming episodes** (and many anime): Cinemeta
   lists `episodes.metahub.space/.../w780.jpg` before the image exists.
   Episode and calendar rows set the series backdrop as `fallbackUri`.
+- **The whole TV rebooted at the start and at the stop of a 4K phone
+  stream.** A firmware failure, not a script crash (a script crash only
+  exits the channel). `uptime` in `/query/device-info` tells a reboot apart.
+  The stream was a large 4K torrent with few seeders that kept stalling, and
+  `r2d2_bitmaps` on port 8080 showed the channel at 91.7 of 100.7 MB texture
+  memory on the Board. Fixes: backdrops decode at source size, far posters
+  are released, and a phone stream slower than its bitrate asks first (D25).
+- **metahub backdrops are 1280x720 but decoded at 1920x1080.** A 1920-wide
+  KImage sets `loadWidth` to its display size, so each backdrop took 8.4 MB
+  instead of 3.7 MB. Full-screen art uses `decodeScale="0.6667"`.
+- **Roku reports the wrong duration for some files** (40 min for a 24 min
+  anime episode). The real end then looked like a drop and reconnected.
+  `playerEndKind` trusts the listed runtime when the duration is well over it.
+- **A reconnect resumed at the session's start point, not the drop point.**
+  Most likely Roku restarting the dropped stream from the content's
+  `playStart` and reporting that position, which replaced the real one.
+  PlayerView ignores position jumps back that no seek asked for, and seeks
+  back when playing. Not reproduced with logs yet.
+- **`Val("24min")` is 0 in brs-engine.** Parse digits by hand
+  (`playerLeadingNumber`). `24 * 1024 * 1024 * 1024` overflows Integer;
+  use `#` doubles for byte counts.
+- **A `cachefs:` write on the render thread stalled running tasks in
+  brs-engine.** Board rows that fetched after the first `WriteAsciiFile`
+  never answered, so `wait:board` timed out. Cache IO lives in KFetch
+  (`cached: true`), on the task thread.
