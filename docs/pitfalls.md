@@ -301,4 +301,8 @@ cause, fix.
   parsed and every 4K stream got the warning; brs-engine kept full Double
   precision and the unit tests passed. Byte math uses LongInteger (`0&`) and
   `CInt` offsets now. Check device-only arithmetic with the self-test.
+- **`npm run package` failed with "Referenced file does not exist:
+  pkg:/components/kit/gen/Theme.bs".** Another build or `gen` was running in
+  the same checkout and had cleared `gen/`. The same release build passed
+  alone a minute later. Run one build at a time per checkout.
 
