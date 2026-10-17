@@ -119,12 +119,16 @@ function libraryResumeSeconds(item as dynamic, contentId as string) as integer
     return 0
 end function
 
-' Applies a playback position to `item` (created by the caller when missing).
+' Applies a playback position to `item` (created by the caller when missing),
+' as Stremio's player does (D30): a finish counts once per video, movies set
+' `flaggedWatched` and leave `watched` null, series and channels set the
+' video's bit in `watched`.
 ' args: {contentId, type, positionSec, durationSec, finished, seriesId,
-'        videos: [{id, season, episode|number}] for series}
+'        videos: [{id, season, episode}] for series and channels}
 function libraryApplyProgress(item as object, args as object, now as string) as object
     if item.state = invalid then item.state = libraryEmptyState()
     s = item.state
+    if s.video_id <> args.contentId then s.flaggedWatched = 0
     s.lastWatched = now
     s.video_id = args.contentId
     s.duration = args.durationSec * 1000
@@ -133,62 +137,54 @@ function libraryApplyProgress(item as object, args as object, now as string) as 
         s.timeOffset = args.positionSec * 1000
     else
         s.timeOffset = 0
-        ' Channels list videos like a series does.
-        if args.type = "series" or args.type = "channel"
-            libraryMarkEpisode(item, args)
-        else
-            ' Stremio parses `watched` as a bitfield (docs/pitfalls.md); add-on
-            ' types other than movies never write the bare id.
-            if args.type = "movie" then s.watched = args.contentId
+        if kitDefault(s.flaggedWatched, 0) = 0
+            s.flaggedWatched = 1
             s.timesWatched = kitDefault(s.timesWatched, 0) + 1
         end if
+        ' Channels list videos like a series does.
+        if args.type = "series" or args.type = "channel" then libraryMarkEpisode(item, args)
     end if
     item._mtime = now
     return item
 end function
 
 sub libraryMarkEpisode(item as object, args as object)
-    videos = args.videos
-    if videos = invalid then return
-    index = -1
-    for i = 0 to videos.count() - 1
-        if videos[i].id = args.contentId
-            index = i
-            exit for
-        end if
+    if args.videos = invalid then return
+    ids = watchedVideoOrder(args.videos)
+    found = false
+    for each id in ids
+        if id = args.contentId then found = true
     end for
-    if index < 0 then return
-    watched = []
-    current = item.state.watched
-    if current <> invalid and current <> ""
-        decoded = watchedDecode(current)
-        if decoded <> invalid then watched = decoded.watched
-    end if
-    if not libraryHas(watched, index) then watched.push(index)
-    v = videos[index]
-    episode = kitDefault(v.episode, kitDefault(v.number, 0))
-    item.state.watched = watchedEncode(args.seriesId, kitDefault(v.season, 0), episode, videos.count(), watched)
+    if not found then return
+    watched = watchedIds(item.state.watched, ids)
+    watched[args.contentId] = true
+    item.state.watched = watchedEncode(ids, watched)
 end sub
-
-function libraryHas(list as object, value as integer) as boolean
-    for each v in list
-        if v = value then return true
-    end for
-    return false
-end function
 
 ' Video ids marked watched for a series item, as an AA set.
 function libraryWatchedIds(item as dynamic, videos as object) as object
-    out = {}
-    if item = invalid or item.state = invalid or videos = invalid then return out
-    w = item.state.watched
-    if w = invalid or w = "" then return out
-    decoded = watchedDecode(w)
-    if decoded = invalid then return out
-    for each i in decoded.watched
-        if i < videos.count() then out[videos[i].id] = true
-    end for
-    return out
+    if item = invalid or item.state = invalid or videos = invalid then return {}
+    return watchedIds(item.state.watched, watchedVideoOrder(videos))
+end function
+
+' A copy of `doc` with a `watched` value Stremio cannot parse cleared, or
+' invalid when it is fine. One such item makes Stremio drop the whole library
+' sync, and older Stroku builds wrote movie ids there (docs/pitfalls.md). The
+' new `_mtime` makes other devices take the repaired copy.
+function libraryRepair(doc as dynamic, now as string) as dynamic
+    if doc = invalid or type(doc.state) <> "roAssociativeArray" then return invalid
+    w = doc.state.watched
+    if w = invalid or (type(w) <> "String" and type(w) <> "roString") then return invalid
+    if w = "" or watchedParse(w) <> invalid then return invalid
+    fixed = {}
+    fixed.append(doc)
+    state = {}
+    state.append(doc.state)
+    state.watched = invalid
+    if kitDefault(state.timesWatched, 0) > 0 then state.flaggedWatched = 1
+    fixed.state = state
+    fixed._mtime = now
+    return fixed
 end function
 
 ' Library document -> the catalog item shape cards and the preview use.

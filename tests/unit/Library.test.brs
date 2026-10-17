@@ -65,9 +65,14 @@ function test_progress_movie_finish_marks_watched() as string
     libraryApplyProgress(item, { contentId: "tt1", type: "movie", positionSec: 5500, durationSec: 6000, finished: false }, "t2")
     err = assertEqual(item.state.timeOffset, 0, "offset reset past 90%")
     if err <> "" then return err
-    err = assertEqual(item.state.watched, "tt1", "watched")
+    ' Stremio cannot parse a bare id in `watched` and drops the whole library.
+    if item.state.watched <> invalid then return "movies leave watched null, got " + FormatJson(item.state.watched)
+    err = assertEqual(item.state.flaggedWatched, 1, "flaggedWatched")
     if err <> "" then return err
-    return assertEqual(item.state.timesWatched, 1, "timesWatched")
+    err = assertEqual(item.state.timesWatched, 1, "timesWatched")
+    if err <> "" then return err
+    libraryApplyProgress(item, { contentId: "tt1", type: "movie", positionSec: 6000, durationSec: 6000, finished: true }, "t3")
+    return assertEqual(item.state.timesWatched, 1, "a second save of the same finish counts once")
 end function
 
 function test_progress_series_sets_episode_bit() as string
@@ -80,7 +85,49 @@ function test_progress_series_sets_episode_bit() as string
     ids = libraryWatchedIds(item, videos)
     if ids.DoesExist("tt9:1:1") then return "episode 1 should not be watched"
     if not ids.DoesExist("tt9:1:2") or not ids.DoesExist("tt9:1:3") then return "episodes 2 and 3 watched"
-    return assertEqual(Left(item.state.watched, 10), "tt9:1:3:3:", "header")
+    err = assertEqual(Left(item.state.watched, 10), "tt9:1:3:3:", "header")
+    if err <> "" then return err
+    return assertEqual(item.state.timesWatched, 2, "each episode counts")
+end function
+
+function test_progress_first_episode_of_long_season_anchors_at_one() as string
+    videos = []
+    for e = 1 to 24
+        videos.push({ id: "tt8:1:" + StrI(e).Trim(), season: 1, episode: e })
+    end for
+    item = libraryNewItem({ id: "tt8", type: "series" }, false, "t0")
+    libraryApplyProgress(item, { contentId: "tt8:1:1", type: "series", positionSec: 0, durationSec: 100, finished: true, seriesId: "tt8", videos: videos }, "t1")
+    ' Stremio shifts bits by length - anchorIndex - 1; the video count here hid every mark.
+    return assertEqual(Left(item.state.watched, 9), "tt8:1:1:1", "anchor and length")
+end function
+
+function test_progress_uses_stremio_video_order() as string
+    ' Meta lists the special last; Stremio indexes it first.
+    videos = [{ id: "tt7:1:1", season: 1, episode: 1 }, { id: "tt7:1:2", season: 1, episode: 2 }, { id: "tt7:0:1", season: 0, episode: 1 }]
+    item = libraryNewItem({ id: "tt7", type: "series" }, false, "t0")
+    libraryApplyProgress(item, { contentId: "tt7:1:1", type: "series", positionSec: 0, durationSec: 100, finished: true, seriesId: "tt7", videos: videos }, "t1")
+    return assertEqual(Left(item.state.watched, 9), "tt7:1:1:2", "special at index 0, so length 2")
+end function
+
+function test_repair_clears_unparseable_watched_only() as string
+    movie = { _id: "tt1", type: "movie", _mtime: "t0", state: { watched: "tt1", timesWatched: 2, flaggedWatched: 0, timeOffset: 50 } }
+    fixed = libraryRepair(movie, "t9")
+    if fixed = invalid then return "bare id not repaired"
+    if fixed.state.watched <> invalid then return "watched not cleared"
+    err = assertEqual(fixed.state.flaggedWatched, 1, "flaggedWatched from timesWatched")
+    if err <> "" then return err
+    err = assertEqual(fixed.state.timeOffset, 50, "other state kept")
+    if err <> "" then return err
+    err = assertEqual(fixed._mtime, "t9", "newer mtime so other devices take it")
+    if err <> "" then return err
+    err = assertEqual(movie.state.watched, "tt1", "input untouched")
+    if err <> "" then return err
+    good = { _id: "tt9", type: "series", state: { watched: "tt9:1:1:1:" + watchedEncodeBits([0], 1) } }
+    if libraryRepair(good, "t9") <> invalid then return "valid value repaired"
+    if libraryRepair({ _id: "x", state: { watched: invalid } }, "t9") <> invalid then return "null repaired"
+    if libraryRepair({ _id: "x", state: { watched: "" } }, "t9") <> invalid then return "empty repaired"
+    if libraryRepair({ _id: "x", state: invalid }, "t9") <> invalid then return "no state"
+    return ""
 end function
 
 function test_library_rows_split_and_sort() as string
@@ -136,7 +183,7 @@ function test_progress_channel_video_uses_bitfield() as string
     videos = [{ id: "lv:c1:v2" }, { id: "lv:c1:v1" }]
     item = libraryNewItem({ id: "lv:c1", type: "channel" }, false, "t0")
     libraryApplyProgress(item, { contentId: "lv:c1:v1", type: "channel", positionSec: 0, durationSec: 100, finished: true, seriesId: "lv:c1", videos: videos }, "t1")
-    if item.state.watched.Split(":").count() < 3 then return "Stremio needs id:length:bitfield, got " + item.state.watched
+    if watchedParse(item.state.watched) = invalid then return "Stremio needs id:length:bitfield, got " + item.state.watched
     ids = libraryWatchedIds(item, videos)
     if not ids.DoesExist("lv:c1:v1") or ids.DoesExist("lv:c1:v2") then return "only the played video is watched"
     return ""

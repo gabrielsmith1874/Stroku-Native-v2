@@ -1,41 +1,146 @@
-' Stremio library `state.watched` for series:
-'   "{sid}:{season}:{episode}:{N}:{base64(zlib(bitfield))}"
-' Bit i (least significant bit first) marks meta.videos[i] watched. Stremio
-' writes compressed zlib, so decoding needs a full inflate; we write stored
-' (uncompressed) blocks, which every zlib reader accepts.
+' Stremio library `state.watched` for series and channels (D30):
+'   "{anchor video id}:{anchor length}:{base64(zlib(bitfield))}"
+' Bit i (least significant bit first) marks video i of the meta's videos in
+' Stremio's order (watchedVideoOrder) watched. The anchor is the last watched
+' video and the length its index + 1, so a reader whose list gained videos can
+' shift the bits back into place. Stremio writes compressed zlib, so reading
+' needs a full inflate; we write stored (uncompressed) blocks, which every zlib
+' reader accepts. Anything Stremio cannot parse fails its whole library sync.
 
-' -> {sid, season, episode, count, watched: [indices]} or invalid.
-function watchedDecode(value as string) as object
+' -> {anchor, length, bits: roByteArray} or invalid where Stremio would fail.
+function watchedParse(value as dynamic) as object
+    if type(value) <> "String" and type(value) <> "roString" then return invalid
     parts = value.Split(":")
     n = parts.count()
-    if n < 5 then return invalid
-    ' Parse from the right: series ids such as "kitsu:123" contain colons.
-    sidParts = []
-    for i = 0 to n - 5
-        sidParts.push(parts[i])
+    if n < 3 then return invalid
+    lengthText = parts[n - 2]
+    if lengthText = "" or Len(lengthText) > 9 then return invalid
+    length = 0
+    for i = 1 to Len(lengthText)
+        c = Asc(Mid(lengthText, i, 1))
+        if c < 48 or c > 57 then return invalid
+        length = length * 10 + c - 48
     end for
-    count = Val(parts[n - 2])
+    anchor = []
+    for i = 0 to n - 3
+        anchor.push(parts[i])
+    end for
     bytes = CreateObject("roByteArray")
     bytes.FromBase64String(parts[n - 1])
-    bits = watchedInflateZlib(bytes)
-    watched = []
-    for i = 0 to count - 1
-        b = Int(i / 8)
-        if b < bits.count() and (bits[b] and watchedBit(i mod 8)) <> 0 then watched.push(i)
-    end for
-    return { sid: sidParts.join(":"), season: Int(Val(parts[n - 4])), episode: Int(Val(parts[n - 3])), count: count, watched: watched }
+    return { anchor: anchor.join(":"), length: length, bits: watchedInflateZlib(bytes) }
 end function
 
-function watchedEncode(sid as string, season as integer, episode as integer, count as integer, watched as object) as string
+' Set bit indices below `count` of a parsed value, ascending.
+function watchedBitsSet(w as object, count as integer) as object
+    out = []
+    for i = 0 to count - 1
+        if watchedBitAt(w.bits, i) then out.push(i)
+    end for
+    return out
+end function
+
+function watchedBitAt(bits as object, i as integer) as boolean
+    b = Int(i / 8)
+    return b < bits.count() and (bits[b] and watchedBit(i mod 8)) <> 0
+end function
+
+' Watched video ids as an AA set, read the way Stremio reads them: the anchor
+' video's position in `ids` (watchedVideoOrder) lines the bits up. Nothing is
+' watched when the value is unreadable or the anchor is not in the list.
+function watchedIds(value as dynamic, ids as object) as object
+    out = {}
+    w = watchedParse(value)
+    if w = invalid then return out
+    anchorIndex = -1
+    for i = 0 to ids.count() - 1
+        if ids[i] = w.anchor
+            anchorIndex = i
+            exit for
+        end if
+    end for
+    if anchorIndex < 0 then return out
+    offset = w.length - anchorIndex - 1
+    for i = 0 to ids.count() - 1
+        prev = i + offset
+        if prev >= 0 and watchedBitAt(w.bits, prev) then out[ids[i]] = true
+    end for
+    return out
+end function
+
+' The value for the ids in the AA set `watched`, anchored on the last watched
+' video (the first video when none is), as Stremio writes it.
+function watchedEncode(ids as object, watched as object) as string
+    if ids.count() = 0 then return ""
+    indices = []
+    for i = 0 to ids.count() - 1
+        if watched.DoesExist(ids[i]) then indices.push(i)
+    end for
+    last = 0
+    if indices.count() > 0 then last = indices[indices.count() - 1]
+    return ids[last] + ":" + StrI(last + 1).Trim() + ":" + watchedEncodeBits(indices, ids.count())
+end function
+
+' base64(zlib(bitfield)) with `indices` set in a field of `count` bits.
+function watchedEncodeBits(indices as object, count as integer) as string
     bits = CreateObject("roByteArray")
     for j = 0 to Int((count + 7) / 8) - 1
         bits.push(0)
     end for
-    for each i in watched
+    for each i in indices
         if i >= 0 and i < count then bits[Int(i / 8)] = bits[Int(i / 8)] or watchedBit(i mod 8)
     end for
-    z = watchedStoredZlib(bits)
-    return sid + ":" + season.ToStr() + ":" + episode.ToStr() + ":" + count.ToStr() + ":" + z.ToBase64String()
+    return watchedStoredZlib(bits).ToBase64String()
+end function
+
+' Video ids in Stremio's bitfield order: videos without both season and
+' episode first, then by season, episode, and release time; ties keep the
+' meta's order.
+function watchedVideoOrder(videos as object) as object
+    keyed = []
+    for i = 0 to videos.count() - 1
+        v = videos[i]
+        k = "0" + watchedPad(0, 10) + watchedPad(0, 10)
+        if watchedIsNumber(v.season) and watchedIsNumber(v.episode) then k = "1" + watchedPad(v.season, 10) + watchedPad(v.episode, 10)
+        k += watchedReleasedKey(v.released) + watchedPad(i, 6)
+        keyed.push({ k: k, id: kitDefault(v.id, "") })
+    end for
+    keyed.SortBy("k")
+    out = []
+    for each e in keyed
+        out.push(e.id)
+    end for
+    return out
+end function
+
+function watchedIsNumber(v as dynamic) as boolean
+    t = type(v)
+    return t = "Integer" or t = "roInt" or t = "roInteger" or t = "LongInteger" or t = "Float" or t = "roFloat" or t = "Double" or t = "roDouble"
+end function
+
+' No Int() on whole numbers: it goes through Float on a Roku and rounds epoch
+' seconds (docs/pitfalls.md).
+function watchedPad(n as dynamic, width as integer) as string
+    t = type(n)
+    if t = "Float" or t = "roFloat" or t = "Double" or t = "roDouble" then n = Int(n)
+    text = n.ToStr()
+    while Len(text) < width
+        text = "0" + text
+    end while
+    return text
+end function
+
+' "0" when missing or unparseable (sorts first, like Stremio's None), else
+' "1" + epoch seconds. Fractions are dropped before parsing, which a Roku's
+' ISO 8601 parser may refuse; they only break sub-second ties.
+function watchedReleasedKey(released as dynamic) as string
+    isText = type(released) = "String" or type(released) = "roString"
+    if not isText then return "0" + watchedPad(0, 12)
+    if Len(released) < 19 then return "0" + watchedPad(0, 12)
+    d = CreateObject("roDateTime")
+    d.FromISO8601String(Left(released, 19) + "Z")
+    seconds = d.AsSeconds()
+    if seconds = 0 then return "0" + watchedPad(0, 12)
+    return "1" + watchedPad(seconds, 12)
 end function
 
 function watchedBit(i as integer) as integer

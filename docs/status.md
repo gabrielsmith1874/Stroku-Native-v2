@@ -105,8 +105,11 @@
    (bestcine.dpdns.org live tv; its manifest returned a Cloudflare block to
    curl, so it may refuse the Roku too). In the live player, Up and Left/Right
    must keep focus on the buttons (the scrubber is hidden and not navigable).
-   Ship this branch only with or after the `state.watched` fix (pitfalls):
-   it opens playback to more account users and add-on types.
+   Watched sync (D30, same branch): finish a movie and an episode in Stroku,
+   then open Stremio Web; the library must load with both marked. With a
+   damaged account, the console shows `[app] repairing N library item(s)`
+   once and Stremio syncs again (in the emulator, LibraryPage and
+   CalendarPage log it for the removed `fxmt99` fixture item).
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -169,9 +172,8 @@ keys or playback):
 ## Last session
 
 2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
-from user emails. Also found: a movie finished in Stroku writes
-`state.watched = "tt..."`, which Stremio cannot parse, breaking its whole
-library pull; see docs/pitfalls.md. Same branch, uncommitted at the end of
+and Stremio-compatible `state.watched` with self-repair of damaged library
+items (D30), both from user emails. Same branch, uncommitted at the end of
 the session.
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K

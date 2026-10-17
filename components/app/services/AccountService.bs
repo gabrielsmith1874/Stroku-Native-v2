@@ -141,11 +141,34 @@ sub onLibrary(event as object)
         return
     end if
     byId = {}
+    repaired = []
+    now = nowIso()
     for each item in res.json.result
-        if item <> invalid and item._id <> invalid then byId[item._id] = item
+        if item <> invalid and item._id <> invalid
+            fixed = libraryRepair(item, now)
+            if fixed <> invalid
+                repaired.push(fixed)
+                item = fixed
+            end if
+            byId[item._id] = item
+        end if
     end for
     m.top.library = byId
     m.top.libraryState = "ready"
+    if repaired.count() > 0 and not kitDebugFlag("nosync") then repair(repaired)
+end sub
+
+' Writes back items whose `watched` Stremio cannot parse, so its apps can
+' sync the library again (D30).
+sub repair(docs as object)
+    print "[app] repairing " + StrI(docs.count()).Trim() + " library item(s)"
+    body = { authKey: m.authKey, collection: "libraryItem", changes: docs }
+    kitFetch(m.api + "datastorePut", "onRepairPut", { method: "POST", body: body })
+end sub
+
+sub onRepairPut(event as object)
+    res = event.getData()
+    if not res.ok then print "[app] library repair failed: " + res.error
 end sub
 
 sub toggleLibrary(args as object)

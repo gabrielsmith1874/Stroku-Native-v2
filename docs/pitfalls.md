@@ -318,7 +318,8 @@ cause, fix.
   the bare movie id (`libraryApplyProgress`) and, for series, uses the video
   count as anchor length, which Stremio reads as an offset that shifts every
   bit. Movies must leave `watched` null and set `flaggedWatched`; series
-  anchor length is the anchor's index + 1. Not fixed yet (status.md).
+  anchor length is the anchor's index + 1. Fixed in D30, which also repairs
+  bad items on library load.
 - **Two names for one AA hid a Discover state change.** `m.wanted =
   m.filters` shares the object, so comparing them never differed and the
   story waited forever for `discover`. Copy with `append` when the two must

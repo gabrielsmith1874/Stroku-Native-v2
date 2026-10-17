@@ -480,3 +480,29 @@ only in Discover there. Poster cards stay portrait for `posterShape: square`.
 Channel progress is written as a series watched bitfield. Add-on catalog
 search and pagination are not done. Account add-ons cannot be removed on the
 Roku.
+
+## D30. Write `state.watched` the way Stremio reads it, and repair bad items
+
+Status: Accepted
+Date: 2026-10-17
+Context: A user's Stremio for Windows and Web failed every library sync with
+`result[0].state.watched: Not enough components` after watching in Stroku.
+stremio-core parses `watched` as `{anchor video id}:{anchor length}:{base64
+zlib bitfield}` and one unparseable item fails the whole `datastoreGet`.
+Stroku (and the old app) wrote the bare movie id for movies, and for series
+wrote the video count as anchor length with bits in raw `meta.videos` order,
+so Stremio shifted every bit by `length - anchorIndex - 1`.
+Decision: Follow stremio-core: movies leave `watched` null and set
+`flaggedWatched = 1`; a finish counts once per video (`flaggedWatched`
+resets when the video changes, as Stremio's player does); series and channel
+bits index videos sorted by season, episode, release time (videos without
+both season and episode first); the anchor is the last watched video and the
+length its index + 1; reads apply the anchor offset. On every library load,
+items whose `watched` does not parse are re-put with `watched` cleared
+(`flaggedWatched` set when `timesWatched` > 0) and a new `_mtime`, in one
+`datastorePut`; nothing else in them changes.
+Consequences: Accounts damaged by earlier builds heal the next time Stroku
+2 loads the library, without the user doing anything. Series values written by
+earlier Stroku builds parse, so they are not repaired; their marks stay
+shifted until the episodes are watched again or marked in Stremio. Skipped
+under `debug=nosync`.
