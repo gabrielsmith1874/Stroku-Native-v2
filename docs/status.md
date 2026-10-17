@@ -65,6 +65,14 @@
   longer turns the real end into a reconnect; the default audio track is not
   re-selected when it already plays.
 
+- Add-on catalogs (D29, branch `feat/addon-catalogs`): signed-in accounts'
+  add-ons merge after local ones (read-only on the Add-ons tab), catalog and
+  meta add-ons are accepted, add-on catalogs add Board rows and Discover
+  types/catalogs/genres, channels open a flat Videos list, `tv` plays live
+  (no scrubber, reconnect on stop, no progress). The YouTube row and search
+  are gone. Stories: BoardPage__Addons, DiscoverPage__Addons,
+  SeriesScreen__Channel, PlayerView__Live, AddonsPage__Account.
+
 ## Open work
 
 0. Owner: sideload this branch, then on the TV (2026-10-09 reports): check
@@ -87,6 +95,18 @@
    `npm run device -- --params probe=https://repo.jellyfin.org/archive/jellyfish/media/jellyfish-3-mbps-hd-hevc.mkv --steps "launch,sleep:15000"`
    and read `[app] probe test:` (head bytes and walked elements) to find the
    device difference. Then check Play converted (1080p) on the -Mesc file.
+
+0b. Owner, after sideloading `feat/addon-catalogs`: with the TV linked to an
+   account that has a channel or tv add-on, check the Board rows, Discover
+   Type menu, a channel's Videos list, and a live stream (reconnect after a
+   network drop, Back and Stop). Account add-ons with streams (e.g. a debrid
+   Torrentio installed only in Stremio) now join stream lookups; check that
+   lookups still finish. Users' reports: Clarissa (channel add-ons) and Carlos
+   (bestcine.dpdns.org live tv; its manifest returned a Cloudflare block to
+   curl, so it may refuse the Roku too). In the live player, Up and Left/Right
+   must keep focus on the buttons (the scrubber is hidden and not navigable).
+   Ship this branch only with or after the `state.watched` fix (pitfalls):
+   it opens playback to more account users and add-on types.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -147,6 +167,12 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
+from user emails. Also found: a movie finished in Stroku writes
+`state.watched = "tt..."`, which Stremio cannot parse, breaking its whole
+library pull; see docs/pitfalls.md. Same branch, uncommitted at the end of
+the session.
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
 phone stream. Memory, launch time, subtitle, reconnect, and end-detection

@@ -12,11 +12,15 @@ function addonText(aa as object, key as string) as string
     return ""
 end function
 
-' A manifest Stroku can use: id, name, and a stream or subtitles resource.
+' A manifest Stroku can use: id, name, and a stream, subtitles, catalog, or
+' meta resource.
 function addonIsValidManifest(manifest as dynamic) as boolean
     if type(manifest) <> "roAssociativeArray" then return false
     if addonText(manifest, "id") = "" or addonText(manifest, "name") = "" then return false
-    return addonHasResource(manifest, "stream") or addonHasResource(manifest, "subtitles")
+    for each resource in ["stream", "subtitles", "catalog", "meta"]
+        if addonHasResource(manifest, resource) then return true
+    end for
+    return false
 end function
 
 function addonHasResource(manifest as object, resource as string) as boolean
@@ -168,4 +172,123 @@ function addonSeedUrls(urls as object, seeded as boolean) as object
     end for
     out.push(addonSubtitleSeedUrl())
     return out
+end function
+
+' ---------------------------------------------------------------- account add-ons (D29)
+
+' Usable add-ons from an addonCollectionGet response, flagged `account`. The
+' local files add-on and other loopback add-ons only work on the computer that
+' runs Stremio.
+function addonAccountEntries(json as dynamic) as object
+    out = []
+    if json = invalid or json.result = invalid or type(json.result.addons) <> "roArray" then return out
+    for each entry in json.result.addons
+        if entry <> invalid and addonIsString(entry.transportUrl) and addonIsValidManifest(entry.manifest)
+            url = entry.transportUrl.Trim()
+            lower = LCase(url)
+            host = LCase(addonHost(url))
+            remote = Left(host, 9) <> "127.0.0.1" and Left(host, 9) <> "localhost"
+            if (Left(lower, 7) = "http://" or Left(lower, 8) = "https://") and Right(lower, 14) = "/manifest.json" and remote
+                a = addonBuild(url, entry.manifest)
+                a.account = true
+                out.push(a)
+            end if
+        end if
+    end for
+    return out
+end function
+
+' Local add-ons first, then account add-ons whose manifest id is new: the copy
+' installed on this Roku is the one the user configured here.
+function addonMerge(localAddons as object, accountAddons as object) as object
+    out = []
+    seen = {}
+    for each list in [localAddons, accountAddons]
+        for each a in list
+            id = addonText(a.manifest, "id")
+            if not seen.DoesExist(id)
+                seen[id] = true
+                out.push(a)
+            end if
+        end for
+    end for
+    return out
+end function
+
+' ---------------------------------------------------------------- catalogs (D29)
+
+' Hosts whose catalogs Stroku already shows through fixed rows, or cannot play.
+function addonBuiltinCatalogHosts() as object
+    return { "v3-cinemeta.strem.io": true, "cinemeta-catalogs.strem.io": true, "v3-channels.strem.io": true, "anime-kitsu.strem.fun": true, "caching.stremio.net": true }
+end function
+
+' Browsable catalogs of installed add-ons, in add-on then manifest order:
+' [{key, addon, type, id, name, baseUrl, genres, genreRequired}]. Catalogs that
+' need a search term, or any required extra besides a genre with options, are
+' skipped.
+function addonCatalogList(addons as object) as object
+    out = []
+    seen = {}
+    builtin = addonBuiltinCatalogHosts()
+    for each a in addons
+        mf = a.manifest
+        if addonHasResource(mf, "catalog") and type(mf.catalogs) = "roArray" and not builtin.DoesExist(LCase(addonHost(a.baseUrl)))
+            for each c in mf.catalogs
+                entry = addonCatalogEntry(a, c)
+                if entry <> invalid and not seen.DoesExist(entry.key)
+                    seen[entry.key] = true
+                    out.push(entry)
+                end if
+            end for
+        end if
+    end for
+    return out
+end function
+
+function addonCatalogEntry(addon as object, c as dynamic) as dynamic
+    if type(c) <> "roAssociativeArray" or addonText(c, "type") = "" or addonText(c, "id") = "" then return invalid
+    if type(c.extraRequired) = "roArray" and c.extraRequired.count() > 0 then return invalid
+    genres = []
+    if type(c.genres) = "roArray" then genres = c.genres
+    genreRequired = false
+    if type(c.extra) = "roArray"
+        for each e in c.extra
+            if type(e) = "roAssociativeArray"
+                isGenre = addonText(e, "name") = "genre"
+                if isGenre and type(e.options) = "roArray" then genres = e.options
+                if kitIsTrue(e.isRequired)
+                    if not isGenre or genres.count() = 0 then return invalid
+                    genreRequired = true
+                end if
+            end if
+        end for
+    end if
+    name = addonText(c, "name")
+    if name = "" then name = addonText(addon.manifest, "name")
+    return {
+        key: addon.baseUrl + "|" + c.type + "|" + c.id,
+        addon: addonText(addon.manifest, "name"),
+        type: c.type,
+        id: c.id,
+        name: name,
+        baseUrl: addon.baseUrl,
+        genres: genres,
+        genreRequired: genreRequired
+    }
+end function
+
+' A catalog's URL; "None" or "" asks for no genre unless one is required.
+function addonCatalogUrl(c as object, genre as string) as string
+    if (genre = "" or genre = "None") and c.genreRequired then genre = c.genres[0].ToStr()
+    url = c.baseUrl + "/catalog/" + c.type.EncodeUriComponent() + "/" + c.id.EncodeUriComponent()
+    if genre <> "" and genre <> "None" then url += "/genre=" + genre.EncodeUriComponent()
+    return url + ".json"
+end function
+
+' The first installed add-on that serves meta for this title, or "".
+function addonMetaUrl(addons as object, contentType as string, id as string) as string
+    for each a in addons
+        if addonSupports(a.manifest, "meta", contentType, id) then return addonResourceUrl(a, "meta", contentType, id)
+    end for
+    return ""
 end function

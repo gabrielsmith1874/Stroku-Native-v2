@@ -87,6 +87,7 @@ sub onLinkRead(event as object)
     m.top.signedIn = true
     notice(kitTr("status.link.connected"), "success")
     fetchUser()
+    reloadAccountAddons()
 end sub
 
 sub cancelLink(_args = {} as object)
@@ -102,6 +103,11 @@ sub disconnect(_args = {} as object)
     m.top.library = {}
     m.top.libraryState = "signedOut"
     notice(kitTr("status.link.disconnected"), "info")
+    reloadAccountAddons()
+end sub
+
+sub reloadAccountAddons()
+    if m.global.addons <> invalid then m.global.addons.callFunc("loadAccount", {})
 end sub
 
 ' ---------------------------------------------------------------- profile and library

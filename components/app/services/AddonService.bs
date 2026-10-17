@@ -5,6 +5,7 @@ import "pkg:/components/app/lib/Prefs.bs"
 sub init()
     m.urls = []
     m.loaded = {}
+    m.account = []
     m.top.addons = []
     m.top.collection = []
     load()
@@ -22,11 +23,50 @@ sub load(_args = {} as object)
     m.loaded = {}
     m.top.addons = []
     m.top.pending = m.urls.count()
+    m.accountCounted = false
     ' A reload while one is in flight must not count the old responses.
     m.loadGen = kitDefault(m.loadGen, 0) + 1
     for each url in m.urls
         kitFetch(url, "onManifest", { tag: m.loadGen })
     end for
+    loadAccount()
+end sub
+
+' The signed-in Stremio account's add-ons, merged after the local ones (D29).
+' Their manifests come with the collection, so nothing else is fetched. Called
+' again by the account service on link and disconnect.
+sub loadAccount(_args = {} as object)
+    m.accountGen = kitDefault(m.accountGen, 0) + 1
+    authKey = prefGet("stremioAuthKey")
+    if authKey = ""
+        m.account = []
+        publish()
+        accountSettled()
+        return
+    end if
+    ' One pending count covers the newest request; older answers are dropped.
+    if m.accountCounted <> true
+        m.accountCounted = true
+        m.top.pending = m.top.pending + 1
+    end if
+    body = { type: "AddonCollectionGet", authKey: authKey, update: true }
+    kitFetch("https://api.strem.io/api/addonCollectionGet", "onAccountAddons", { method: "POST", body: body, tag: m.accountGen })
+end sub
+
+sub onAccountAddons(event as object)
+    res = event.getData()
+    if res.tag <> m.accountGen then return
+    ' A failed request keeps the last list: stream lookups still work offline
+    ' from the local add-ons.
+    if res.ok then m.account = addonAccountEntries(res.json)
+    publish()
+    accountSettled()
+end sub
+
+sub accountSettled()
+    if m.accountCounted <> true then return
+    m.accountCounted = false
+    m.top.pending = m.top.pending - 1
 end sub
 
 sub onManifest(event as object)
@@ -45,7 +85,7 @@ sub publish()
     for each url in m.urls
         if m.loaded.DoesExist(url) then list.push(m.loaded[url])
     end for
-    m.top.addons = list
+    m.top.addons = addonMerge(list, m.account)
 end sub
 
 sub onInstallRequest()

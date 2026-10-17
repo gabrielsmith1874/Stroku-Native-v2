@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Discover tab (parity section 2.2, 2.3): a compact preview over Type / Catalog / Genre filter chips that open dropdowns, and a 7-column grid of the chosen catalog. params {filters: {type, catalog, genre}} presets the filters (Board See All); params {search: text} shows "Results for {text}" as Movies, Series, and Channels rows (an IMDb id resolves to its movie and series). -->
+<!-- @doc Discover tab (parity section 2.2, 2.3): a compact preview over Type / Catalog / Genre filter chips that open dropdowns, and a 7-column grid of the chosen catalog. Types and catalogs of installed add-ons join the built-in ones (D29). params {filters: {type, catalog, genre}} presets the filters (Board See All; catalog is a built-in name or an add-on catalog key); params {search: text} shows "Results for {text}" as Movies and Series rows (an IMDb id resolves to its movie and series). -->
 <component name="DiscoverPage" extends="KScreen">
     <interface>
         <!-- KScene (top screen) or the shell (tab) offers it an unused * first. -->
@@ -24,7 +24,6 @@
                     <Group id="shelves" translation="[176, 0]">
                         <KShelf id="rowMovie" viewportWidth="1744" />
                         <KShelf id="rowSeries" viewportWidth="1744" translation="[0, 470]" />
-                        <KShelf id="rowChannel" viewportWidth="1744" translation="[0, 940]" />
                     </Group>
                 </KScrollView>
             </Group>

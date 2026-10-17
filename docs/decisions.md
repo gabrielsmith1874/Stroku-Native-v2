@@ -450,3 +450,33 @@ Consequences: Lite devices lose motion and three Board rows. Its effect is
 measured on the FHD test TV with `debug=lite` (r2d2_bitmaps); real 512 MB
 behavior stays unverified.
 
+
+## D29. Catalogs, meta, and add-ons from the Stremio account
+
+Status: Accepted (supersedes the parity rule that installed add-ons supply
+only streams and subtitles, and the fixed YouTube row and search)
+Date: 2026-10-17
+Context: Users installed channel and live tv (`type: "tv"`) add-ons in their
+Stremio account and saw nothing in Stroku: add-ons were only those typed in
+on the Roku, catalog-only manifests were refused, and catalogs came from fixed
+hosts. The fixed YouTube row came from `v3-channels.strem.io`, whose manifest
+has `catalog` and `meta` but no `stream` (Stremio plays `ytId` in its own
+player), so none of its videos could play on a Roku.
+Decision: When signed in, AddonService fetches `addonCollectionGet` and
+merges the account's add-ons after the local ones, read-only, dropping
+duplicate manifest ids (the Roku copy wins) and loopback add-ons such as
+Local Files. Manifests with `catalog` or `meta` are valid. Browsable add-on
+catalogs (no required extra except a genre with options) add Board rows after
+the seven built-in ones, up to 15 rows in all, made only once a catalog
+answers with titles, and add their types, catalogs and genres to Discover.
+Hosts the built-in rows already cover (Cinemeta, Kitsu, Public Domain Movies)
+and YouTube give no rows. Meta for ids other than `tt`/`kitsu:` comes from
+the first add-on serving it. Channels open the episode screen as a flat
+"Videos" list in add-on order; `tv` items go straight to streams and play as
+live: no scrubber, seeking or speed, a stop after playing reconnects, and no
+progress sync. Search covers Cinemeta movies and series only.
+Consequences: Lite mode keeps 5 rows, all built-in, so add-on catalogs show
+only in Discover there. Poster cards stay portrait for `posterShape: square`.
+Channel progress is written as a series watched bitfield. Add-on catalog
+search and pagination are not done. Account add-ons cannot be removed on the
+Roku.

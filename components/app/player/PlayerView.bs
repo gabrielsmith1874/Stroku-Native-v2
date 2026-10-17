@@ -44,7 +44,12 @@ sub beginPlayback()
     m.buttons.speed.text = kitTr("player.menu.speed")
     m.buttons.audio.text = kitTr("player.menu.audio")
     m.nextVideo = invalid
-    if s.type = "series" and s.videos <> invalid then m.nextVideo = seriesNextVideo(s.videos, s.id)
+    if (s.type = "series" or s.type = "channel") and s.videos <> invalid then m.nextVideo = seriesNextVideo(s.videos, s.id)
+    ' Live tv (D29): no seeking, no end, no progress.
+    m.live = s.type = "tv"
+    m.scrubber.visible = not m.live
+    m.scrubber.navigable = not m.live
+    if m.live then m.top.findNode("episode").text = kitTr("player.live")
     m.prefs = m.global.settings.prefs
     m.subtitleOptions = playerSubtitleOptions(s.subtitles)
     m.syncKey = s.item.id
@@ -75,7 +80,8 @@ sub loadStream(startAt as float)
     content.title = s.item.title
     format = streamFormat(stream.url)
     if format <> "" then content.streamFormat = format
-    if startAt > 0 then content.playStart = startAt
+    if startAt > 0 and not m.live then content.playStart = startAt
+    content.live = m.live
     if m.prefs.subtitleRenderMode = "Native" then content.subtitleTracks = tracksNativeList(m.subtitleOptions)
     m.playedSinceLoad = false
     headers = {}
@@ -96,7 +102,7 @@ sub layoutButtons()
     end for
     m.buttons.nextEpisode.disabled = m.nextVideo = invalid
     m.buttons.subtitles.disabled = m.subtitleOptions.count() = 0
-    m.buttons.speed.disabled = not m.video.hasField("playbackSpeed")
+    m.buttons.speed.disabled = m.live or not m.video.hasField("playbackSpeed")
     updateAudioButton()
 end sub
 
@@ -129,7 +135,7 @@ sub onPosition()
     ' Keep the real position when Roku reports an earlier one on its own: a
     ' dropped stream it restarted from the session's playStart (then seek
     ' back), or a reconnect at 0 until its playStart applies.
-    if playerUnexpectedJump(m.lastPos, playPos, m.seekTarget >= 0, m.jumpFixes)
+    if not m.live and playerUnexpectedJump(m.lastPos, playPos, m.seekTarget >= 0, m.jumpFixes)
         if m.video.state = "playing" and playPos > 0
             m.jumpFixes += 1
             print "[app] position jumped back to " + StrI(Int(playPos)).Trim() + "s from " + StrI(Int(m.lastPos)).Trim() + "s; seeking back"
@@ -159,7 +165,7 @@ sub onStopped(state as string)
     ' A resume point that never played is not progress.
     progress = 0
     if m.hasPlayed = true then progress = m.lastPos
-    kind = playerEndKind(state, progress, m.scrubber.duration, m.expected)
+    kind = playerEndKind(state, progress, m.scrubber.duration, m.expected, m.live)
     if kind = "dropped" and m.retries > 0 and state = "finished" and playerReconnectHitEnd(m.retryAt, m.lastPos, m.playedSinceLoad) then kind = "ended"
     if kind = "ended"
         saveProgress(true)
@@ -186,7 +192,7 @@ end sub
 sub saveProgress(finished as boolean)
     account = m.global.account
     s = m.top.session
-    if account = invalid or not account.signedIn or kitIsTrue(s.external) then return
+    if account = invalid or not account.signedIn or kitIsTrue(s.external) or m.live then return
     account.callFunc("saveProgress", {
         item: s.item,
         contentId: s.id,
@@ -283,6 +289,10 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    if m.live and (key = "fastforward" or key = "rewind" or key = "replay" or ((key = "left" or key = "right") and not m.overlay.visible))
+        showOverlay()
+        return true
+    end if
     if key = "play"
         togglePause()
         return true

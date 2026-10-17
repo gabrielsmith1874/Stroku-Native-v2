@@ -1,0 +1,9 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Opens the live fixture add-on's tv catalog, as Board See All does (D29).
+' The filters arrive before the add-on has loaded, so Discover waits for it.
+sub init()
+    prefSetJson("addonManifestUrls", ["https://live.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    m.top.params = { filters: { type: "tv", catalog: "https://live.stroku.test|tv|news", genre: "None" } }
+end sub

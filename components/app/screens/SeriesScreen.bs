@@ -1,5 +1,6 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
 
 sub init()
     m.seasonsTabs = m.top.findNode("seasons")
@@ -21,8 +22,23 @@ sub onActive()
     if not m.top.active or m.item <> invalid then return
     m.item = m.top.params.item
     showStatus(true, kitTrFormat("episodes.loadingFor", [m.item.title]), "")
-    kitFetch(catalogMetaUrl("series", m.item.id), "onMeta")
     if m.global.account <> invalid then m.global.account.observeFieldScoped("library", "onLibrary")
+    m.global.addons.observeFieldScoped("pending", "requestMeta")
+    requestMeta()
+end sub
+
+' Channel meta comes from an add-on, which may still be loading.
+sub requestMeta()
+    if m.metaRequested = true then return
+    url = appMetaUrl(m.item.type, m.item.id)
+    if url = "" and m.global.addons.pending > 0 then return
+    m.metaRequested = true
+    m.global.addons.unobserveFieldScoped("pending")
+    if url = ""
+        showStatus(false, kitTr("episodes.unavailable"), kitTrFormat("episodes.loadFailed", [kitTr("episodes.noneReturned")]))
+    else
+        kitFetch(url, "onMeta")
+    end if
 end sub
 
 sub onMeta(event as object)
@@ -38,15 +54,20 @@ sub onMeta(event as object)
     videos = meta.videos
     ' Some anime titles are typed as series but have no episodes (parity 1).
     if type(videos) <> "roArray" or videos.count() = 0
-        kitNavigate("StreamsScreen", { item: m.item, type: "movie", id: m.item.id }, true)
+        streamType = m.item.type
+        if streamType = "series" then streamType = "movie"
+        kitNavigate("StreamsScreen", { item: m.item, type: streamType, id: m.item.id }, true)
         return
     end if
     m.meta = meta
     m.videos = videos
     m.seasons = seriesSeasons(videos)
+    m.flat = seriesIsFlat(videos)
     tabs = []
     for each s in m.seasons
-        tabs.push({ id: StrI(s).Trim(), text: seriesSeasonLabel(s) })
+        label = seriesSeasonLabel(s)
+        if m.flat then label = kitTr("episodes.videos")
+        tabs.push({ id: StrI(s).Trim(), text: label })
     end for
     m.seasonsTabs.tabs = tabs
     initial = seriesInitialSeason(m.seasons)
@@ -106,8 +127,9 @@ function episodeItems() as object
         p = 0
         if v.id = current then p = progress
         title = kitDefault(v.name, kitDefault(v.title, ""))
+        if not m.flat then title = StrI(e.n).Trim() + ". " + title
         items.push({
-            title: StrI(e.n).Trim() + ". " + title,
+            title: title,
             date: seriesDate(v.released),
             description: kitDefault(v.overview, kitDefault(v.description, "")),
             thumbnail: kitDefault(v.thumbnail, m.item.poster),
@@ -142,8 +164,7 @@ end sub
 
 sub onEpisodeSelected(event as object)
     v = m.episodeVideos[event.getData()]
-    label = "S" + StrI(seriesNum(v.season)).Trim() + "E" + StrI(seriesEpisodeNumber(v)).Trim() + "  " + kitDefault(v.name, "")
-    kitNavigate("StreamsScreen", { item: m.item, type: "series", id: v.id, seriesId: m.item.id, videos: m.videos, episodeLabel: label })
+    kitNavigate("StreamsScreen", { item: m.item, type: m.item.type, id: v.id, seriesId: m.item.id, videos: m.videos, episodeLabel: seriesVideoLabel(v) })
 end sub
 
 sub onContextAction()

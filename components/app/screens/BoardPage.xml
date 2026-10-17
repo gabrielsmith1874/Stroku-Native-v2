@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Board tab: a fixed preview of the focused title (backdrop, logo or title, rating, genres, description, cast) above eight catalog rows that scroll beneath it (parity section 2.1). Back from a row moves to Watch, keeping the title in the preview. -->
+<!-- @doc Board tab: a fixed preview of the focused title (backdrop, logo or title, rating, genres, description, cast) above seven built-in catalog rows, then rows for installed add-on catalogs that answered with titles (D29), scrolling beneath it (parity section 2.1). Back from a row moves to Watch, keeping the title in the preview. -->
 <component name="BoardPage" extends="KScreen">
     <interface>
         <!-- Requests for the shell, e.g. {action: "discover", filters}. -->

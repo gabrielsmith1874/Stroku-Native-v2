@@ -1,5 +1,6 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
 
 sub init()
     m.backdrop = m.top.findNode("backdrop")
@@ -39,9 +40,10 @@ sub show()
     m.delay.control = "stop"
     m.delay.control = "start"
     ' Catalog entries often lack details; fetch the meta once per title.
-    if (item.description = "" or item.rating = "") and not m.requested.DoesExist(item.id) and item.type <> "channel" and item.type <> "action"
+    if (item.description = "" or item.rating = "") and not m.requested.DoesExist(item.id) and item.type <> "action"
         m.requested[item.id] = true
-        kitFetch(catalogMetaUrl(item.type, item.id), "onMeta", { tag: item.id })
+        url = appMetaUrl(item.type, item.id)
+        if url <> "" then kitFetch(url, "onMeta", { tag: item.id })
     end if
 end sub
 

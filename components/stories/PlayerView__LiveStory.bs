@@ -1,0 +1,11 @@
+' Live tv (D29): no scrubber, no speed, Left/Right only show the controls.
+sub init()
+    m.top.findNode("player").session = {
+        item: { id: "fxlive:0", type: "tv", title: "Harbor News" },
+        type: "tv",
+        id: "fxlive:0",
+        stream: { url: "https://video.stroku.test/clip.mp4", name: "Stroku Live" },
+        subtitles: [],
+        startAt: 0
+    }
+end sub

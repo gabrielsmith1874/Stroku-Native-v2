@@ -1,0 +1,8 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Installs the live fixture add-on (tools/fixtures.mjs) so its catalogs add
+' Board rows after the built-in ones (D29).
+sub init()
+    prefSetJson("addonManifestUrls", ["https://live.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+end sub

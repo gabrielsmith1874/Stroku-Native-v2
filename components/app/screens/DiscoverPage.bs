@@ -17,7 +17,7 @@ sub init()
     m.grid.observeField("contextAction", "onGridContext")
     m.grid.handlesContext = true
     m.rows = {}
-    for each kind in ["movie", "series", "channel"]
+    for each kind in ["movie", "series"]
         shelf = m.top.findNode("row" + UCase(Left(kind, 1)) + Mid(kind, 2))
         shelf.title = kitTr("discover.results." + kind)
         shelf.observeField("focusedItem", "onShelfFocus")
@@ -33,6 +33,12 @@ sub init()
     m.top.observeField("active", "onActive")
     m.top.observeField("covered", "onShown")
     m.top.observeField("params", "onParams")
+    ' Filters for an add-on catalog may arrive before that add-on has loaded.
+    m.global.addons.observeFieldScoped("pending", "onAddonsPending")
+end sub
+
+sub onAddonsPending()
+    if m.global.addons.pending = 0 and m.waiting = true and m.mode = "browse" then browse()
 end sub
 
 sub onActive()
@@ -50,7 +56,10 @@ sub onParams()
     if p.search <> invalid
         search(p.search)
     else if p.filters <> invalid
-        m.filters = { type: p.filters.type, catalog: p.filters.catalog, genre: kitDefault(p.filters.genre, "None") }
+        ' A separate copy: browse() replaces m.filters with what it could resolve.
+        m.wanted = { type: p.filters.type, catalog: p.filters.catalog, genre: kitDefault(p.filters.genre, "None") }
+        m.filters = {}
+        m.filters.append(m.wanted)
         browse()
     end if
 end sub
@@ -59,31 +68,44 @@ end sub
 
 sub browse()
     showMode("browse")
-    f = m.filters
-    if f.type = "anime" or f.type = "channel" then f.genre = "None"
-    m.chips.chipType.text = kitTrFormat("dialog.discoverFilters.type", [typeLabel(f.type)])
-    m.chips.chipCatalog.text = kitTrFormat("dialog.discoverFilters.catalog", [kitTr("discover.catalog." + LCase(f.catalog))])
+    d = discoverOptions()
+    ' The add-on that owns the requested catalog may still be loading.
+    m.waiting = m.wanted <> invalid and d.filters.catalog <> m.wanted.catalog and m.global.addons.pending > 0
+    if m.waiting
+        m.pending = ""
+        showStatus("", kitTr("discover.loading"), true)
+        return
+    end if
+    m.filters = d.filters
+    f = d.filters
+    m.chips.chipType.text = kitTrFormat("dialog.discoverFilters.type", [catalogTypeLabel(f.type)])
+    for each o in d.catalogs
+        if o.value = f.catalog then m.chips.chipCatalog.text = kitTrFormat("dialog.discoverFilters.catalog", [o.label])
+    end for
     genre = f.genre
     if genre = "None" then genre = kitTr("discover.genre.none")
     m.chips.chipGenre.text = kitTrFormat("dialog.discoverFilters.genre", [genre])
-    m.chips.chipGenre.visible = f.type = "movie" or f.type = "series"
+    m.chips.chipGenre.visible = d.genres.count() > 0
     x = 0
     for each id in ["chipType", "chipCatalog", "chipGenre"]
         m.chips[id].translation = [x, 0]
         x += m.chips[id].width + 16
     end for
-    title = typeLabel(f.type) + " - " + kitTr("discover.catalog." + LCase(f.catalog))
-    if f.genre <> "None" then title += " - " + f.genre
-    m.top.findNode("gridTitle").text = title
+    m.top.findNode("gridTitle").text = d.title
     m.grid.items = []
     m.items = []
     showStatus("", kitTr("discover.loading"), true)
-    m.pending = catalogDiscoverUrl(f)
+    m.pending = d.url
     kitFetch(m.pending, "onCatalog", { tag: m.pending })
 end sub
 
-function typeLabel(t as string) as string
-    return kitTr("discover.type." + t)
+' Built-in and installed add-on catalogs for the current filters (D29).
+function discoverOptions() as object
+    catalogs = []
+    if m.global.addons <> invalid then catalogs = addonCatalogList(m.global.addons.addons)
+    f = m.filters
+    if m.wanted <> invalid then f = m.wanted
+    return catalogDiscover(catalogs, f)
 end function
 
 sub onCatalog(event as object)
@@ -109,27 +131,26 @@ end sub
 sub onChip(event as object)
     id = event.getRoSGNode().id
     f = m.filters
+    d = discoverOptions()
+    values = []
+    labels = []
     if id = "chipType"
-        values = catalogTypes()
-        labels = []
-        for each v in values
-            labels.push(typeLabel(v))
+        for each v in d.types
+            values.push(v)
+            labels.push(catalogTypeLabel(v))
         end for
         current = f.type
     else if id = "chipCatalog"
-        values = catalogNames()
-        labels = []
-        for each v in values
-            labels.push(kitTr("discover.catalog." + LCase(v)))
+        for each o in d.catalogs
+            values.push(o.value)
+            labels.push(o.label)
         end for
         current = f.catalog
     else
-        values = catalogGenres()
-        labels = []
-        for each v in values
-            labels.push(v)
+        for each v in d.genres
+            values.push(v)
+            if v = "None" then labels.push(kitTr("discover.genre.none")) else labels.push(v)
         end for
-        labels[0] = kitTr("discover.genre.none")
         current = f.genre
     end if
     index = -1
@@ -155,6 +176,7 @@ sub onMenuChosen(event as object)
         if m.menuChip = "chipType" then m.filters.type = value
         if m.menuChip = "chipCatalog" then m.filters.catalog = value
         if m.menuChip = "chipGenre" then m.filters.genre = value
+        m.wanted = invalid
         browse()
     end if
     kitFocus(chip)
@@ -176,7 +198,7 @@ end sub
 ' ---------------------------------------------------------------- search
 
 ' Text from the search box: an IMDb id resolves to its movie and series, any
-' other text searches the three catalogs (parity section 2.3).
+' other text searches the movie and series catalogs (parity section 2.3, D29).
 sub search(text as string)
     showMode("results")
     m.top.findNode("resultsTitle").text = kitTrFormat("discover.searchResults", [text])
@@ -190,7 +212,7 @@ sub search(text as string)
             kitFetch(catalogMetaUrl(kind, id), "onSearchAnswer", { tag: text + "|" + kind })
         end for
     else
-        m.expected = ["movie", "series", "channel"]
+        m.expected = ["movie", "series"]
         showStatus("", kitTr("status.search.searchingCatalogs"), true)
         for each r in catalogSearchRequests(text.Trim())
             kitFetch(r.url, "onSearchAnswer", { tag: text + "|" + r.kind })
@@ -211,7 +233,7 @@ sub onSearchAnswer(event as object)
     if m.answers.count() < m.expected.count() then return
     y = 0
     first = invalid
-    for each kind in ["movie", "series", "channel"]
+    for each kind in ["movie", "series"]
         shelf = m.rows[kind]
         found = m.answers[kind]
         shelf.visible = found <> invalid and found.count() > 0

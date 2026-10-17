@@ -207,9 +207,11 @@ end function
 ' well over the listed runtime, a stop in the runtime's last 90 s is the end.
 ' A drop near the listed runtime in a longer special looks the same; it ends
 ' the title instead of reconnecting, an accepted cost.
-function playerEndKind(state as string, lastPosition as float, duration as float, expected = 0 as float) as string
+' live: a live channel has no end, so a stop after it played is a drop.
+function playerEndKind(state as string, lastPosition as float, duration as float, expected = 0 as float, live = false as boolean) as string
     if state = "error" and lastPosition < 10 then return "failed"
     if state <> "error" and lastPosition < 3 then return "failed"
+    if live then return "dropped"
     if expected > 0 and duration > expected * 1.25 and lastPosition >= expected - 90 then return "ended"
     if state = "error" then return "dropped"
     if duration > 0 and lastPosition < duration - 30 then return "dropped"
@@ -255,3 +257,4 @@ function playerTitleSubtitlePrefs(prefs as object, choice as dynamic) as object
     out.last = choice
     return out
 end function
+

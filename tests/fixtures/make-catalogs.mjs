@@ -42,7 +42,6 @@ const sets = [
     ['https://anime-kitsu.strem.fun/catalog/anime/kitsu-anime-popular.json', 'anime', 'popular', 5],
     ['https://cinemeta-catalogs.strem.io/top/catalog/movie/imdbRating.json', 'movie', 'imdbRating', 3],
     ['https://cinemeta-catalogs.strem.io/top/catalog/series/imdbRating.json', 'series', 'imdbRating', 6],
-    ['https://v3-channels.strem.io/catalog/channel/top.json', 'channel', 'top', 7],
     ['https://caching.stremio.net/publicdomainmovies.now.sh/catalog/movie/publicdomainmovies.json', 'movie', 'publicdomain', 8],
 ];
 fs.rmSync(path.join('tests', 'fixtures', 'cinemeta'), { recursive: true, force: true });

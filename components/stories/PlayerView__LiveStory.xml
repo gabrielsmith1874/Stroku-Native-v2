@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:600,shot:controls,key:down,sleep:400,shot:down-stays,key:up,sleep:400,shot:up-stays -->
+<component name="PlayerView__LiveStory" extends="Group">
+    <children>
+        <PlayerView id="player" />
+    </children>
+</component>

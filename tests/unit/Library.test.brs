@@ -131,3 +131,20 @@ function test_star_action_follows_sign_in_and_saved_state() as string
     if err <> "" then return err
     return assertEqual(libraryActionKey(invalid, true), "library.action.add", "unknown title")
 end function
+
+function test_progress_channel_video_uses_bitfield() as string
+    videos = [{ id: "lv:c1:v2" }, { id: "lv:c1:v1" }]
+    item = libraryNewItem({ id: "lv:c1", type: "channel" }, false, "t0")
+    libraryApplyProgress(item, { contentId: "lv:c1:v1", type: "channel", positionSec: 0, durationSec: 100, finished: true, seriesId: "lv:c1", videos: videos }, "t1")
+    if item.state.watched.Split(":").count() < 3 then return "Stremio needs id:length:bitfield, got " + item.state.watched
+    ids = libraryWatchedIds(item, videos)
+    if not ids.DoesExist("lv:c1:v1") or ids.DoesExist("lv:c1:v2") then return "only the played video is watched"
+    return ""
+end function
+
+function test_progress_other_addon_types_leave_watched_alone() as string
+    item = libraryNewItem({ id: "ev:1", type: "events" }, false, "t0")
+    libraryApplyProgress(item, { contentId: "ev:1", type: "events", positionSec: 0, durationSec: 100, finished: true }, "t1")
+    if item.state.watched <> invalid then return "watched must stay null, got " + item.state.watched
+    return assertEqual(item.state.timesWatched, 1, "timesWatched")
+end function

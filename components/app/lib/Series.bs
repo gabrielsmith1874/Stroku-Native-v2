@@ -38,15 +38,31 @@ function seriesEpisodeNumber(v as object) as integer
 end function
 
 ' Episodes of one season in episode order, each with its index in `videos`
-' (the watched bitfield is indexed by that).
+' (the watched bitfield is indexed by that). Flat lists (channels) keep the
+' add-on's order.
 function seriesEpisodes(videos as object, season as integer) as object
     out = []
     for i = 0 to videos.count() - 1
         v = videos[i]
         if seriesNum(v.season) = season then out.push({ video: v, index: i, n: seriesEpisodeNumber(v) })
     end for
-    out.SortBy("n")
+    if not seriesIsFlat(videos) then out.SortBy("n")
     return out
+end function
+
+' "S1E2  Name" for an episode, the bare name for a channel video.
+function seriesVideoLabel(v as object) as string
+    name = kitDefault(v.name, kitDefault(v.title, ""))
+    if v.season = invalid then return name
+    return "S" + StrI(seriesNum(v.season)).Trim() + "E" + StrI(seriesEpisodeNumber(v)).Trim() + "  " + name
+end function
+
+' True when no video has a season: a channel's uploads, not episodes.
+function seriesIsFlat(videos as object) as boolean
+    for each v in videos
+        if v.season <> invalid then return false
+    end for
+    return true
 end function
 
 ' The video after `id` walking seasons in ascending order, or invalid.

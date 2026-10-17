@@ -207,3 +207,11 @@ function test_reconnect_that_ends_at_once_is_the_real_end() as string
     if err <> "" then return err
     return assertEqual(playerReconnectHitEnd(1400, 1700, true), false, "played on, then dropped again")
 end function
+
+function test_live_streams_never_end() as string
+    err = assertEqual(playerEndKind("finished", 0, 0, 0, true), "failed", "never played")
+    if err <> "" then return err
+    err = assertEqual(playerEndKind("finished", 600, 0, 0, true), "dropped", "a live stream that stops is reconnected")
+    if err <> "" then return err
+    return assertEqual(playerEndKind("error", 40, 0, 0, true), "dropped", "error after playing")
+end function

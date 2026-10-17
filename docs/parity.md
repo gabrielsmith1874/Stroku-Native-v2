@@ -14,7 +14,8 @@ Facts that are easy to get wrong:
   Discover, the series header, and the no-streams screen.
 - There are no default installed add-ons. Cinemeta, Kitsu, the YouTube channel
   add-on and Public Domain Movies are called through fixed URLs. Installed
-  add-ons are used only for `stream` and `subtitles`.
+  add-ons are used only for `stream` and `subtitles`. Stroku 2 differs (D29):
+  account add-ons, add-on catalogs and meta, no YouTube row or search.
 - Discover shows only its first result row and never paginates.
 
 ## 0. Plumbing

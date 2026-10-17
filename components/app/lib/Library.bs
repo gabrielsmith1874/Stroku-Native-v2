@@ -133,10 +133,13 @@ function libraryApplyProgress(item as object, args as object, now as string) as 
         s.timeOffset = args.positionSec * 1000
     else
         s.timeOffset = 0
-        if args.type = "series"
+        ' Channels list videos like a series does.
+        if args.type = "series" or args.type = "channel"
             libraryMarkEpisode(item, args)
         else
-            s.watched = args.contentId
+            ' Stremio parses `watched` as a bitfield (docs/pitfalls.md); add-on
+            ' types other than movies never write the bare id.
+            if args.type = "movie" then s.watched = args.contentId
             s.timesWatched = kitDefault(s.timesWatched, 0) + 1
         end if
     end if

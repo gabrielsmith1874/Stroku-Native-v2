@@ -13,13 +13,17 @@ sub init()
     m.settle = m.top.findNode("settle")
     m.settle.observeField("fire", "onSettled")
     m.top.initialFocus = "watch"
-    m.rows = catalogBoardRows()
+    m.rows = []
+    for each row in catalogBoardRows()
+        m.rows.push({ title: kitTr(row.titleKey), url: row.url, see: row.see })
+    end for
     ' Lite devices load five rows: each holds a shelf of posters.
-    if kitLite()
-        while m.rows.count() > 5
-            m.rows.pop()
-        end while
-    end if
+    m.maxRows = 15
+    if kitLite() then m.maxRows = 5
+    while m.rows.count() > m.maxRows
+        m.rows.pop()
+    end while
+    m.builtinCount = m.rows.count()
     m.rawByUrl = {}
     m.shelfByUrl = {}
     m.top.observeField("active", "onActive")
@@ -42,31 +46,87 @@ sub onActive()
     m.watch.text = kitTr("board.watch")
     account = m.global.account
     if account <> invalid then account.observeFieldScoped("library", "onLibrary")
-    y = 0
     for i = 0 to m.rows.count() - 1
-        row = m.rows[i]
-        shelf = m.shelves.createChild("KShelf")
-        shelf.title = kitTr(row.titleKey)
-        shelf.viewportWidth = 1920 - 176
-        shelf.translation = [0, y]
-        shelf.addField("row", "integer", false)
-        shelf.row = i
-        shelf.observeFieldScoped("selected", "onSelected")
-        shelf.observeFieldScoped("focusedItem", "onFocusedItem")
-        shelf.observeFieldScoped("contextAction", "onContextAction")
-        shelf.handlesContext = true
-        m.shelfByUrl[row.url] = shelf
-        y += 470
+        addShelf(i)
         ' Last launch's rows answer first; the network answer replaces them.
-        kitFetch(row.url, "onCatalog", { cached: true })
+        kitFetch(m.rows[i].url, "onCatalog", { cached: true })
+    end for
+    relayout()
+    layoutActions()
+    if m.global.addons <> invalid
+        m.global.addons.observeFieldScoped("addons", "onAddons")
+        onAddons()
+    end if
+end sub
+
+sub addShelf(i as integer)
+    shelf = m.shelves.createChild("KShelf")
+    shelf.title = m.rows[i].title
+    shelf.viewportWidth = 1920 - 176
+    shelf.addField("row", "integer", false)
+    shelf.row = i
+    shelf.observeFieldScoped("selected", "onSelected")
+    shelf.observeFieldScoped("focusedItem", "onFocusedItem")
+    shelf.observeFieldScoped("contextAction", "onContextAction")
+    shelf.handlesContext = true
+    m.shelfByUrl[m.rows[i].url] = shelf
+end sub
+
+' Stacks the shelves in row order; add-on rows exist only once they answered.
+sub relayout()
+    y = 0
+    for each row in m.rows
+        shelf = m.shelfByUrl[row.url]
+        if shelf <> invalid
+            shelf.translation = [0, y]
+            y += 470
+        end if
     end for
     m.page.callFunc("updateVisibility", {})
-    layoutActions()
+end sub
+
+' Add-on catalog rows follow the installed add-ons (D29). Their shelves are
+' made when a catalog answers with titles, so a failing add-on leaves no
+' empty row.
+sub onAddons()
+    rows = catalogAddonRows(addonCatalogList(m.global.addons.addons), m.maxRows - m.builtinCount)
+    keys = []
+    for each row in rows
+        keys.push(row.url)
+    end for
+    joined = keys.join(Chr(10))
+    if joined = m.addonKeys then return
+    m.addonKeys = joined
+    for i = m.builtinCount to m.rows.count() - 1
+        url = m.rows[i].url
+        shelf = m.shelfByUrl[url]
+        if shelf <> invalid
+            if shelf.isInFocusChain() then kitFocus(m.watch)
+            m.shelves.removeChild(shelf)
+        end if
+        m.shelfByUrl.Delete(url)
+        m.rawByUrl.Delete(url)
+    end for
+    while m.rows.count() > m.builtinCount
+        m.rows.pop()
+    end while
+    m.rowByUrl = {}
+    for each row in rows
+        m.rowByUrl[row.url] = m.rows.count()
+        m.rows.push(row)
+        kitFetch(row.url, "onCatalog", { cached: true })
+    end for
+    relayout()
 end sub
 
 sub onCatalog(event as object)
     res = event.getData()
     shelf = m.shelfByUrl[res.url]
+    if shelf = invalid and res.ok and m.rowByUrl <> invalid and m.rowByUrl.DoesExist(res.url) and catalogItems(res.json).count() > 0
+        addShelf(m.rowByUrl[res.url])
+        shelf = m.shelfByUrl[res.url]
+        relayout()
+    end if
     if shelf = invalid then return
     if not res.ok
         ' Cached rows stay quietly when offline.

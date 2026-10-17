@@ -39,16 +39,17 @@ function dynamicFixture(url) {
     let m = p.match(/^\/meta\/(movie|series)\/(.+)\.json$/);
     if (url.host === 'v3-cinemeta.strem.io' && m) return json({ meta: fixtureMeta(m[1], m[2]) });
     // Search: a few titles per type; the query "nothing" finds none.
-    m = p.match(/^\/catalog\/(movie|series|channel)\/top\/search=(.+)\.json$/);
-    if (m && (url.host === 'v3-cinemeta.strem.io' || url.host === 'v3-channels.strem.io')) {
+    m = p.match(/^\/catalog\/(movie|series)\/top\/search=(.+)\.json$/);
+    if (m && url.host === 'v3-cinemeta.strem.io') {
         if (m[2] === 'nothing') return json({ metas: [] });
-        const count = { movie: 5, series: 3, channel: 2 }[m[1]];
+        const count = { movie: 5, series: 3 }[m[1]];
         return json({ metas: Array.from({ length: count }, (_, i) => fixtureMeta(m[1], `fxsearch${m[1][0]}${i}`)) });
     }
     // A Stroku Server phone app (StreamsScreen__Phone).
     if (url.host === 'phone.stroku.test:11470' && p === '/status') return json({ app: 'stroku-server', version: '1.0.0' });
     // A torrent still buffering on the phone, so the warm-up screen stays up.
     if (url.host === 'phone.stroku.test:11470' && p.endsWith('/stats.json')) return json({ state: 'buffering', name: 'Fixture', peers: 17, downloadBps: 900000, warmPercent: 42, error: '' });
+    if (url.host === 'live.stroku.test') return liveFixture(p, json);
     if (url.host !== 'addon.stroku.test') return null;
     if (p === '/manifest.json') return json(FIXTURE_ADDON);
     if ((m = p.match(/^\/stream\/(\w+)\/(.+)\.json$/))) return json({ streams: fixtureStreams(m[2]) });
@@ -74,6 +75,65 @@ export const FIXTURE_ADDON = {
     idPrefixes: ['fx', 'tt'],
     resources: ['stream', 'subtitles'],
 };
+
+// A catalog add-on with live tv and channel catalogs (D29): no seasons, no
+// IMDb ids, and meta only this add-on serves.
+export const LIVE_ADDON = {
+    id: 'test.stroku.live',
+    name: 'Stroku Live',
+    version: '1.0.0',
+    description: 'Fixture add-on with live tv and channel catalogs.',
+    types: ['tv', 'channel'],
+    idPrefixes: ['fxlive:', 'fxchan:'],
+    resources: ['catalog', 'meta', 'stream'],
+    catalogs: [
+        { type: 'tv', id: 'news', name: 'News', extra: [{ name: 'genre', options: ['World', 'Sports'] }] },
+        { type: 'channel', id: 'creators', name: 'Creators' },
+        { type: 'channel', id: 'search', name: 'Search', extra: [{ name: 'search', isRequired: true }] },
+    ],
+};
+
+function liveFixture(p, json) {
+    if (p === '/manifest.json') return json(LIVE_ADDON);
+    let m = p.match(/^\/catalog\/(tv|channel)\/(news|creators)(?:\/genre=(.+))?\.json$/);
+    if (m) {
+        const count = m[1] === 'tv' ? 8 : 6;
+        const offset = m[3] === 'Sports' ? 20 : 0;
+        return json({ metas: Array.from({ length: count }, (_, i) => liveMeta(m[1], `${m[1] === 'tv' ? 'fxlive' : 'fxchan'}:${i + offset}`)) });
+    }
+    if ((m = p.match(/^\/meta\/(tv|channel)\/(.+)\.json$/))) return json({ meta: liveMeta(m[1], m[2], true) });
+    if ((m = p.match(/^\/stream\/(tv|channel)\/(.+)\.json$/))) {
+        const title = m[1] === 'tv' ? 'Live 1080p' : 'Upload 1080p';
+        return json({ streams: [{ name: 'Stroku Live', title, url: 'https://video.stroku.test/clip.mp4' }] });
+    }
+    return null;
+}
+
+function liveMeta(type, id, full = false) {
+    const n = Number(id.split(':')[1]);
+    const names = ['Harbor News', 'Signal Sports', 'Orchard Weather', 'Kingdom Live', 'Frontier Talk', 'Archive Music', 'Garden Kids', 'Circuit Tech'];
+    const name = type === 'tv' ? names[n % names.length] : `${names[n % names.length].split(' ')[0]} Studio`;
+    const meta = {
+        id,
+        type,
+        name,
+        posterShape: 'square',
+        poster: `https://fixtures.stroku.test/art/poster/${id}.png?title=${encodeURIComponent(name)}`,
+        background: `https://fixtures.stroku.test/art/backdrop/${id}.png`,
+        genres: type === 'tv' ? ['News'] : ['Entertainment'],
+        description: type === 'tv' ? 'Around the clock coverage from the harbor town, live.' : 'Weekly videos from a small studio by the sea.',
+    };
+    if (full && type === 'channel') {
+        meta.videos = Array.from({ length: 5 }, (_, i) => ({
+            id: `${id}:v${5 - i}`,
+            title: `Upload ${5 - i}`,
+            released: new Date(Date.UTC(2026, 0, 30) - i * 7 * 86400000).toISOString(),
+            overview: 'A short video from the studio.',
+            thumbnail: `https://fixtures.stroku.test/art/backdrop/${id}-v${5 - i}.png`,
+        }));
+    }
+    return meta;
+}
 
 function fixtureStreams(id) {
     const name = id.split(':')[0];

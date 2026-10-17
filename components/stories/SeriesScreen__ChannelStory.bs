@@ -1,0 +1,9 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' A channel from the live fixture add-on: meta only that add-on serves, and
+' uploads without seasons (D29).
+sub init()
+    prefSetJson("addonManifestUrls", ["https://live.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    m.top.params = { item: { id: "fxchan:1", type: "channel", title: "Signal Studio", poster: "", background: "" } }
+end sub

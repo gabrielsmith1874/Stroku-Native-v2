@@ -1,6 +1,6 @@
-' Catalog and metadata endpoints (parity sections 2.1 to 2.3, 3). Pure; tested
-' in tests/unit/Catalogs.test.brs. These hosts are fixed: installed add-ons
-' only supply streams and subtitles.
+' Built-in catalog and metadata endpoints (parity sections 2.1 to 2.3, 3).
+' Pure; tested in tests/unit/AddonCatalogs.test.brs. Catalogs and meta of
+' installed add-ons come on top of these (D29, lib/Addons.bs).
 
 ' Board rows in display order. titleKey is the i18n key for the row title.
 function catalogBoardRows() as object
@@ -13,13 +13,30 @@ function catalogBoardRows() as object
         { titleKey: "board.row.animePopular", url: kitsu + "kitsu-anime-popular.json", see: { type: "anime", catalog: "Popular" } },
         { titleKey: "board.row.featuredMovie", url: cm + "movie/imdbRating.json", see: { type: "movie", catalog: "Featured" } },
         { titleKey: "board.row.featuredSeries", url: cm + "series/imdbRating.json", see: { type: "series", catalog: "Featured" } },
-        { titleKey: "board.row.youtube", url: "https://v3-channels.strem.io/catalog/channel/top.json", see: { type: "channel", catalog: "Popular" } },
         { titleKey: "board.row.publicDomain", url: "https://caching.stremio.net/publicdomainmovies.now.sh/catalog/movie/publicdomainmovies.json", see: { type: "movie", catalog: "Popular" } }
     ]
 end function
 
 function catalogTypes() as object
-    return ["movie", "series", "anime", "channel"]
+    return ["movie", "series", "anime"]
+end function
+
+' "Movie", "TV", ...; add-on types without a translation are capitalized.
+function catalogTypeLabel(t as string) as string
+    key = "discover.type." + t
+    label = kitTr(key)
+    if label = key then label = UCase(Left(t, 1)) + Mid(t, 2)
+    return label
+end function
+
+' Board rows for add-on catalogs, after the built-in ones (D29).
+function catalogAddonRows(catalogs as object, limit as integer) as object
+    out = []
+    for each c in catalogs
+        if out.count() >= limit then exit for
+        out.push({ title: c.name + " - " + catalogTypeLabel(c.type), url: addonCatalogUrl(c, "None"), see: { type: c.type, catalog: c.key } })
+    end for
+    return out
 end function
 
 function catalogNames() as object
@@ -30,10 +47,9 @@ function catalogGenres() as object
     return ["None", "Action", "Adventure", "Animation", "Biography", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Thriller"]
 end function
 
-' Discover URL for a filter set {type, catalog, genre}. Channel and anime
-' ignore the genre.
+' Discover URL for a built-in filter set {type, catalog, genre}. Anime ignores
+' the genre.
 function catalogDiscoverUrl(f as object) as string
-    if f.type = "channel" then return "https://v3-channels.strem.io/catalog/channel/top.json"
     if f.type = "anime"
         id = "kitsu-anime-popular"
         if f.catalog = "Featured" then id = "kitsu-anime-rating"
@@ -54,13 +70,22 @@ function catalogMetaUrl(contentType as string, id as string) as string
     return "https://v3-cinemeta.strem.io/meta/" + contentType + "/" + id + ".json"
 end function
 
-' The three search providers, in result-row order.
+' Meta for any title: IMDb and Kitsu ids stay on the built-in hosts, other ids
+' go to the first add-on that serves them. "" when nobody does.
+function catalogMetaUrlFor(addons as object, contentType as string, id as string) as string
+    lower = LCase(id)
+    if Left(lower, 2) = "tt" or Left(lower, 6) = "kitsu:" then return catalogMetaUrl(contentType, id)
+    url = addonMetaUrl(addons, contentType, id)
+    if url = "" and (contentType = "movie" or contentType = "series") then url = catalogMetaUrl(contentType, id)
+    return url
+end function
+
+' The search providers, in result-row order.
 function catalogSearchRequests(query as string) as object
     q = query.EncodeUriComponent()
     return [
         { kind: "movie", url: "https://v3-cinemeta.strem.io/catalog/movie/top/search=" + q + ".json" },
-        { kind: "series", url: "https://v3-cinemeta.strem.io/catalog/series/top/search=" + q + ".json" },
-        { kind: "channel", url: "https://v3-channels.strem.io/catalog/channel/top/search=" + q + ".json" }
+        { kind: "series", url: "https://v3-cinemeta.strem.io/catalog/series/top/search=" + q + ".json" }
     ]
 end function
 
@@ -132,4 +157,52 @@ function catalogItems(json as dynamic) as object
         if meta <> invalid and meta.id <> invalid then out.push(catalogItem(meta))
     end for
     return out
+end function
+
+' Chip options and the request for a Discover filter set {type, catalog,
+' genre} over the built-in catalogs and add-on `catalogs` (addonCatalogList,
+' D29). A choice the options no longer hold falls back to the first one.
+' -> {filters, types, catalogs: [{value, label}], genres ([] hides the chip),
+'     url, title}
+function catalogDiscover(catalogs as object, f as object) as object
+    builtin = catalogTypes()
+    types = catalogTypes()
+    for each c in catalogs
+        if not addonListHas(types, c.type) then types.push(c.type)
+    end for
+    t = f.type
+    if not addonListHas(types, t) then t = types[0]
+    options = []
+    if addonListHas(builtin, t)
+        for each n in catalogNames()
+            options.push({ value: n, label: kitTr("discover.catalog." + LCase(n)) })
+        end for
+    end if
+    for each c in catalogs
+        label = c.name
+        if c.name <> c.addon then label += " - " + c.addon
+        if c.type = t then options.push({ value: c.key, label: label, catalog: c })
+    end for
+    chosen = options[0]
+    for each o in options
+        if o.value = f.catalog then chosen = o
+    end for
+    genres = []
+    c = chosen.catalog
+    if c <> invalid
+        if c.genres.count() > 0 and not c.genreRequired then genres.push("None")
+        genres.append(c.genres)
+    else if t = "movie" or t = "series"
+        genres = catalogGenres()
+    end if
+    genre = "None"
+    if genres.count() > 0 then genre = genres[0]
+    for each g in genres
+        if g = kitDefault(f.genre, "None") then genre = g
+    end for
+    filters = { type: t, catalog: chosen.value, genre: genre }
+    if c <> invalid then url = addonCatalogUrl(c, genre) else url = catalogDiscoverUrl(filters)
+    title = catalogTypeLabel(t) + " - " + chosen.label
+    if genre <> "None" then title += " - " + genre
+    return { filters: filters, types: types, catalogs: options, genres: genres, url: url, title: title }
 end function

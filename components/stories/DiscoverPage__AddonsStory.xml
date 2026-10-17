@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:discover,sleep:1200,shot:tv-grid,key:up,key:up,sleep:500,key:ok,sleep:700,shot:type-menu,key:back,sleep:500,key:right,key:right,key:ok,sleep:700,shot:genre-menu -->
+<component name="DiscoverPage__AddonsStory" extends="DiscoverPage">
+</component>

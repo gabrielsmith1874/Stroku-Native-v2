@@ -309,3 +309,22 @@ cause, fix.
   the same checkout and had cleared `gen/`. The same release build passed
   alone a minute later. Run one build at a time per checkout.
 
+- **Stremio refuses the whole library when one `state.watched` is bad.**
+  A user saw `LibraryItemsPulledFromAPI - Failed to fetch:
+  result[0].state.watched: Not enough components` in Stremio for Windows and
+  Web after watching in Stroku. Stremio parses `watched` as
+  `{anchor video id}:{anchor length}:{base64 zlib bitfield}` (3+ colon parts)
+  and fails the entire `datastoreGet` result on one bad item. Stroku writes
+  the bare movie id (`libraryApplyProgress`) and, for series, uses the video
+  count as anchor length, which Stremio reads as an offset that shifts every
+  bit. Movies must leave `watched` null and set `flaggedWatched`; series
+  anchor length is the anchor's index + 1. Not fixed yet (status.md).
+- **Two names for one AA hid a Discover state change.** `m.wanted =
+  m.filters` shares the object, so comparing them never differed and the
+  story waited forever for `discover`. Copy with `append` when the two must
+  diverge.
+- **A dropped stale response must not hold a `pending` count.** AddonService
+  ignores answers from an older request generation; if each request added
+  one to `pending`, a superseded account request left it above 0 and stream
+  lookups (which wait for 0) never started. Count one in-flight account
+  request with a flag.

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:addons,sleep:800,shot:installed,key:down,key:down,key:down,key:down,sleep:500,shot:account-detail,key:ok,sleep:600,shot:account-dialog -->
+<component name="AddonsPage__AccountStory" extends="AddonsPage">
+</component>
