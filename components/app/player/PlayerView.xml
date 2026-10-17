@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Video player (parity section 5): custom overlay with title, seek bar, and Play/Next/Subtitles/Speed/Audio buttons that auto-hides after 5 s; scrubbing; speed, audio, and subtitle menus with sync; custom or native subtitles; resume start; progress sync. Emits `ended` and `nextVideo`. -->
+<!-- @doc Video player (parity section 5): custom overlay with title, seek bar, and Play/Next/Subtitles/Speed/Audio buttons that auto-hides after 5 s; scrubbing; speed, audio, and subtitle menus with sync; custom or native subtitles; resume start; progress sync; autoplay with an Up next card. Emits `ended` and `nextVideo`. -->
 <component name="PlayerView" extends="Group">
     <interface>
         <!-- Focus target while the overlay is hidden. -->
@@ -8,7 +8,7 @@
         <field id="session" type="assocarray" onChange="beginPlayback" />
         <!-- Fires when playback ends or the user stops; carries {reason: "finished" | "stopped" | "error", message}. -->
         <field id="ended" type="assocarray" alwaysNotify="true" />
-        <!-- Fires with the next video when the user chooses Next episode. -->
+        <!-- Fires with the next video when the user chooses Next episode or autoplay moves on (D31). -->
         <field id="nextVideo" type="assocarray" alwaysNotify="true" />
         <!-- Tears playback down (called by the screen before it leaves). -->
         <function name="stopPlayback" />
@@ -31,6 +31,8 @@
             </Group>
         </Group>
         <PlayerMenu id="menu" visible="false" />
+        <PlayerUpNext id="upNext" visible="false" />
         <Timer id="hideTimer" duration="5" repeat="false" />
+        <Timer id="upNextTimer" duration="1" repeat="true" />
     </children>
 </component>

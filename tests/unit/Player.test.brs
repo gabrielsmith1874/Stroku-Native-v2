@@ -215,3 +215,23 @@ function test_live_streams_never_end() as string
     if err <> "" then return err
     return assertEqual(playerEndKind("error", 40, 0, 0, true), "dropped", "error after playing")
 end function
+
+function test_up_next_shows_in_the_last_ten_seconds() as string
+    err = assertEqual(playerUpNextRemaining(1410, 1420, 0), 10.0, "remaining")
+    if err <> "" then return err
+    if not playerShowsUpNext(playerUpNextRemaining(1410, 1420, 0)) then return "10 s left shows the card"
+    if playerShowsUpNext(playerUpNextRemaining(1400, 1420, 0)) then return "20 s left is too early"
+    if playerShowsUpNext(playerUpNextRemaining(600, 0, 0)) then return "unknown duration waits for the end"
+    ' Roku said 40 min for a 24 min episode: its end is unknown, never early.
+    err = assertEqual(playerUpNextRemaining(2390, 2400, 1440), -1.0, "misreported duration")
+    if err <> "" then return err
+    return assertEqual(playerUpNextRemaining(1490, 1500, 1440), 10.0, "duration near the listed runtime is trusted")
+end function
+
+function test_up_next_count_rounds_up() as string
+    err = assertEqual(playerUpNextCount(9.2), 10, "9.2 s")
+    if err <> "" then return err
+    err = assertEqual(playerUpNextCount(0.3), 1, "never shows 0 before the end")
+    if err <> "" then return err
+    return assertEqual(playerUpNextCount(14), 10, "capped")
+end function

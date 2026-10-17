@@ -25,6 +25,7 @@ function prefsDefaults() as object
         subtitlePosition: "Bottom bar",
         subtitleStyle: "Box",
         subtitlesEnabledByDefault: "false",
+        autoplayNextEpisode: "true",
         ' Stroku Server address ("" = off); Real-Debrid stays the recommended path.
         streamServer: ""
     }

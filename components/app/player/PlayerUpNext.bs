@@ -1,0 +1,26 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.play = m.top.findNode("upNextPlay")
+    m.cancel = m.top.findNode("upNextCancel")
+    m.play.observeField("pressed", "onPlay")
+    m.cancel.observeField("pressed", "onCancel")
+    m.top.findNode("upNextEyebrow").text = UCase(kitTr("player.upNext.title"))
+    m.play.text = kitTr("player.upNext.playNow")
+    m.cancel.text = kitTr("common.cancel")
+    m.cancel.translation = [m.play.width + kitTheme().space["4"], 0]
+    render()
+end sub
+
+sub render()
+    m.top.findNode("upNextTitle").text = m.top.title
+    m.top.findNode("upNextCount").text = kitTrFormat("player.upNext.countdown", [StrI(m.top.seconds).Trim()])
+end sub
+
+sub onPlay()
+    m.top.choice = "play"
+end sub
+
+sub onCancel()
+    m.top.choice = "cancel"
+end sub

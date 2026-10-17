@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Up next card for autoplay (D31): the next episode's label, a countdown, and Play now / Cancel buttons. The player sets `seconds` each tick and plays the next episode at the end; `choice` reports a button. -->
+<component name="PlayerUpNext" extends="Group">
+    <interface>
+        <!-- Next episode label, e.g. "S1E3  Chapter 3". -->
+        <field id="title" type="string" onChange="render" />
+        <!-- Countdown in whole seconds. -->
+        <field id="seconds" type="integer" value="10" onChange="render" />
+        <!-- Fires with "play" or "cancel". -->
+        <field id="choice" type="string" alwaysNotify="true" />
+    </interface>
+    <children>
+        <KBox width="640" height="268" radius="24" color="surfaceRaised" translation="[1160, 700]" shadow="true" />
+        <KText id="upNextEyebrow" variant="label" tone="textMuted" translation="[1200, 736]" width="560" maxLines="1" />
+        <KText id="upNextTitle" variant="h3" translation="[1200, 770]" width="560" maxLines="1" />
+        <KText id="upNextCount" variant="body" tone="textMuted" translation="[1200, 826]" width="560" maxLines="1" />
+        <Group translation="[1200, 884]">
+            <KButton id="upNextPlay" icon="play" variant="primary" />
+            <KButton id="upNextCancel" />
+        </Group>
+    </children>
+</component>

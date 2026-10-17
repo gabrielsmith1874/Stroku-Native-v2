@@ -506,3 +506,24 @@ Consequences: Accounts damaged by earlier builds heal the next time Stroku
 earlier Stroku builds parse, so they are not repaired; their marks stay
 shifted until the episodes are watched again or marked in Stremio. Skipped
 under `debug=nosync`.
+
+## D31. Autoplay the next episode with an Up next card
+
+Status: Accepted (supersedes "No autoplay at the end" in docs/parity.md
+section 5)
+Date: 2026-10-17
+Context: A user (Torrentio with Real-Debrid) asked for autoplay: at the
+natural end of an episode the player went back to the stream list, so every
+episode needed Next episode or a new pick.
+Decision: A Player setting, Autoplay next episode, on by default. With a next
+video (series and channels, never live tv), the PlayerUpNext card shows in the
+last 10 s with a countdown, Play now, and Cancel; the stream's own end plays
+the next video through the Next episode route (StreamsScreen with `autoPick`,
+the same list position), after saving the finish. When the end time is
+unknown (no duration, or one well over the listed runtime), the card appears
+at the end with a 10 s countdown. Cancel or Back keeps watching; after the
+end it leaves to the stream list as before. Autoplay never cuts a title short:
+the countdown reaching 0 waits for the stream to finish.
+Consequences: The next episode can start on a different release than the
+user would pick (same list index). Device check needed: card focus, Back,
+and the move to the next stream on the TV.

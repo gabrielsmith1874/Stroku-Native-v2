@@ -66,3 +66,15 @@ function test_scale_steps_and_bounds() as string
     if err <> "" then return err
     return assertEqual(settingsScaleStep(70, -1), 70, "min")
 end function
+
+function test_autoplay_is_a_player_switch_on_by_default() as string
+    rows = settingsRows("player", settingsCtx(false))
+    for each r in rows
+        if r.id = "autoplay"
+            err = assertEqual(r.kind, "toggle", "switch")
+            if err <> "" then return err
+            return assertEqual(r.on, true, "on by default")
+        end if
+    end for
+    return "no autoplay row"
+end function

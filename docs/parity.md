@@ -318,7 +318,7 @@ size, color, outline (8 offsets of 2 px), font approximation, backdrop
 (Off 00, 25% 40, 50% 80, 75% BF, 100% FF) and position (bottom at 1042, 995,
 900). "Native" uses Roku captions.
 Next episode: next video in season order; stops, looks up streams, picks the
-same index, subtitles, may resume. No autoplay at the end.
+same index, subtitles, may resume. No autoplay at the end (Stroku 2: D31).
 Progress: saved on position changes of 30 s or more, on stop, finish, and
 next episode (section 6). Errors: "The Roku could not play this file. Try
 another release or codec."

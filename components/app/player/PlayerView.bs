@@ -3,6 +3,7 @@ import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Prefs.bs"
 import "pkg:/components/app/lib/Settings.bs"
 import "pkg:/components/app/player/PlayerTracks.bs"
+import "pkg:/components/app/player/PlayerAutoplay.bs"
 
 sub init()
     m.video = m.top.findNode("video")
@@ -12,6 +13,7 @@ sub init()
     m.subs = m.top.findNode("subs")
     m.hideTimer = m.top.findNode("hideTimer")
     m.hideTimer.observeField("fire", "onHideTimer")
+    autoplayInit()
     m.buttons = {}
     ' Down from the full-width scrubber returns to the button it came from,
     ' not the one nearest the bar's center.
@@ -51,6 +53,7 @@ sub beginPlayback()
     m.scrubber.navigable = not m.live
     if m.live then m.top.findNode("episode").text = kitTr("player.live")
     m.prefs = m.global.settings.prefs
+    autoplayBegin()
     m.subtitleOptions = playerSubtitleOptions(s.subtitles)
     m.syncKey = s.item.id
     m.sync = kitDefault(prefGetJson("subtitleSyncOffsets", {})[m.syncKey], 0)
@@ -146,6 +149,7 @@ sub onPosition()
     if playPos > 0 then m.lastPos = playPos
     if m.retries > 0 and playPos > m.retryAt + 60 then m.retries = 0
     m.scrubber.position = playPos
+    autoplayPosition(playPos)
     if m.cues <> invalid then m.subs.text = srtTextAt(m.cues, playPos, m.sync)
     if Abs(playPos - m.lastSaved) >= 30
         m.lastSaved = playPos
@@ -168,6 +172,7 @@ sub onStopped(state as string)
     kind = playerEndKind(state, progress, m.scrubber.duration, m.expected, m.live)
     if kind = "dropped" and m.retries > 0 and state = "finished" and playerReconnectHitEnd(m.retryAt, m.lastPos, m.playedSinceLoad) then kind = "ended"
     if kind = "ended"
+        if autoplayEnded() then return
         saveProgress(true)
         endPlayback("finished", "")
     else if kind = "dropped" and m.retries < 3
@@ -289,6 +294,11 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    ' KScene moves between the Up next buttons; Back cancels it.
+    if m.upNext.visible
+        if key = "back" then cancelUpNext()
+        return key = "back"
+    end if
     if m.live and (key = "fastforward" or key = "rewind" or key = "replay" or ((key = "left" or key = "right") and not m.overlay.visible))
         showOverlay()
         return true

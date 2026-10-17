@@ -103,6 +103,8 @@ sub onSelected(event as object)
         startScale()
     else if row.id = "blur"
         setPref("blurUnwatchedEpisodes", (not row.on).ToStr())
+    else if row.id = "autoplay"
+        setPref("autoplayNextEpisode", (not row.on).ToStr())
     else if row.id = "account" and not account.signedIn
         account.callFunc("startLink", {})
     else if row.id = "refreshLibrary"

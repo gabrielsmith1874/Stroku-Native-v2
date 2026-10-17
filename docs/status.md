@@ -72,6 +72,10 @@
   (no scrubber, reconnect on stop, no progress). The YouTube row and search
   are gone. Stories: BoardPage__Addons, DiscoverPage__Addons,
   SeriesScreen__Channel, PlayerView__Live, AddonsPage__Account.
+- Watched sync (D30): `state.watched` follows stremio-core; damaged items
+  are repaired on library load.
+- Autoplay (D31): Up next card in the last 10 s, Player setting on by
+  default. Story: PlayerUpNext.
 
 ## Open work
 
@@ -110,6 +114,9 @@
    damaged account, the console shows `[app] repairing N library item(s)`
    once and Stremio syncs again (in the emulator, LibraryPage and
    CalendarPage log it for the removed `fxmt99` fixture item).
+   Autoplay (D31, same branch): near the end of an episode the Up next card
+   takes focus, counts down, and the next episode's stream starts; Cancel
+   and Back keep watching; turning the setting off restores the old end.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -172,9 +179,9 @@ keys or playback):
 ## Last session
 
 2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
-and Stremio-compatible `state.watched` with self-repair of damaged library
-items (D30), both from user emails. Same branch, uncommitted at the end of
-the session.
+Stremio-compatible `state.watched` with self-repair of damaged library
+items (D30), and autoplay with an Up next card (D31), all from user emails,
+committed separately on `feat/addon-catalogs`.
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
 phone stream. Memory, launch time, subtitle, reconnect, and end-detection

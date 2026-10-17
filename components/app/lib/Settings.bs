@@ -89,6 +89,10 @@ function settingsRows(section as string, ctx as object) as object
         blur.on = p.blurUnwatchedEpisodes = "true"
         rows.push(blur)
     else
+        rows.push(settingsHeader("settings.player.header.playback"))
+        autoplay = settingsRow("autoplay", "settings.player.autoplay", "toggle", "", "settings.player.autoplay.hint")
+        autoplay.on = p.autoplayNextEpisode = "true"
+        rows.push(autoplay)
         rows.push(settingsHeader("settings.player.header.subtitles"))
         rows.push(settingsChoiceRow("defaultLanguage", "settings.player.defaultLanguage", p))
         for each id in ["style", "textSize", "textColor", "background", "outlineColor"]

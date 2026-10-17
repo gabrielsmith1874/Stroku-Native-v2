@@ -1,0 +1,86 @@
+' PlayerView's autoplay of the next episode (same component scope, split for
+' size; D31): the Up next card in the last 10 s, or a 10 s countdown after an
+' end whose time was unknown.
+
+sub autoplayInit()
+    m.upNext = m.top.findNode("upNext")
+    m.upNext.observeField("choice", "onUpNextChoice")
+    m.upNextTimer = m.top.findNode("upNextTimer")
+    m.upNextTimer.observeField("fire", "onUpNextTick")
+end sub
+
+sub autoplayBegin()
+    m.autoplay = m.prefs.autoplayNextEpisode = "true" and m.nextVideo <> invalid and not m.live
+    m.upNextCancelled = false
+    m.finishSaved = false
+    m.endCountdown = false
+    if m.nextVideo <> invalid then m.upNext.title = seriesVideoLabel(m.nextVideo)
+end sub
+
+sub autoplayPosition(position as float)
+    if not m.autoplay or m.upNextCancelled or m.stopped = true then return
+    remaining = playerUpNextRemaining(position, m.video.duration, m.expected)
+    if playerShowsUpNext(remaining)
+        m.upNext.seconds = playerUpNextCount(remaining)
+        if not m.upNext.visible then showUpNext()
+    else if m.upNext.visible
+        ' Rewound out of the last seconds.
+        hideUpNext()
+    end if
+end sub
+
+' True when autoplay takes over the natural end.
+function autoplayEnded() as boolean
+    if not m.autoplay or m.upNextCancelled then return false
+    saveProgress(true)
+    m.finishSaved = true
+    if m.upNext.visible
+        playNext()
+    else
+        m.upNextLeft = 10
+        m.endCountdown = true
+        m.upNext.seconds = m.upNextLeft
+        showUpNext()
+        m.upNextTimer.control = "start"
+    end if
+    return true
+end function
+
+sub onUpNextTick()
+    m.upNextLeft -= 1
+    if m.upNextLeft <= 0 then playNext() else m.upNext.seconds = m.upNextLeft
+end sub
+
+sub showUpNext()
+    if m.menu.visible then return
+    if m.overlay.visible then hideOverlay()
+    m.upNext.visible = true
+    m.top.navigable = false
+    kitFocus(m.upNext.findNode("upNextPlay"))
+end sub
+
+sub hideUpNext()
+    m.upNextTimer.control = "stop"
+    m.upNext.visible = false
+    m.top.navigable = true
+    kitFocus(m.top)
+end sub
+
+sub onUpNextChoice(event as object)
+    if event.getData() = "play" then playNext() else cancelUpNext()
+end sub
+
+sub playNext()
+    m.upNextTimer.control = "stop"
+    if not m.finishSaved then saveProgress(true)
+    m.finishSaved = true
+    stopPlayback()
+    m.top.nextVideo = m.nextVideo
+end sub
+
+' Cancel keeps watching; after the end it leaves as autoplay being off would.
+sub cancelUpNext()
+    m.upNextCancelled = true
+    hideUpNext()
+    if m.endCountdown then endPlayback("finished", "")
+end sub

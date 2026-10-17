@@ -258,3 +258,27 @@ function playerTitleSubtitlePrefs(prefs as object, choice as dynamic) as object
     return out
 end function
 
+' ---------------------------------------------------------------- up next (D31)
+
+' Seconds left before the title ends, or -1 when unknown. A duration well
+' over the listed runtime is misreported (see playerEndKind), so its end is
+' unknown rather than guessed: autoplay must never cut an ending short.
+function playerUpNextRemaining(position as float, duration as float, expected as float) as float
+    if duration <= 0 then return -1
+    if expected > 0 and duration > expected * 1.25 then return -1
+    return duration - position
+end function
+
+' The Up next card shows during the last 10 s.
+function playerShowsUpNext(remaining as float) as boolean
+    return remaining > 0 and remaining <= 10
+end function
+
+' Whole seconds for the countdown, 1 to 10.
+function playerUpNextCount(remaining as float) as integer
+    n = Int(remaining)
+    if n < remaining then n += 1
+    if n < 1 then n = 1
+    if n > 10 then n = 10
+    return n
+end function
