@@ -80,6 +80,10 @@
   whose labels name a format this TV cannot decode are marked and listed
   last (or hidden, per setting); the probe also checks MKV audio. Story:
   StreamsScreen__Unsupported.
+- Release 2.0.7 (D33): `rsg_version=1.3`, roAppMemoryMonitor, no
+  `InitClientCertificates`. `device:check --release` 13/13 green on the
+  Hisense TV (OS 15.3.4). Owner: set minimum firmware 15.1 in the Developer
+  Dashboard, confirm the Dev ID, then upload `out/release/Stroku-2.0.7.pkg`.
 
 ## Open work
 
