@@ -552,3 +552,23 @@ DTS answers can change with the connected sound system. HDR10 on a non-HDR
 screen is not flagged (it plays tone-mapped), only Dolby Vision without an
 HDR layer. Next episode and autoplay pick by list position, which now
 follows the marked order.
+
+## D33. Channel Store certification: RSG 1.3 and the memory monitor
+
+Status: Accepted
+Date: 2026-10-18
+Context: Static analysis of the 2.0.6 package failed with two errors: the
+manifest must declare `rsg_version=1.3`, and RSG 1.3 needs the store's
+minimum firmware set to 15.1. Roku blocks uploads without both from
+2026-10-01, and also flags channels that skip the roAppMemoryMonitor API.
+Decision: The manifest declares `rsg_version=1.3` (no code change: 1.3 keeps
+the observer model) and drops the deprecated `subtitle` key. Main creates
+roAppMemoryMonitor, enables memory warnings, logs the channel limit, and turns
+on lite mode (D28) on the first warning; the roDeviceInfo low-memory event
+stays for devices without the monitor. KFetch no longer calls
+`InitClientCertificates`, which only matters for Roku's own client
+certificate. The minimum firmware is set in the Developer Dashboard by the
+owner.
+Consequences: Devices below Roku OS 15.1 keep their installed version and
+get no updates. The "title contains Roku" warnings come from the name
+Stroku and stay.

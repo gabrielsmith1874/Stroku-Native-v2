@@ -1,12 +1,11 @@
 title=Stroku
-subtitle=Stremio add-ons on Roku
 major_version=2
 minor_version=0
 build_version=6
 splash_color=#0B0A14
 splash_min_time=0
 ui_resolutions=fhd
-rsg_version=1.2
+rsg_version=1.3
 supports_deep_linking=1
 supports_media_types=movie,episode,series
 requires_mkv=1

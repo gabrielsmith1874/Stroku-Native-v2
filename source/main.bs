@@ -16,10 +16,17 @@ sub Main(args as object)
     globalNode.addField("setupAddress", "string", false)
     globalNode.addField("kitLite", "boolean", false)
     ' Roku warns before it kills a channel for memory; lite mode lightens the
-    ' screens built after that.
+    ' screens built after that. roAppMemoryMonitor is required for
+    ' certification (D33); the general-memory event covers devices without it.
     deviceInfo = CreateObject("roDeviceInfo")
     deviceInfo.SetMessagePort(port)
     deviceInfo.EnableLowGeneralMemoryEvent(true)
+    monitor = CreateObject("roAppMemoryMonitor")
+    if monitor <> invalid
+        monitor.SetMessagePort(port)
+        enabled = monitor.EnableMemoryWarningEvent(true)
+        print "[app] memory: warnings=" + FormatJson(enabled) + " limit=" + FormatJson(monitor.GetChannelMemoryLimit()) + " available=" + FormatJson(monitor.GetChannelAvailableMemory()) + " used=" + FormatJson(monitor.GetMemoryLimitPercent()) + "%"
+    end if
     ' The server starts before the shell so it can announce the address.
     server = setupStart(port)
     if server <> invalid then globalNode.setupAddress = server.url
@@ -36,6 +43,12 @@ sub Main(args as object)
             setupHandle(msg, server, globalNode)
         else if t = "roSGScreenEvent" and msg.isScreenClosed()
             exit while
+        else if t = "roAppMemoryNotificationEvent"
+            info = msg.GetInfo()
+            percent = invalid
+            if type(info) = "roAssociativeArray" then percent = info.memoryUsagePercent
+            print "[app] memory warning: " + FormatJson(percent) + "% of the channel limit; lite mode on"
+            globalNode.kitLite = true
         else if t = "roDeviceInfoEvent"
             level = ""
             info = msg.GetInfo()
