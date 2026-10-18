@@ -9,6 +9,7 @@ sub init()
     m.addon = m.top.findNode("addon")
     m.facts = m.top.findNode("facts")
     m.factNodes = []
+    m.warnNodes = []
 end sub
 
 sub layout()
@@ -37,7 +38,9 @@ sub layout()
     m.addon.translation = [x, 56]
 
     m.facts.removeChildren(m.factNodes)
+    m.facts.removeChildren(m.warnNodes)
     m.factNodes = []
+    m.warnNodes = []
     fx = 0
     for each fact in [["seeds", item.seeds], ["size", item.size], ["tracker", item.tracker]]
         if fact[1] <> ""
@@ -54,6 +57,18 @@ sub layout()
             fx += 30 + label.localBoundingRect().width + 28
         end if
     end for
+    ' A format this TV likely cannot decode (D32).
+    if kitDefault(item.unsupported, "") <> ""
+        icon = m.facts.createChild("KIcon")
+        icon.icon = "alert"
+        icon.size = 22
+        icon.translation = [fx, 3]
+        label = m.facts.createChild("KText")
+        label.variant = "captionStrong"
+        label.text = kitTrFormat("streams.cantPlay", [item.unsupported])
+        label.translation = [fx + 30, 0]
+        m.warnNodes = [icon, label]
+    end if
     m.facts.translation = [x, 88]
     paint()
 end sub
@@ -74,6 +89,11 @@ sub paint()
     for each n in m.factNodes
         n.tone = muted
     end for
+    for each n in m.warnNodes
+        n.tone = "danger"
+    end for
+    m.top.opacity = 1
+    if not f and m.warnNodes.count() > 0 then m.top.opacity = 0.6
     s = 1.0
     if f then s = 1.015
     kitAnimate(m.top, "scale", [s, s], { duration: kitTheme().motion.fast })

@@ -76,6 +76,10 @@
   are repaired on library load.
 - Autoplay (D31): Up next card in the last 10 s, Player setting on by
   default. Story: PlayerUpNext.
+- Stream format filter (D32, branch `feat/stream-format-filter`): streams
+  whose labels name a format this TV cannot decode are marked and listed
+  last (or hidden, per setting); the probe also checks MKV audio. Story:
+  StreamsScreen__Unsupported.
 
 ## Open work
 
@@ -117,6 +121,10 @@
    Autoplay (D31, same branch): near the end of an episode the Up next card
    takes focus, counts down, and the next episode's stream starts; Cancel
    and Back keep watching; turning the setting off restores the old end.
+   Format filter (D32): check the `[app] decode caps:` console line on the
+   TV; launch with `debug=lowcaps` and confirm HEVC/4K streams are marked
+   and a DTS file shows the audio warning. User report: AOC Roku TV
+   34S5195 played almost nothing on the old app.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -181,7 +189,8 @@ keys or playback):
 2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
 Stremio-compatible `state.watched` with self-repair of damaged library
 items (D30), and autoplay with an Up next card (D31), all from user emails,
-committed separately on `feat/addon-catalogs`.
+committed separately on `feat/addon-catalogs`. Then the stream format filter (D32) on
+`feat/stream-format-filter`, cut from it.
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
 phone stream. Memory, launch time, subtitle, reconnect, and end-detection

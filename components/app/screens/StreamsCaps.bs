@@ -1,0 +1,50 @@
+' StreamsScreen's view of what this TV decodes (same component scope; D32).
+' The firmware answers for this device, so no model list is kept. Stories
+' assume a TV that has it all unless params carry `caps`; debug=lowcaps
+' pretends to be a basic H.264-only Roku.
+
+function deviceCaps() as object
+    if m.caps <> invalid then return m.caps
+    if kitDebugFlag("lowcaps")
+        m.caps = { hevc: false, hevc10: false, uhd: false, av1: false, dv: false, dts: false, truehd: false, eac3: false }
+    else if m.p.caps <> invalid
+        m.caps = m.p.caps
+    else if kitDebugFlag("story")
+        m.caps = { hevc: true, hevc10: true, uhd: true, av1: true, dv: true, dts: true, truehd: true, eac3: true }
+    else
+        di = CreateObject("roDeviceInfo")
+        display = di.GetDisplayProperties()
+        m.caps = {
+            hevc: canVideo(di, { Codec: "hevc", Profile: "main", Level: "4.1" }),
+            hevc10: canVideo(di, { Codec: "hevc", Profile: "main 10", Level: "4.1" }),
+            uhd: canVideo(di, { Codec: "hevc", Profile: "main", Level: "5.1" }) or canVideo(di, { Codec: "mpeg4 avc", Profile: "high", Level: "5.1" }),
+            av1: canVideo(di, { Codec: "av1" }),
+            dv: display <> invalid and kitIsTrue(display.DolbyVision),
+            dts: canAudio(di, "dts"),
+            truehd: canAudio(di, "truehd"),
+            eac3: canAudio(di, "eac3")
+        }
+        print "[app] decode caps: " + FormatJson(m.caps)
+    end if
+    return m.caps
+end function
+
+function canVideo(di as object, q as object) as boolean
+    q.Container = "mkv"
+    answer = di.CanDecodeVideo(q)
+    return answer <> invalid and kitIsTrue(answer.result)
+end function
+
+function canAudio(di as object, codec as string) as boolean
+    answer = di.CanDecodeAudio({ Codec: codec, Container: "mkv" })
+    return answer <> invalid and kitIsTrue(answer.result)
+end function
+
+' An audio codec from the file probe: the caps answer when they cover it, so
+' debug=lowcaps applies, else the device's.
+function audioSupported(codec as string) as boolean
+    if codec = "" then return true
+    caps = deviceCaps()
+    if caps.DoesExist(codec) then return caps[codec]
+    return canAudio(CreateObject("roDeviceInfo"), codec)
+end function

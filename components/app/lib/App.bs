@@ -1,6 +1,7 @@
 ' One import for Stroku's pure app libraries (each unit tested in tests/unit).
 import "pkg:/components/app/lib/Catalogs.bs"
 import "pkg:/components/app/lib/StreamParse.bs"
+import "pkg:/components/app/lib/StreamFormats.bs"
 import "pkg:/components/app/lib/MediaProbe.bs"
 import "pkg:/components/app/lib/RealDebrid.bs"
 import "pkg:/components/app/lib/Addons.bs"

@@ -71,3 +71,20 @@ end function
 function test_probe_trace_lists_walked_elements() as string
     return assertEqual(Left(mediaProbeTrace(probeBytes(probeFixtures().hevc6)), 34), "1a45dfa3@0 18538067@16 1549a966@28", "trace")
 end function
+
+function test_probe_reads_the_first_audio_codec() as string
+    err = assertEqual(mediaProbeMkv(probeBytes(probeFixtures().hevc6)).audio, "aac", "A_AAC")
+    if err <> "" then return err
+    ' Same header with A_DTS in place of A_AAC (both five bytes).
+    dts = probeFixtures().hevc6.Replace("415f414143", "415f445453")
+    return assertEqual(mediaProbeMkv(probeBytes(dts)).audio, "dts", "A_DTS")
+end function
+
+function test_audio_codec_names() as string
+    pairs = [["A_DTS/LOSSLESS", "dts"], ["A_TRUEHD", "truehd"], ["A_EAC3", "eac3"], ["A_AC3", "ac3"], ["A_AAC/MPEG4/LC", "aac"], ["A_OPUS", "opus"], ["A_FLAC", "flac"], ["A_VORBIS", "vorbis"], ["A_MS/ACM", ""]]
+    for each p in pairs
+        err = assertEqual(mediaProbeAudioCodec(p[0]), p[1], p[0])
+        if err <> "" then return err
+    end for
+    return ""
+end function

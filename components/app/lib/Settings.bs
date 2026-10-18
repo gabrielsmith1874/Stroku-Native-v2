@@ -19,6 +19,7 @@ function settingsChoice(id as string) as dynamic
         preset: { key: "subtitleRenderMode", values: ["Below video", "Native"], prefix: "subtitle.preset" },
         position: { key: "subtitlePosition", values: ["Bottom bar", "Low", "Higher"], prefix: "subtitle.position" },
         style: { key: "subtitleStyle", values: ["Box", "Bar", "Outline", "Shadow"], prefix: "subtitle.style" },
+        unsupported: { key: "unsupportedStreams", values: ["Mark", "Hide", "Show"], prefix: "streams.filter" },
         font: { key: "subtitleFont", values: ["Default", "Sans Serif Proportional", "Serif Proportional", "Casual", "Small Caps"], prefix: "subtitle.font" }
     }
     return table[id]
@@ -93,6 +94,7 @@ function settingsRows(section as string, ctx as object) as object
         autoplay = settingsRow("autoplay", "settings.player.autoplay", "toggle", "", "settings.player.autoplay.hint")
         autoplay.on = p.autoplayNextEpisode = "true"
         rows.push(autoplay)
+        rows.push(settingsChoiceRow("unsupported", "settings.player.unsupported", p))
         rows.push(settingsHeader("settings.player.header.subtitles"))
         rows.push(settingsChoiceRow("defaultLanguage", "settings.player.defaultLanguage", p))
         for each id in ["style", "textSize", "textColor", "background", "outlineColor"]

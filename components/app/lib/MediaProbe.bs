@@ -4,8 +4,9 @@
 ' tests/unit/MediaProbe.test.brs.
 
 ' {codec: hevc | avc | av1 | vp9 | other, profile, level ("6.0"), levelTenths,
-' width, height, bitDepth} for the first video track, or invalid when the
-' bytes are not MKV or end before the track list.
+' width, height, bitDepth, audio} for the first video track, with the first
+' audio track's codec (mediaProbeAudioCodec), or invalid when the bytes are
+' not MKV or end before a video track.
 function mediaProbeMkv(b as object) as object
     n = b.count()
     if n < 4 or b[0] <> &h1A or b[1] <> &h45 or b[2] <> &hDF or b[3] <> &hA3 then return invalid
@@ -28,23 +29,40 @@ function mediaProbeMkv(b as object) as object
 end function
 
 function mediaProbeTracks(b as object, start as dynamic, finish as dynamic) as object
+    info = invalid
+    audio = ""
     p = start
     while p < finish
         el = mediaProbeElement(b, p)
-        if el = invalid then return invalid
+        if el = invalid then exit while
         if el.id = &hAE
-            info = mediaProbeTrack(b, el.data, mediaProbeEnd(el, b.count()))
-            if info <> invalid then return info
+            t = { type: 0, codecId: "", priv: -1, privSize: 0, width: 0, height: 0, bits: 0 }
+            mediaProbeFields(b, el.data, mediaProbeEnd(el, b.count()), t)
+            if t.type = 1 and info = invalid then info = mediaProbeVideo(b, t)
+            if t.type = 2 and audio = "" then audio = mediaProbeAudioCodec(t.codecId)
         end if
         p = el.data + el.size
     end while
-    return invalid
+    if info <> invalid then info.audio = audio
+    return info
 end function
 
-function mediaProbeTrack(b as object, start as dynamic, finish as dynamic) as object
-    t = { type: 0, codecId: "", priv: -1, privSize: 0, width: 0, height: 0, bits: 0 }
-    mediaProbeFields(b, start, finish, t)
-    if t.type <> 1 then return invalid
+' Roku's CanDecodeAudio name for an MKV audio CodecID, or "" when unknown.
+function mediaProbeAudioCodec(codecId as string) as string
+    names = { "A_DTS": "dts", "A_TRUEHD": "truehd", "A_EAC3": "eac3", "A_AC3": "ac3", "A_AAC": "aac", "A_OPUS": "opus", "A_FLAC": "flac", "A_VORBIS": "vorbis", "A_MPEG/L3": "mp3" }
+    for each id in names
+        if codecId = id or Left(codecId, Len(id) + 1) = id + "/" then return names[id]
+    end for
+    return ""
+end function
+
+' "DTS", "TrueHD", ... for messages.
+function mediaProbeAudioLabel(codec as string) as string
+    names = { dts: "DTS", truehd: "TrueHD", eac3: "Dolby Digital Plus", ac3: "Dolby Digital", aac: "AAC", opus: "Opus", flac: "FLAC", vorbis: "Vorbis", mp3: "MP3" }
+    return kitDefault(names[codec], UCase(codec))
+end function
+
+function mediaProbeVideo(b as object, t as object) as object
     info = { codec: "other", profile: "", level: "", levelTenths: 0, width: t.width, height: t.height, bitDepth: t.bits }
     q = t.priv
     if t.codecId = "V_MPEGH/ISO/HEVC" and t.privSize > 18

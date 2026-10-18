@@ -527,3 +527,28 @@ the countdown reaching 0 waits for the stream to finish.
 Consequences: The next episode can start on a different release than the
 user would pick (same list index). Device check needed: card focus, Back,
 and the move to the next stream on the TV.
+
+## D32. Judge streams against what this TV decodes
+
+Status: Accepted
+Date: 2026-10-17
+Context: A user on an AOC Roku TV (34S5195) could play almost nothing and
+asked for a format filter. Low-end Rokus often lack HEVC, 10-bit HEVC, 4K,
+AV1, Dolby Vision, or DTS/TrueHD audio, and release names say which a file
+uses. The pre-play probe (D26) only caught video, one pick at a time.
+Decision: `streamFormats` reads codec tokens from a stream's name, title,
+description, and `behaviorHints.filename`; StreamsScreen asks the firmware
+once per list (`CanDecodeVideo` for HEVC Main and Main 10 at level 4.1, 4K as
+HEVC or H.264 at level 5.1, AV1; `CanDecodeAudio` for DTS, TrueHD, E-AC3;
+`GetDisplayProperties().DolbyVision`). A Player setting, Streams this TV
+can't play, chooses Mark (default: dimmed, reason shown, listed last), Hide
+(left out, count in the title), or Show all. Hide never empties a list: if
+every stream is unsupported, all show marked with a warning. The probe also
+reads the first MKV audio track and warns, with Play anyway, when the TV
+cannot decode it. `debug=lowcaps` pretends to be an H.264-only Roku.
+Consequences: Labels are a guess, so a mislabelled stream can be marked
+wrongly; Mark keeps it reachable, and the probe still checks the real file.
+DTS answers can change with the connected sound system. HDR10 on a non-HDR
+screen is not flagged (it plays tone-mapped), only Dolby Vision without an
+HDR layer. Next episode and autoplay pick by list position, which now
+follows the marked order.

@@ -168,6 +168,10 @@ sub probeDone(info as object, detail as string)
     if mediaProbeRisky(info, canDecode)
         ' A file the TV says it cannot decode restarts it; no Play anyway.
         showProbeWarning(p.startAt, kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]), false)
+    else if not audioSupported(info.audio)
+        ' Undecodable audio plays silent or fails, but does not hang the TV (D32).
+        print "[app] probe: audio " + info.audio + " unsupported"
+        showProbeWarning(p.startAt, kitTr("streams.audioUnsupported.title"), kitTrFormat("streams.audioUnsupported.message", [mediaProbeAudioLabel(info.audio)]), true)
     else
         play(p.startAt)
     end if

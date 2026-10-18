@@ -54,7 +54,8 @@ function streamCard(s as object) as object
         quality: streamQuality(s),
         seeds: streamSeeds(meta),
         size: streamSize(meta),
-        tracker: streamTracker(meta, addon)
+        tracker: streamTracker(meta, addon),
+        unsupported: streamField(s, "strokuUnsupported")
     }
 end function
 

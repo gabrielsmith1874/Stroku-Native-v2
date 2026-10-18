@@ -3,6 +3,7 @@ import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Open.bs"
 import "pkg:/components/app/gen/Links.bs"
 import "pkg:/components/app/screens/StreamsPreflight.bs"
+import "pkg:/components/app/screens/StreamsCaps.bs"
 
 sub init()
     m.list = m.top.findNode("streams")
@@ -108,6 +109,11 @@ sub finishLookup()
         end if
     end for
     m.streams = streamDirectFirst(m.streams)
+    ' Streams this TV likely cannot play: marked and last, or hidden (D32).
+    r = streamApplyCaps(m.streams, kitDefault(m.global.settings.prefs.unsupportedStreams, "Mark"), deviceCaps())
+    m.streams = r.streams
+    m.hiddenCount = r.hidden
+    if r.allUnsupported then kitToast(kitTr("streams.allUnsupported"), { tone: "danger", icon: "alert" })
     if m.streams.count() > 0
         showList()
     else if m.lastError <> "" and m.torrentOnly = 0
@@ -127,7 +133,9 @@ sub showList()
     for each s in m.streams
         items.push(streamCard(s))
     end for
-    m.top.findNode("title").text = kitTrFormat("streams.choose", [m.streams.count()]) + "  ·  " + m.p.item.title
+    title = kitTrFormat("streams.choose", [m.streams.count()]) + "  ·  " + m.p.item.title
+    if kitDefault(m.hiddenCount, 0) > 0 then title += "  ·  " + kitTrFormat("streams.hidden", [m.hiddenCount])
+    m.top.findNode("title").text = title
     m.status.visible = false
     m.list.items = items
     m.list.visible = true
