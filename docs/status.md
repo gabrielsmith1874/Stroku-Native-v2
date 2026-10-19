@@ -163,7 +163,11 @@ keys or playback):
   KFetch task never finishes); the same stories pass when run alone, and the
   baseline (22e11e4) did not flake in two runs. Likely tied to the extra
   KFetch/cachefs work or machine load; rerun the gate, and if it recurs,
-  bisect with the emulator log (`Task worker stopped` count).
+  bisect with the emulator log (`Task worker stopped` count). Seen again on
+  2026-10-19: 2 of 6 BoardPage__Addons runs with a catalog delay patched into
+  `emu.mjs` timed out on `wait:board`, the log going quiet after the first
+  KFetch replies, before the delayed URL was requested; 0 of 10 unpatched
+  runs did.
 
 - `device:check` on the Hisense TV (1080p UI), builds 25d5d53 to ba281fb: 12
   of 13 scenarios green every run (shell, Back and exit, series and streams,
@@ -189,6 +193,11 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-19: BoardPage__Addons waits for the new `addonrows` marker before
+pressing Down, since add-on shelves appear only once their catalog answers
+(pitfalls). Branch `test/board-addons-ready`, cut from
+`feat/stream-format-filter`.
 
 2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
 Stremio-compatible `state.watched` with self-repair of damaged library
