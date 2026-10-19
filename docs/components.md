@@ -87,7 +87,7 @@ Extends `Group`. Story: `BoardPageStory`.
 | `offset` | float | `0` | Current scroll offset in px. Read-only. |
 | `scrollContainer` | boolean | `true` |  |
 
-Functions: `scrollIntoView()`, `updateVisibility()`
+Functions: `scrollIntoView()`, `scrollLag()`, `updateVisibility()`
 
 ### KShelf
 

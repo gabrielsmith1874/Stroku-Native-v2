@@ -60,6 +60,23 @@ sub kitFocusInto(node as object)
     kitScene().callFunc("focusInto", node)
 end sub
 
+' `rect` (node's scene rect) moved to where it rests once the scroll
+' containers around node settle. KScene picks from resting rects: mid-scroll a
+' row still sliding into place can look farther than a fixed button (D34).
+' A lag is in its container's parent space, so each ancestor's scale (the UI
+' scale on KScene layers) converts what was gathered below it.
+function kitRestingRect(node as object, rect as object) as object
+    dy = 0.0
+    n = node.getParent()
+    while n <> invalid
+        if n.scale <> invalid then dy *= n.scale[1]
+        if kitIsTrue(n.scrollContainer) then dy += n.callFunc("scrollLag", {})
+        n = n.getParent()
+    end while
+    if dy = 0 then return rect
+    return { x: rect.x, y: rect.y + dy, width: rect.width, height: rect.height }
+end function
+
 ' Closes the channel (KScene.exitRequested, observed by Main).
 sub kitExitApp()
     kitScene().exitRequested = true

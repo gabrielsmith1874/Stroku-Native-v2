@@ -572,3 +572,23 @@ owner.
 Consequences: Devices below Roku OS 15.1 keep their installed version and
 get no updates. The "title contains Roku" warnings come from the name
 Stroku and stay.
+
+## D34. Focus moves use resting geometry inside scroll containers
+
+Status: Accepted (extends the D11 contract kept by D18)
+Date: 2026-10-18
+Context: D9 picks the geometrically best candidate from scene rects. A key
+pressed while KScrollView still animates measured the rows mid-scroll against
+fixed controls outside it, so rapid Up on the Board picked Watch over the row
+above (see pitfalls).
+Decision: A `scrollContainer` also provides `scrollLag()`, the px its content
+still moves before the running scroll settles. `moveFocus` passes the origin
+and every candidate rect through `kitRestingRect`, which adds the lag of each
+scroll container ancestor, scaled into scene space. Candidates are not limited
+to the origin's container; only their positions change.
+Consequences: Focus moves read the layout as it will be, not as drawn.
+`focusFirst` and composites' internal moves (KShelf's own horizontal scroll)
+still use drawn rects. With `debug=focus`, `[kit] move` candidates print
+resting rects while `[kit] focus` prints drawn ones, so the two disagree
+mid-scroll by design. The Board's at-rest margin of 9 px between the row above
+and Watch stays a tested invariant in `tests/unit/Spatial.test.brs`.

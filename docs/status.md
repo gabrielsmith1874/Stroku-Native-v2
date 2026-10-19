@@ -84,6 +84,8 @@
   `InitClientCertificates`. `device:check --release` 13/13 green on the
   Hisense TV (OS 15.3.4). Owner: set minimum firmware 15.1 in the Developer
   Dashboard, confirm the Dev ID, then upload `out/release/Stroku-2.0.7.pkg`.
+- Rapid Up on the Board (D34): focus moves read resting rects inside scroll
+  containers, so Up pressed mid-scroll reaches the row above, not Watch.
 
 ## Open work
 
@@ -129,6 +131,10 @@
    TV; launch with `debug=lowcaps` and confirm HEVC/4K streams are marked
    and a DTS file shows the audio warning. User report: AOC Roku TV
    34S5195 played almost nothing on the old app.
+
+0c. Owner: sideload, then `npm run device:check -- --no-install`; the new
+   `board-rapid-up` scenario presses Up 120 to 200 ms apart (D34). Also spam Up by
+   hand from a deep Board row, and on Discover and Library.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -189,6 +195,10 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-18: Rapid Up on the Board picked Watch over the row above (mid-scroll
+rects); KScrollView `scrollLag` and resting rects in KScene (D34). Not run on
+the TV yet.
 
 2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
 Stremio-compatible `state.watched` with self-repair of damaged library

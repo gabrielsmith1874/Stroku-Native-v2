@@ -63,6 +63,15 @@ function test_first_empty() as string
     return assertEqual(kitSpatialFirst([]), -1, "empty list")
 end function
 
+function test_up_prefers_row_above_over_button_at_rest() as string
+    ' Board at rest: the first poster of a row, Watch and Save above it, and
+    ' the clipped row above ending under the buttons. The row wins by 9 px,
+    ' which only holds for settled rects (KScene adds scroll lag, D34).
+    origin = rect(162.5, 647.75, 236, 387.25)
+    cands = [rect(176, 504, 179, 52), rect(371, 504, 276, 52), rect(176, 130, 2904, 435), rect(176, 1070, 2904, 435)]
+    return assertEqual(kitSpatialPick(origin, cands, "up"), 2, "row above, not Watch")
+end function
+
 function test_down_prefers_wide_row_over_offaxis_rail() as string
     ' Hero button moving down: a shelf spans far past the screen, and a rail
     ' icon sits slightly below the button at the far left.

@@ -30,6 +30,11 @@ sub scrollIntoView(node as object)
     updateVisibility()
 end sub
 
+function scrollLag(_args as object) as float
+    if m.base = invalid then return 0
+    return (m.base[1] - m.top.offset) - m.top.translation[1]
+end function
+
 ' Marks content within one viewport above or below the visible area as in
 ' view; everything else defers its image loads. Rows that start above the
 ' viewport are `clipped` (they hide their content): a half-scrolled row reads

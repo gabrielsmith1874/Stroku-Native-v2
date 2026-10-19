@@ -27,6 +27,11 @@ cause, fix.
 - **The old repo's `.gitignore` ignores `*.md` and `*.png`.** Never copy it;
   it would silently drop docs and golden screenshots.
 
+- **AddonsPage goldens failed by 0.06% on icons only (2026-10-18).** One full
+  `npm run verify` run; the story passed alone with and without the change
+  under test, and the next full run was green. Rerun before chasing an
+  icon-only diff.
+
 - **bsc: "Cannot use reserved word 'run' as an identifier".** A Task's
   `functionName` cannot be `run`; KFetch uses `fetch`. Builtins such as `tab`
   and `pos` are reserved too; bsc reports them, so rename and move on.
@@ -190,6 +195,13 @@ cause, fix.
 - **A 9-patch cannot draw smaller than its corners plus stretch.** An 8 px
   bar with radius 4 (16 px patch) rendered as garbage; `kitFitRadius`
   returns 0 below 16 px so thin shapes draw as flat rectangles.
+- **Up pressed quickly on the Board landed on Watch instead of the row
+  above.** Cause: KScene measured scene rects while KScrollView was still
+  animating. The row above and the focused row move together, but Watch is
+  fixed, and at rest the row only wins by 9 px, so late in the 320 ms scroll
+  Watch looked closer. Fix: scroll containers report `scrollLag()` and KScene
+  picks from resting rects (D34). The emulator never hits the window: its key
+  ack spaces keys past the end of the scroll (`board-rapid-up` on the TV).
 - **Focus requests during a modal used to steal focus from it.** A page that
   opened a dialog and was then focused by the shell lost the dialog's focus.
   KScene now turns focus requests outside the open modal into the modal's

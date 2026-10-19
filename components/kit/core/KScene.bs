@@ -96,7 +96,7 @@ function moveFocus(direction as string) as boolean
         return true
     end if
 
-    origin = focusRectOf(cur)
+    origin = kitRestingRect(cur, focusRectOf(cur))
     candidates = []
     collectFocusables(scope, candidates)
     rects = []
@@ -104,7 +104,7 @@ function moveFocus(direction as string) as boolean
     for each c in candidates
         if not c.isSameNode(cur)
             others.push(c)
-            rects.push(c.sceneBoundingRect())
+            rects.push(kitRestingRect(c, c.sceneBoundingRect()))
         end if
     end for
     i = kitSpatialPick(origin, rects, direction)

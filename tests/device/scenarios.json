@@ -86,6 +86,40 @@
       ]
     },
     {
+      "name": "board-rapid-up",
+      "$comment": "Up pressed while the rows still scroll reaches the row above, not Watch (D34). Unsettled rects picked Watch about 120 to 230 ms into the outCubic scroll; the staggered sleeps put at least one Up there despite ECP latency.",
+      "params": {
+        "debug": "focus,nosync"
+      },
+      "steps": [
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:down",
+        "sleep:1200",
+        "key:down",
+        "sleep:1200",
+        "key:down",
+        "sleep:1200",
+        "key:down",
+        "sleep:1200",
+        "key:down",
+        "sleep:1200",
+        "key:up",
+        "sleep:120",
+        "key:up",
+        "sleep:160",
+        "key:up",
+        "sleep:200",
+        "key:up",
+        "sleep:1200",
+        "expect:focused=KShelf",
+        "key:up",
+        "sleep:1200",
+        "expect:focused=KButton#watch"
+      ]
+    },
+    {
       "name": "open-series-and-streams",
       "params": {
         "debug": "focus,nosync"
