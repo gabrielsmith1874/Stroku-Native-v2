@@ -64,6 +64,9 @@
   a reconnect resumes where the drop happened; a misreported duration no
   longer turns the real end into a reconnect; the default audio track is not
   re-selected when it already plays.
+- KShelf draws the focus ring and publishes `focusedItem` when its items
+  arrive or rebuild while it has focus (pitfalls). Library opens with the
+  ring on the first saved title. Story: KShelf__LateItems.
 
 - Add-on catalogs (D29, branch `feat/addon-catalogs`): signed-in accounts'
   add-ons merge after local ones (read-only on the Add-ons tab), catalog and
@@ -197,17 +200,9 @@ keys or playback):
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
   scaling (see above), and memory with many shelves are not measured.
 - Shelf cards are created lazily but never recycled.
-- A KShelf that gets focus before its items arrive draws no ring until the
-  next key (pitfalls). Discover search results avoid it (D35); other pages
-  that focus a row while it loads are not audited. A KShelf fix (with a
-  `KShelf__LateItems` story) is uncommitted in worktree
-  `.claude/worktrees/brave-leakey-c32fa9`, which was cut from 1cfc430, not
-  from this branch's base.
-- `BoardPage__AddonsStory` flaked once on `fix/discover-clear-search`
-  (`channel-row` showed the News - TV row) and passed on rerun: add-on shelves
-  exist only once their catalog answers, and the story pressed Down right
-  after `wait:board`. A fix (an `addonrows` marker) is uncommitted on
-  `test/board-addons-ready`.
+- The KShelf ring fix (focus on build) has not run on the TV; owner:
+  sideload, then `npm run device:check -- --no-install` and open Library to
+  see the ring on the first saved title without a key press.
 - Phone streaming (Stroku Server, D23): the Android app streams a
   public-domain torrent with Range seeks on an emulator; Roku discovery,
   pairing, and playback through a phone are not tested on hardware.
@@ -217,6 +212,15 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-19: KShelf focused before its items arrive (or rebuilt while
+focused) drew no ring until the next key; fixed in KShelf, KGrid
+`appendItems` hardened the same way. Audit: Library focused its empty
+`saved` shelf and Discover its empty first result row (both goldens now
+show the ring), Board only on a cached row replaced by a longer or shorter
+answer, Calendar (KList) and Discover's grid were fine. One full shots run
+crashed BoardPage with a KFetch rendezvous timeout under machine load; it
+passed alone. Not run on the TV.
 
 2026-10-19: BoardPage__Addons waits for the new `addonrows` marker before
 pressing Down, since add-on shelves appear only once their catalog answers

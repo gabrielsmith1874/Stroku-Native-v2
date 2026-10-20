@@ -35,9 +35,15 @@ sub build()
     overhang = 40
     m.top.clippingRect = [-overhang, -overhang, m.top.viewportWidth + 2000, m.top.height + overhang * 2]
     m.offset = 0
-    i = m.top.focusIndex
-    if i >= m.items.count() then m.top.focusIndex = 0
-    updateWindow()
+    ' An unchanged focusIndex fires no onFocusIndex, so a row that already
+    ' has focus (focused while empty, or rebuilt under the user) publishes
+    ' here, once.
+    if m.top.focusIndex >= m.items.count() and m.top.focusIndex <> 0
+        m.top.focusIndex = 0
+    else
+        updateWindow()
+        publishFocusedItem()
+    end if
 end sub
 
 sub ensureCards(count as integer)
@@ -49,6 +55,7 @@ sub ensureCards(count as integer)
         card.height = m.top.itemHeight
         card.item = m.items[i]
         card.translation = [i * stride, 0]
+        card.focused = m.hasFocus and i = m.top.focusIndex
         m.cards.push(card)
     end for
 end sub
