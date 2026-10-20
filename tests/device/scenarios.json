@@ -386,7 +386,7 @@
     },
     {
       "name": "search-titles",
-      "$comment": "Types \"matrix\" with ECP literal keys (as the Roku mobile app does), submits with Play, and expects Cinemeta results in Discover.",
+      "$comment": "Types \"matrix\" with ECP literal keys (as the Roku mobile app does), submits with Play, and expects Cinemeta results in Discover. Back inside the results returns to the filters (D35); Back again goes to Board.",
       "params": {
         "debug": "focus,nosync"
       },
@@ -414,8 +414,53 @@
         "expect:text=Results for matrix",
         "expect:focused=KShelf#rowMovie",
         "key:back",
+        "sleep:1500",
+        "expect:focused=KChip#chipType",
+        "expect:text=Movie - Popular",
+        "key:back",
         "sleep:1000",
         "expect:focused=KButton#watch"
+      ]
+    },
+    {
+      "name": "search-clear-chip",
+      "$comment": "Clear search beside the results (D35): Up from the first row reaches it, OK brings back the filters and grid.",
+      "params": {
+        "debug": "focus,nosync"
+      },
+      "steps": [
+        "launch",
+        "wait:board",
+        "sleep:1500",
+        "key:left",
+        "sleep:600",
+        "key:up",
+        "sleep:500",
+        "key:ok",
+        "sleep:1000",
+        "expect:focused=KKeyboard",
+        "key:Lit_m",
+        "key:Lit_a",
+        "key:Lit_t",
+        "key:Lit_r",
+        "key:Lit_i",
+        "key:Lit_x",
+        "sleep:500",
+        "key:play",
+        "waitnew:discover",
+        "sleep:1500",
+        "expect:text=Results for matrix",
+        "expect:focused=KShelf#rowMovie",
+        "key:up",
+        "sleep:700",
+        "expect:focused=KChip#chipClear",
+        "key:ok",
+        "waitnew:discover",
+        "sleep:1500",
+        "expect:focused=KChip#chipType",
+        "key:down",
+        "sleep:700",
+        "expect:focused=KGrid"
       ]
     },
     {

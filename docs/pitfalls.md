@@ -80,6 +80,13 @@ cause, fix.
 
 ## SceneGraph / BrightScript
 
+- **A KShelf focused before its items arrive shows no ring.** Search results
+  rendered without a focus ring until the first key. `initialFocus` named the
+  still-empty, hidden row, so KScene focused it before `items` was set;
+  `ensureCards` builds cards without `focused`, and the later `kitFocusInto`
+  was a no-op on the same node. Keep focus on a visible control until the
+  row has items (D35 uses the Clear search chip), so arriving focus is a real
+  change. The KShelf gap itself is still open (status).
 - **Remote keys do nothing on a Roku but work in the emulator.** Assumed
   cause first: a device may not call a base component's `onKeyEvent` for a
   subclass (brs-engine does). Not proven; the real cause turned out to be
