@@ -93,9 +93,19 @@
   chip beside the results, and Back inside the results, return Discover to
   its filters and grid. Story: DiscoverPage__Search (`cleared` shot).
 
+- Settings survive a relaunch on the TV: every stored preference (language,
+  subtitle look, scale) used to read back as its default on devices
+  (pitfalls: AA keys lowercased). Season tabs scroll to the active season
+  when they outgrow the screen (D36).
+
 ## Open work
 
-0. Owner: sideload this branch, then on the TV (2026-10-09 reports): check
+0. Owner: sideload this branch, then `npm run device:check -- --no-install`;
+   `settings-language-persists` must pass (failed on build 761fd6f: the
+   registry held Spanish, the UI came back in English). Open a series with
+   10+ seasons, press Right through the season tabs and Left/Right in the
+   episode list: the active season stays on screen, edge tabs are clipped
+   at x 120 and 1800, and the focus ring sits on the active tab. Then (2026-10-09 reports): check
    `r2d2_bitmaps` (port 8080) on the Board and in the player against the
    91.7 MB measured before; a second launch shows Board rows at once;
    built-in subtitles on a "multi sub" release; a drop mid-episode resumes
@@ -240,6 +250,10 @@ Stremio-compatible `state.watched` with self-repair of damaged library
 items (D30), and autoplay with an Up next card (D31), all from user emails,
 committed separately on `feat/addon-catalogs`. Then the stream format filter (D32) on
 `feat/stream-format-filter`, cut from it.
+
+2026-10-11: TV reports: language reset on relaunch (all prefs did, device
+only; reproduced over ECP) and season tabs running off screen with 10+
+seasons. Fixed in Prefs and KTabs (D36); both need the TV after a sideload.
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
 phone stream. Memory, launch time, subtitle, reconnect, and end-detection

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Horizontal tab bar with a sliding underline. One focus target (composite): left/right change the tab immediately and fire `changed`. -->
+<!-- @doc Horizontal tab bar with a sliding underline. One focus target (composite): left/right change the tab immediately and fire `changed`. With `viewportWidth` set, a row wider than it is clipped and scrolls to keep the active tab in view. -->
 <component name="KTabs" extends="Group">
     <interface>
         <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
@@ -10,14 +10,19 @@
         <field id="index" type="integer" value="0" onChange="onIndex" />
         <!-- Fires with the new tab id. -->
         <field id="changed" type="string" alwaysNotify="true" />
+        <!-- Visible width in px; 0 lets the row grow without clipping. -->
+        <field id="viewportWidth" type="float" value="0" onChange="build" />
         <field id="composite" type="boolean" value="true" />
         <function name="focusRect" />
         <function name="focusEnter" />
     </interface>
     <children>
+        <!-- Outside the scrolling group: it stays put, so it anchors focusRect. -->
         <KBox id="track" height="2" radius="0" color="border" />
-        <KBox id="pill" radius="22" color="" />
-        <Group id="labels" />
-        <KBox id="underline" height="4" radius="0" color="accent" />
+        <Group id="kitTabsContent">
+            <KBox id="pill" radius="22" color="" />
+            <Group id="labels" />
+            <KBox id="underline" height="4" radius="0" color="accent" />
+        </Group>
     </children>
 </component>
