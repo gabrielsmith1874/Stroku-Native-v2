@@ -64,10 +64,6 @@
   a reconnect resumes where the drop happened; a misreported duration no
   longer turns the real end into a reconnect; the default audio track is not
   re-selected when it already plays.
-- KShelf draws the focus ring and publishes `focusedItem` when its items
-  arrive or rebuild while it has focus (pitfalls). Library opens with the
-  ring on the first saved title. Story: KShelf__LateItems.
-
 - Add-on catalogs (D29, branch `feat/addon-catalogs`): signed-in accounts'
   add-ons merge after local ones (read-only on the Add-ons tab), catalog and
   meta add-ons are accepted, add-on catalogs add Board rows and Discover
@@ -92,20 +88,34 @@
 - Clear search (D35, branch `fix/discover-clear-search`): a Clear search
   chip beside the results, and Back inside the results, return Discover to
   its filters and grid. Story: DiscoverPage__Search (`cleared` shot).
-
+- KShelf draws the focus ring and publishes `focusedItem` when its items
+  arrive or rebuild while it has focus (pitfalls). Library opens with the
+  ring on the first saved title. Story: KShelf__LateItems.
 - Settings survive a relaunch on the TV: every stored preference (language,
   subtitle look, scale) used to read back as its default on devices
-  (pitfalls: AA keys lowercased). Season tabs scroll to the active season
-  when they outgrow the screen (D36).
+  (pitfalls: AA keys lowercased; lint `aa-key-case`). Season tabs scroll to
+  the active season when they outgrow the screen (D36).
+- Next release: branch `chore/next-release` is 2.0.7 plus
+  `fix/board-rapid-up`, `fix/discover-clear-search`,
+  `test/board-addons-ready`, `fix/kshelf-late-items` and
+  `fix/prefs-and-season-tabs`. The manifest still says 2.0.7.
 
 ## Open work
 
-0. Owner: sideload this branch, then `npm run device:check -- --no-install`;
-   `settings-language-persists` must pass (failed on build 761fd6f: the
-   registry held Spanish, the UI came back in English). Open a series with
-   10+ seasons, press Right through the season tabs and Left/Right in the
-   episode list: the active season stays on screen, edge tabs are clipped
-   at x 120 and 1800, and the focus ring sits on the active tab. Then (2026-10-09 reports): check
+0. Next release (`chore/next-release`), nothing of it run on the TV yet.
+   Owner: sideload, then `npm run device:check -- --no-install`. New or
+   changed scenarios: `board-rapid-up` (Up 120 to 200 ms apart, D34),
+   `search-titles` (Back from results lands on the Type chip) and
+   `search-clear-chip` (D35), `settings-language-persists` (failed on build
+   761fd6f: the registry held Spanish, the UI came back in English). By
+   hand: spam Up from a deep Board row and on Discover and Library; Library
+   opens with the ring on the first saved title; on a series with 10+
+   seasons, Right through the season tabs and Left/Right in the episode list
+   keep the active season on screen, edge tabs clip at x 120 and 1800, and
+   the ring sits on the active tab. Then bump the manifest above the version
+   live in the store and package (`docs/release.md`).
+
+0a. Owner (2026-10-09 reports): check
    `r2d2_bitmaps` (port 8080) on the Board and in the player against the
    91.7 MB measured before; a second launch shows Board rows at once;
    built-in subtitles on a "multi sub" release; a drop mid-episode resumes
@@ -147,14 +157,6 @@
    TV; launch with `debug=lowcaps` and confirm HEVC/4K streams are marked
    and a DTS file shows the audio warning. User report: AOC Roku TV
    34S5195 played almost nothing on the old app.
-
-0c. Owner: sideload, then `npm run device:check -- --no-install`; the new
-   `board-rapid-up` scenario presses Up 120 to 200 ms apart (D34). Also spam Up by
-   hand from a deep Board row, and on Discover and Library.
-0d. Owner: sideload `fix/discover-clear-search`, then
-   `npm run device:check -- --no-install`: `search-titles` now expects Back
-   from the results to land on the Type chip, and the new `search-clear-chip`
-   presses Up to the chip and OK. Neither has run on the TV yet.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -222,6 +224,10 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-19: Combined the open fix branches into `chore/next-release`. The
+2026-10-11 work (prefs, season tabs) had never been committed; it is now
+`fix/prefs-and-season-tabs`, its decision renumbered D29 to D36.
 
 2026-10-19: KShelf focused before its items arrive (or rebuilt while
 focused) drew no ring until the next key; fixed in KShelf, KGrid
