@@ -320,7 +320,7 @@ Extends `Group`. Story: `KListStory`.
 
 ### KTabs
 
-Horizontal tab bar with a sliding underline. One focus target (composite): left/right change the tab immediately and fire `changed`.
+Horizontal tab bar with a sliding underline. One focus target (composite): left/right change the tab immediately and fire `changed`. With `viewportWidth` set, a row wider than it is clipped and scrolls to keep the active tab in view.
 
 Extends `Group`. Story: `KChipStory`.
 
@@ -330,6 +330,7 @@ Extends `Group`. Story: `KChipStory`.
 | `tabs` | array |  | Array of {id, text}. |
 | `index` | integer | `0` | Index of the active tab. |
 | `changed` | string |  | Fires with the new tab id. |
+| `viewportWidth` | float | `0` | Visible width in px; 0 lets the row grow without clipping. |
 | `composite` | boolean | `true` |  |
 
 Functions: `focusRect()`, `focusEnter()`

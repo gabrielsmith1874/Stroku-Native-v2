@@ -5,7 +5,9 @@ sub init()
     m.pill = m.top.findNode("pill")
     m.labels = m.top.findNode("labels")
     m.underline = m.top.findNode("underline")
+    m.content = m.top.findNode("kitTabsContent")
     m.items = []
+    m.offset = 0
     m.hasFocus = false
     m.top.observeField("focusedChild", "onFocusChange")
 end sub
@@ -27,8 +29,13 @@ sub build()
         m.items.push(label)
         x += w + 8
     end for
+    m.contentWidth = x - 8
+    vw = m.top.viewportWidth
     m.track.width = x
+    if vw > 0 and x > vw then m.track.width = vw
     m.track.translation = [0, 58]
+    ' The pill and underline sit inside y 6..60; the margin keeps text descenders.
+    if vw > 0 then m.top.clippingRect = [0, -8, vw, 76] else m.top.clippingRect = [0, 0, 0, 0]
     onIndex()
 end sub
 
@@ -57,13 +64,38 @@ sub onIndex()
     kitAnimate(m.pill, "translation", [cur.tabX, 6], { duration: kitTheme().motion.fast })
     m.underline.width = cur.tabW - 24
     kitAnimate(m.underline, "translation", [cur.tabX + 12, 56])
+    scrollToActive(cur)
+end sub
+
+' Reveal scrolling, as in KShelf: the row moves only when the active tab would
+' leave the viewport, and the next tab keeps peeking so more seasons read as
+' more.
+sub scrollToActive(cur as object)
+    vw = m.top.viewportWidth
+    offset = 0
+    if vw > 0 and m.contentWidth > vw
+        peek = 80
+        offset = m.offset
+        if cur.tabX - peek < offset then offset = cur.tabX - peek
+        if cur.tabX + cur.tabW + peek > offset + vw then offset = cur.tabX + cur.tabW + peek - vw
+        offset = kitClamp(offset, 0, m.contentWidth - vw)
+        ' The emulator ignores clippingRect, so tabs wholly outside the
+        ' viewport are hidden to keep goldens honest (docs/pitfalls.md).
+        for each t in m.items
+            t.visible = t.tabX + t.tabW > offset and t.tabX < offset + vw
+        end for
+    end if
+    if offset = m.offset then return
+    m.offset = offset
+    kitAnimate(m.content, "translation", [-offset, 0])
 end sub
 
 function focusRect(_args as object) as object
     i = m.top.index
     if i < 0 or i >= m.items.count() then return m.top.sceneBoundingRect()
     r = m.top.sceneBoundingRect()
-    return { x: r.x + m.items[i].tabX, y: r.y, width: m.items[i].tabW, height: 60 }
+    x = m.track.sceneBoundingRect().x + m.items[i].tabX - m.offset
+    return { x: x, y: r.y, width: m.items[i].tabW, height: 60 }
 end function
 
 sub focusEnter(_args as object)

@@ -62,11 +62,14 @@ sub prefSetJson(key as string, value as dynamic)
     prefSet(key, FormatJson(value))
 end sub
 
-' Every preference with its stored or default value.
+' Every preference with its stored or default value. Iterates the registry's
+' own key list: on devices, keys iterated from an AA literal come back
+' lowercased and registry keys are case sensitive (docs/pitfalls.md).
 function prefsAll() as object
-    out = {}
-    for each key in prefsDefaults()
-        out[key] = prefGet(key)
+    out = prefsDefaults()
+    section = prefsSection()
+    for each key in section.GetKeyList()
+        if out.DoesExist(key) then out[key] = section.Read(key)
     end for
     return out
 end function

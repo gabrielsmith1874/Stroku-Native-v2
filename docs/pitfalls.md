@@ -164,6 +164,17 @@ cause, fix.
 - **`SortBy` with a camelCase key does nothing in brs-cli.** The emulator
   looks the key up case-sensitively against lowercased AA keys, so the array
   stays in insertion order. Use all-lowercase field names as sort keys.
+- **Every setting reverted to its default on relaunch (TV only).**
+  `prefsAll()` iterated `for each key in prefsDefaults()` and read the
+  registry with those keys. Writes used string-literal keys and landed (ECP
+  `/query/registry/dev` showed them), and string-literal reads such as the
+  Stremio key worked. Inferred cause: on devices the keys iterated from an
+  unquoted AA literal come back lowercased (`interfacelanguage`) and
+  registry keys are case sensitive; confirmed once
+  `settings-language-persists` passes. The unit test passed in brs-cli
+  before the fix, so only the TV catches it. `prefsAll()` now walks
+  `GetKeyList()`; lint `aa-key-case` flags `for each` over a function
+  returning mixed-case literal keys.
 - **Fixed sleeps race fetches in stories.** The emulator loads images on the
   render thread, so a task reply can land seconds late and a `sleep` passes
   or fails by luck. Have the component print a `kitReady` marker when the

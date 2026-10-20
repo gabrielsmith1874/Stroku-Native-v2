@@ -64,10 +64,19 @@
   a reconnect resumes where the drop happened; a misreported duration no
   longer turns the real end into a reconnect; the default audio track is not
   re-selected when it already plays.
+- Settings survive a relaunch on the TV: every stored preference (language,
+  subtitle look, scale) used to read back as its default on devices
+  (pitfalls: AA keys lowercased). Season tabs scroll to the active season
+  when they outgrow the screen (D29).
 
 ## Open work
 
-0. Owner: sideload this branch, then on the TV (2026-10-09 reports): check
+0. Owner: sideload this branch, then `npm run device:check -- --no-install`;
+   `settings-language-persists` must pass (failed on build 761fd6f: the
+   registry held Spanish, the UI came back in English). Open a series with
+   10+ seasons, press Right through the season tabs and Left/Right in the
+   episode list: the active season stays on screen, edge tabs are clipped
+   at x 120 and 1800, and the focus ring sits on the active tab. Then (2026-10-09 reports): check
    `r2d2_bitmaps` (port 8080) on the Board and in the player against the
    91.7 MB measured before; a second launch shows Board rows at once;
    built-in subtitles on a "multi sub" release; a drop mid-episode resumes
@@ -147,6 +156,10 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-11: TV reports: language reset on relaunch (all prefs did, device
+only; reproduced over ECP) and season tabs running off screen with 10+
+seasons. Fixed in Prefs and KTabs (D29); both need the TV after a sideload.
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
 phone stream. Memory, launch time, subtitle, reconnect, and end-detection

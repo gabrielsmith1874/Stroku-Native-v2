@@ -450,3 +450,20 @@ Consequences: Lite devices lose motion and three Board rows. Its effect is
 measured on the FHD test TV with `debug=lite` (r2d2_bitmaps); real 512 MB
 behavior stays unverified.
 
+## D29. KTabs scroll to the active tab inside `viewportWidth`
+
+Status: Accepted
+Date: 2026-10-11
+Context: A series with ten or more seasons made the season tabs run past
+the right edge of the screen, so the active season was off screen while
+Left/Right in the episode list changed it.
+Decision: KTabs takes `viewportWidth` (0 keeps the old unbounded row). When
+the row is wider, it clips with `clippingRect` and reveal-scrolls like
+KShelf: it moves only when the active tab would leave the viewport, with
+80 px of the neighbor peeking. Tabs wholly outside are hidden, since the
+emulator ignores `clippingRect`. The baseline track stays outside the
+scrolling group and anchors `focusRect`. SeriesScreen uses 1680, the
+episode list width.
+Consequences: Goldens show at most one partly visible tab spilling past each
+edge, which a device clips. The focus ring position under scroll is checked
+only on the TV.

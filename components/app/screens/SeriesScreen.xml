@@ -15,7 +15,7 @@
             <!-- Two lines end above the season tabs at y 380; a third ran into them on the TV. -->
             <KText id="description" variant="body" tone="textMuted" translation="[0, 214]" width="1100" wrap="true" maxLines="2" lineSpacing="6" />
         </Group>
-        <KTabs id="seasons" translation="[120, 380]" />
+        <KTabs id="seasons" translation="[120, 380]" viewportWidth="1680" />
         <!-- Three whole rows fit the 600 px viewport (3 x 188 + 2 x 12); at 196 the third was cut off and hidden. -->
         <KList id="episodes" translation="[120, 470]" width="1680" rowHeight="188" gap="12" viewportHeight="600" itemComponent="EpisodeRow" />
         <KStatus id="status" translation="[410, 380]" visible="false" />
