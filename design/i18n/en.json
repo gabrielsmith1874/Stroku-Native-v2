@@ -156,6 +156,7 @@
   "discover.catalog.featured": "Featured",
   "discover.catalog.new": "New",
   "discover.catalog.popular": "Popular",
+  "discover.clearSearch": "Clear search",
   "discover.empty": "This catalog returned no titles.",
   "discover.failed": "The catalog could not be loaded: {0}",
   "discover.genre.none": "Any",

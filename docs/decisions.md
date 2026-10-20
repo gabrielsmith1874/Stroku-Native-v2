@@ -572,3 +572,22 @@ owner.
 Consequences: Devices below Roku OS 15.1 keep their installed version and
 get no updates. The "title contains Roku" warnings come from the name
 Stroku and stay.
+
+## D35. Clear search chip, and Back inside results clears them
+
+Status: Accepted
+Date: 2026-10-18
+Context: Search results replace the Discover chips and grid, and nothing
+led back: users had to restart the channel. The old app had no clear action
+either; any filter change dropped the results, but in Stroku 2 the chips are
+hidden while results show.
+Decision: The results header carries a Clear search chip, right-aligned with
+the grid's last column. It is the page's first focus target until results
+arrive, and the only one when there are none. Pressing it, or Back while
+focus is inside the results, drops answers still in flight and browses again
+with the filters from before the search (a pending See All catalog
+included), with focus on the Type chip. Back from the rail keeps its tab
+meaning and goes to Board, the same rule as Board and Library (focus inside
+the rows).
+Consequences: Back takes two presses from search results to Board. Clearing
+resets `params` to `{}` so the same search can run again.

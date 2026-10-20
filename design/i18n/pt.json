@@ -156,6 +156,7 @@
   "discover.catalog.featured": "Em destaque",
   "discover.catalog.new": "Novidades",
   "discover.catalog.popular": "Populares",
+  "discover.clearSearch": "Limpar pesquisa",
   "discover.empty": "Este catálogo não devolveu títulos.",
   "discover.failed": "Não foi possível carregar o catálogo: {0}",
   "discover.genre.none": "Qualquer",

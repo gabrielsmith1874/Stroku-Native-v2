@@ -84,6 +84,9 @@
   `InitClientCertificates`. `device:check --release` 13/13 green on the
   Hisense TV (OS 15.3.4). Owner: set minimum firmware 15.1 in the Developer
   Dashboard, confirm the Dev ID, then upload `out/release/Stroku-2.0.7.pkg`.
+- Clear search (D35, branch `fix/discover-clear-search`): a Clear search
+  chip beside the results, and Back inside the results, return Discover to
+  its filters and grid. Story: DiscoverPage__Search (`cleared` shot).
 
 ## Open work
 
@@ -129,6 +132,11 @@
    TV; launch with `debug=lowcaps` and confirm HEVC/4K streams are marked
    and a DTS file shows the audio warning. User report: AOC Roku TV
    34S5195 played almost nothing on the old app.
+
+0d. Owner: sideload `fix/discover-clear-search`, then
+   `npm run device:check -- --no-install`: `search-titles` now expects Back
+   from the results to land on the Type chip, and the new `search-clear-chip`
+   presses Up to the chip and OK. Neither has run on the TV yet.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -180,6 +188,17 @@ keys or playback):
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
   scaling (see above), and memory with many shelves are not measured.
 - Shelf cards are created lazily but never recycled.
+- A KShelf that gets focus before its items arrive draws no ring until the
+  next key (pitfalls). Discover search results avoid it (D35); other pages
+  that focus a row while it loads are not audited. A KShelf fix (with a
+  `KShelf__LateItems` story) is uncommitted in worktree
+  `.claude/worktrees/brave-leakey-c32fa9`, which was cut from 1cfc430, not
+  from this branch's base.
+- `BoardPage__AddonsStory` flaked once on `fix/discover-clear-search`
+  (`channel-row` showed the News - TV row) and passed on rerun: add-on shelves
+  exist only once their catalog answers, and the story pressed Down right
+  after `wait:board`. A fix (an `addonrows` marker) is uncommitted on
+  `test/board-addons-ready`.
 - Phone streaming (Stroku Server, D23): the Android app streams a
   public-domain torrent with Range seeks on an emulator; Roku discovery,
   pairing, and playback through a phone are not tested on hardware.
@@ -189,6 +208,11 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-18: No way out of search results short of a restart (user report).
+Clear search chip and Back inside the results (D35), on
+`fix/discover-clear-search` from `feat/stream-format-filter`. Not run on the
+TV yet.
 
 2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
 Stremio-compatible `state.watched` with self-repair of damaged library
