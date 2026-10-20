@@ -98,7 +98,7 @@
 - Next release: branch `chore/next-release` is 2.0.7 plus
   `fix/board-rapid-up`, `fix/discover-clear-search`,
   `test/board-addons-ready`, `fix/kshelf-late-items` and
-  `fix/prefs-and-season-tabs`. The manifest still says 2.0.7.
+  `fix/prefs-and-season-tabs`, as 2.0.8.
 
 ## Open work
 
@@ -112,8 +112,7 @@
    opens with the ring on the first saved title; on a series with 10+
    seasons, Right through the season tabs and Left/Right in the episode list
    keep the active season on screen, edge tabs clip at x 120 and 1800, and
-   the ring sits on the active tab. Then bump the manifest above the version
-   live in the store and package (`docs/release.md`).
+   the ring sits on the active tab. Then package 2.0.8 (`docs/release.md`).
 
 0a. Owner (2026-10-09 reports): check
    `r2d2_bitmaps` (port 8080) on the Board and in the player against the
