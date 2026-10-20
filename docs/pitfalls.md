@@ -180,6 +180,12 @@ cause, fix.
   render thread, so a task reply can land seconds late and a `sleep` passes
   or fails by luck. Have the component print a `kitReady` marker when the
   async state lands (PreviewPanel prints `preview`) and `wait:` on it.
+  BoardPage__Addons pressed Down into add-on rows that did not exist yet
+  (D29 shelves appear when their catalog answers); BoardPage now prints
+  `addonrows` once every add-on row has answered or failed.
+- **`wait:` matches markers by substring.** `wait:board` is satisfied by
+  `[emu] boardaddons`, so a new marker that extends an existing one fires the
+  old wait early. Pick a name that no other marker starts with or extends.
 - **On devices `setFocus(true)` on an ancestor of the focused node does
   nothing.** The emulator moves focus; the TV keeps it on the descendant, so
   a hidden button kept eating keys after the player overlay hid. KScene's
