@@ -19,7 +19,7 @@
         <field id="viewportWidth" type="float" value="1680" />
         <!-- Index of the current card; kept while the row is unfocused. -->
         <field id="focusIndex" type="integer" value="0" onChange="onFocusIndex" />
-        <!-- Item under focus while the row has focus, else invalid; fires again when the row regains focus. -->
+        <!-- Item under focus while the row has focus, else invalid; fires again when the row regains focus or `items` is set while it has focus. -->
         <field id="focusedItem" type="assocarray" alwaysNotify="true" />
         <!-- Fires with the index on OK. -->
         <field id="selected" type="integer" alwaysNotify="true" />

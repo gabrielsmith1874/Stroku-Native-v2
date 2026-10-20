@@ -75,6 +75,18 @@ cause, fix.
 
 ## SceneGraph / BrightScript
 
+- **A KShelf focused before its items arrive shows no ring (fixed).** Library
+  and Discover search results opened with no ring on the first card until
+  the first key. A page's `initialFocus` can name a shelf that is still
+  empty (KScene's `focusFirst` does not check `visible`), and Board rebuilds
+  a focused row when the network answer's length differs from the cached one. `build()` created
+  cards without `focused`, and nothing else ran: an unchanged `focusIndex`
+  fires no `onFocusIndex`, and focusing an already focused node changes no
+  `focusedChild`. Fix: KShelf sets `focused` on every card it creates, and
+  `build()` publishes `focusedItem` itself. KGrid and KList were already
+  right (their `build()` calls `onFocusIndex()` directly). A collection must
+  draw its focus state on build, never wait for a field change or focus
+  event. Story: KShelf__LateItems.
 - **Remote keys do nothing on a Roku but work in the emulator.** Assumed
   cause first: a device may not call a base component's `onKeyEvent` for a
   subclass (brs-engine does). Not proven; the real cause turned out to be

@@ -32,6 +32,7 @@ sub appendItems(items as object)
         card.height = m.top.itemHeight
         card.item = item
         card.translation = cellPosition(i)
+        card.focused = m.hasFocus and i = m.top.focusIndex
         m.cards.push(card)
         m.items.push(item)
     end for

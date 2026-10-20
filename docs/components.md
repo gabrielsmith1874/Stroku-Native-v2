@@ -106,7 +106,7 @@ Extends `Group`. Story: `KShelfStory`.
 | `gap` | float | `24` | Space between cards in px. |
 | `viewportWidth` | float | `1680` | Visible row width in px; cards beyond it are scrolled to. |
 | `focusIndex` | integer | `0` | Index of the current card; kept while the row is unfocused. |
-| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid; fires again when the row regains focus. |
+| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid; fires again when the row regains focus or `items` is set while it has focus. |
 | `selected` | integer |  | Fires with the index on OK. |
 | `height` | float | `0` | Total height including header and card titles. Read-only. |
 | `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards download images while true and release them when false. |
