@@ -132,6 +132,18 @@
    and a DTS file shows the audio warning. User report: AOC Roku TV
    34S5195 played almost nothing on the old app.
 
+0b2. Owner: upload 2.0.7. User report (July, 2026-10-19): Install on
+   Cinemeta fails with "This manifest provides no stream or subtitle
+   resource". Builds up to 2.0.5 accept only `stream`/`subtitles`
+   manifests; D29 (2.0.6, rejected in certification) accepts `catalog` and
+   `meta`. Cinemeta needs no install on any build: Board rows and `tt` meta
+   use fixed Cinemeta hosts. Reply 2026-10-19: the error also shows on a
+   fresh install (expected before D29); installed are OpenSubtitles v3,
+   Anime Kitsu, AIO Subtitle, Public Domain Movies, One Pace premium, Duck
+   streams AIO, Torrentio TB, Comet TB, so stream add-ons exist and "cannot
+   watch anything" is unexplained. Asked what happens on Watch and for the
+   app version.
+
 0c. Owner: sideload, then `npm run device:check -- --no-install`; the new
    `board-rapid-up` scenario presses Up 120 to 200 ms apart (D34). Also spam Up by
    hand from a deep Board row, and on Discover and Library.
