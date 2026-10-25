@@ -86,6 +86,10 @@
   Dashboard, confirm the Dev ID, then upload `out/release/Stroku-2.0.7.pkg`.
 - Rapid Up on the Board (D34): focus moves read resting rects inside scroll
   containers, so Up pressed mid-scroll reaches the row above, not Watch.
+- Decode checks (D35, branch `fix/decode-level-check`): a `CanDecodeVideo`
+  level refusal is asked again at a listed level, so 1080p H.264 (level 4.0)
+  is no longer blocked as undecodable; a refused level or profile now offers
+  Play anyway. Released as 2.0.8.
 
 ## Open work
 
@@ -148,6 +152,19 @@
    `board-rapid-up` scenario presses Up 120 to 200 ms apart (D34). Also spam Up by
    hand from a deep Board row, and on Discover and Library.
 
+0d. Owner, after sideloading `fix/decode-level-check` (D35): play a 1080p
+   H.264 (x264) MKV from Torrentio; the console must show `[app] probe:
+   H.264 High, level 4.0, ... canDecode=true` and playback starts. The 4K
+   HEVC 6.0 file must still be blocked with no Play anyway. Then upload
+   2.0.8: on 2.0.7 every such file is blocked with no Play anyway. User reports: Matan (43" Roku
+   TV, AIOStreams + TorBox, 2026-10-24) sees exactly this; July's "cannot
+   watch anything" (0b2) is likely the same. A Roku Express 3960X (Rockett)
+   user with Torrentio + Real-Debrid gets "malformed data" from the player
+   on every video; not explained. Possible causes: HEVC files on a decoder
+   without HEVC, or an error page from the resolve link that the probe reads
+   as unreadable and plays. Ask for the app version, stream labels, and
+   whether a non-debrid stream plays.
+
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
@@ -166,6 +183,14 @@ keys or playback):
    and progress sync with a real release; 720p on a Roku player.
 
 ## Not verified
+
+- Goldens on this machine (2026-10-24): `npm run verify` fails at visual
+  goldens with 98 failures, 0.8 to 2.3% differing pixels, all on glyph
+  edges (layout identical), plus `wait:` timeouts in ShellScreen__QuickActions
+  and StreamsScreen__Phone. HEAD without the D35 change fails the same
+  (SupportScreen 0.98%), so text rasterizing differs here; git also reports
+  `../tools/brs-engine` as owned by another Windows user. Goldens were not
+  updated; decide whether to re-baseline on this machine.
 
 - Low-end devices: store analytics (2026-06-01 to 10-07, mostly the old app)
   put 44% of visits on 512 MB, HD-UI hardware. Streams per visit there were
@@ -207,6 +232,10 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-10-24: 2.0.7 blocked 1080p H.264 as undecodable. Debugger queries on
+the TV showed `CanDecodeVideo` matches Level against a list (D35, pitfall).
+Unit-tested with recorded answers; not run on the TV with a sideload yet.
 
 2026-10-18: Rapid Up on the Board picked Watch over the row above (mid-scroll
 rects); KScrollView `scrollLag` and resting rects in KScene (D34). Not run on

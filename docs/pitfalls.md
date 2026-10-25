@@ -316,6 +316,20 @@ cause, fix.
   through them rounds (step 32 at this size). Ids now stay Integer, sizes
   LongInteger, with no `Int`/`CInt` on them. Check device-only arithmetic
   with the self-test.
+- **2.0.7 told users their TV cannot play 1080p H.264.** A user's 43" Roku
+  TV refused every stream with "H.264 High, level 4.0, 1920x1080 is beyond
+  what this TV's decoder handles". `CanDecodeVideo` matches Level against a
+  list instead of using it as a ceiling: the owner's Hisense lists only
+  `4.1`/`4.2` for H.264 (`3.0` to `5.1` for HEVC), so 3.0, 3.1 and 4.0 come
+  back `{result:false, updated:"level", level:[...]}`. It also wants `x.y`
+  (`"4"` and `"5"` are refused) and reports one key at a time, level before
+  profile (High 10 at 4.0 is refused for the level). Unit tests passed
+  because nothing on a device had checked a lower level. Use
+  `mediaProbeRefusal` (D35), never a bare `CanDecodeVideo` (the `probe=`
+  self-test in Main prints the raw answer on purpose). To ask the TV
+  directly, break into the dev channel's debugger (Ctrl-C on port 8085) and
+  `? FormatJson(CreateObject("roDeviceInfo").CanDecodeVideo({...}))`, then
+  `c`.
 - **`npm run package` failed with "Referenced file does not exist:
   pkg:/components/kit/gen/Theme.bs".** Another build or `gen` was running in
   the same checkout and had cleared `gen/`. The same release build passed

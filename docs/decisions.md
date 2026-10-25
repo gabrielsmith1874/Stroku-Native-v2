@@ -592,3 +592,28 @@ still use drawn rects. With `debug=focus`, `[kit] move` candidates print
 resting rects while `[kit] focus` prints drawn ones, so the two disagree
 mid-scroll by design. The Board's at-rest margin of 9 px between the row above
 and Watch stays a tested invariant in `tests/unit/Spatial.test.brs`.
+
+## D35. Ask a level refusal again; Play anyway for level and profile refusals
+
+Status: Accepted (supersedes how D26 and D32 read `CanDecodeVideo`, and
+D26's hard block for level and profile refusals)
+Date: 2026-10-24
+Context: 2.0.7 was the first release whose probe parsed headers on devices
+(D26). A user's Roku TV then refused every stream, including H.264 High
+level 4.0 at 1920x1080, with no way past the warning. On the owner's
+Hisense, `CanDecodeVideo` lists the H.264 levels it accepts as `4.1` and
+`4.2` and refuses any other value, lower ones included. It refuses one key
+at a time, level before profile, and names that key in `updated`.
+Decision: All video checks go through `mediaProbeRefusal(di, q)`, which
+returns the refused key. When it is the level, it asks again at the lowest
+listed level at or above the file's, so the profile is still checked; a
+file above every listed level stays refused. `mediaProbeVerdict` then plays
+the file, warns with Play anyway (a refused level or profile), or warns
+without it (any other refusal, no answer, or HEVC above 5.1, which froze the
+TV although the firmware accepted it).
+Consequences: A file below the listed levels counts as decodable, since a
+decoder that handles a level also handles the lower ones. A level or profile
+the TV truly lacks can now be played anyway; such a file may stall or fail,
+but only the HEVC 6.0 case is known to restart a TV. The warning still says
+a 1080p stream will play fine, which reads oddly for a 1080p High 10 file.
+The other-4K search only plays versions that pass cleanly.

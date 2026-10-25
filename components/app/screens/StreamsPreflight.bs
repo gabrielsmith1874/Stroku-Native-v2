@@ -162,12 +162,14 @@ sub probeDone(info as object, detail as string)
         end if
         return
     end if
-    answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
-    canDecode = answer <> invalid and kitIsTrue(answer.result)
-    print "[app] probe: " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr()
-    if mediaProbeRisky(info, canDecode)
-        ' A file the TV says it cannot decode restarts it; no Play anyway.
-        showProbeWarning(p.startAt, kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]), false)
+    refused = mediaProbeRefusal(CreateObject("roDeviceInfo"), mediaProbeDecodeQuery(info))
+    canDecode = (refused = "")
+    print "[app] probe: " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr() + " " + refused
+    verdict = mediaProbeVerdict(info, refused)
+    if verdict <> ""
+        ' A file the TV cannot decode can restart it; only a refused level or
+        ' profile, which the firmware gets wrong, offers Play anyway (D35).
+        showProbeWarning(p.startAt, kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]), verdict = "anyway")
     else if not audioSupported(info.audio)
         ' Undecodable audio plays silent or fails, but does not hang the TV (D32).
         print "[app] probe: audio " + info.audio + " unsupported"
@@ -186,8 +188,7 @@ sub showProbeWarning(startAt as integer, title as string, message as string, all
     if otherFourK().count() > 0 then actions.push({ id: "find4k", text: kitTr("streams.find4k"), icon: "play" })
     if rdKeyFromStreamUrl(m.streams[m.streamIndex].url) <> ""
         ' The full-size encode is 4K H.264; only offered when the TV says it decodes that.
-        answer = CreateObject("roDeviceInfo").CanDecodeVideo(rdFullDecodeQuery())
-        if answer <> invalid and kitIsTrue(answer.result) then actions.push({ id: "convert4k", text: kitTr("streams.convert4k"), icon: "play" })
+        if mediaProbeRefusal(CreateObject("roDeviceInfo"), rdFullDecodeQuery()) = "" then actions.push({ id: "convert4k", text: kitTr("streams.convert4k"), icon: "play" })
         actions.push({ id: "convert", text: kitTr("streams.convert"), icon: "play" })
     end if
     actions.push({ id: "list", text: kitTr("streams.unsupported.pick"), icon: "back" })
@@ -305,10 +306,10 @@ sub searchStep(info as object, detail as string)
         searchNext()
         return
     end if
-    answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
-    canDecode = answer <> invalid and kitIsTrue(answer.result)
-    print "[app] probe: other 4K " + mediaProbeLabel(info) + " canDecode=" + canDecode.ToStr()
-    if mediaProbeRisky(info, canDecode)
+    refused = mediaProbeRefusal(CreateObject("roDeviceInfo"), mediaProbeDecodeQuery(info))
+    print "[app] probe: other 4K " + mediaProbeLabel(info) + " refused=" + refused
+    ' Only a version that passes cleanly is played unasked.
+    if mediaProbeVerdict(info, refused) <> ""
         searchNext()
         return
     end if

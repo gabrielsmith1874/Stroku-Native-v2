@@ -49,15 +49,86 @@ end function
 
 function test_probe_flags_what_the_tv_cannot_decode() as string
     fx = probeFixtures()
-    if not mediaProbeRisky(mediaProbeMkv(probeBytes(fx.hevc6)), true) then return "HEVC level 6.0 passed although the TV said yes"
-    if mediaProbeRisky(mediaProbeMkv(probeBytes(fx.hevc51)), true) then return "HEVC level 5.1 flagged"
-    if not mediaProbeRisky(mediaProbeMkv(probeBytes(fx.av1)), false) then return "the TV said no to AV1"
+    hevc6 = mediaProbeMkv(probeBytes(fx.hevc6))
+    avc = mediaProbeMkv(probeBytes(fx.avc))
+    av1 = mediaProbeMkv(probeBytes(fx.av1))
+    cases = [
+        [hevc6, "", "block", "HEVC level 6.0 the TV said yes to"],
+        [hevc6, "level", "block", "HEVC level 6.0 the TV refused"],
+        [mediaProbeMkv(probeBytes(fx.hevc51)), "", "", "HEVC level 5.1"],
+        [av1, "codec", "block", "AV1 the TV lacks"],
+        [av1, "container", "block", "AV1 in MKV the TV lacks"],
+        [avc, "answer", "block", "no firmware answer"],
+        [avc, "level", "anyway", "a refused H.264 level"],
+        [avc, "profile", "anyway", "a refused H.264 profile"],
+        [invalid, "", "", "an unreadable file"]
+    ]
+    for each c in cases
+        err = assertEqual(mediaProbeVerdict(c[0], c[1]), c[2], c[3])
+        if err <> "" then return err
+    end for
     return assertEqual(mediaProbeLabel(mediaProbeMkv(probeBytes(fx.hevc6))), "HEVC Main 10, level 6.0, 3840x2160", "label")
 end function
 
 function test_probe_decode_query() as string
     q = mediaProbeDecodeQuery(mediaProbeMkv(probeBytes(probeFixtures().hevc6)))
     return assertEqual(q.Codec + "|" + q.Profile + "|" + q.Level + "|" + q.Container, "hevc|main 10|6.0|mkv", "query")
+end function
+
+' Answers the way the owner's Hisense (Roku OS 15.3.4) did in the debugger:
+' one key refused at a time, level before profile, and Level matched against
+' the listed values rather than used as a ceiling.
+function probeFakeTv() as object
+    return { CanDecodeVideo: probeFakeDecode }
+end function
+
+function probeFakeDecode(q as object) as object
+    codecs = {
+        "mpeg4 avc": { levels: ["4.1", "4.2"], profiles: ["main", "high"] },
+        hevc: { levels: ["3.0", "3.1", "4.0", "4.1", "5.0", "5.1"], profiles: ["main", "main 10"] }
+    }
+    c = codecs[q.Codec]
+    if c = invalid then return { result: false, updated: "codec", codec: ["hevc", "mpeg4 avc"] }
+    if q.Level <> invalid and not probeListHas(c.levels, q.Level) then return { result: false, updated: "level", level: c.levels }
+    if q.Profile <> invalid and not probeListHas(c.profiles, q.Profile) then return { result: false, updated: "profile", profile: c.profiles }
+    return { result: true }
+end function
+
+function probeListHas(list as object, value as string) as boolean
+    for each v in list
+        if v = value then return true
+    end for
+    return false
+end function
+
+function probeNoAnswer(_q as object) as dynamic
+    return invalid
+end function
+
+function test_probe_decodes_levels_below_the_listed_ones() as string
+    tv = probeFakeTv()
+    ' The 1080p H.264 High 4.0 file a user's Roku TV was told it cannot play.
+    err = assertEqual(mediaProbeRefusal(tv, mediaProbeDecodeQuery(mediaProbeMkv(probeBytes(probeFixtures().avc)))), "", "H.264 High 4.0")
+    if err <> "" then return err
+    err = assertEqual(mediaProbeRefusal(tv, { Codec: "mpeg4 avc", Profile: "main", Level: "3.1", Container: "mkv" }), "", "H.264 Main 3.1")
+    if err <> "" then return err
+    return assertEqual(mediaProbeRefusal(tv, mediaProbeDecodeQuery(mediaProbeMkv(probeBytes(probeFixtures().hevc51)))), "", "HEVC Main 10 5.1")
+end function
+
+function test_probe_names_what_the_tv_refuses() as string
+    tv = probeFakeTv()
+    cases = [
+        [mediaProbeDecodeQuery(mediaProbeMkv(probeBytes(probeFixtures().hevc6))), "level", "HEVC level 6.0"],
+        [{ Codec: "mpeg4 avc", Profile: "high", Level: "5.1", Container: "hls" }, "level", "4K H.264"],
+        ' The level is refused first; the profile must still be checked.
+        [{ Codec: "mpeg4 avc", Profile: "high 10", Level: "4.0", Container: "mkv" }, "profile", "H.264 High 10"],
+        [mediaProbeDecodeQuery(mediaProbeMkv(probeBytes(probeFixtures().av1))), "codec", "AV1"]
+    ]
+    for each c in cases
+        err = assertEqual(mediaProbeRefusal(tv, c[0]), c[1], c[2])
+        if err <> "" then return err
+    end for
+    return assertEqual(mediaProbeRefusal({ CanDecodeVideo: probeNoAnswer }, { Codec: "hevc", Level: "4.1" }), "answer", "no answer")
 end function
 
 function test_probe_element_ids_are_exact_integers() as string

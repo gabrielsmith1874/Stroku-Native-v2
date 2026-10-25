@@ -31,8 +31,7 @@ end function
 
 function canVideo(di as object, q as object) as boolean
     q.Container = "mkv"
-    answer = di.CanDecodeVideo(q)
-    return answer <> invalid and kitIsTrue(answer.result)
+    return mediaProbeRefusal(di, q) = ""
 end function
 
 function canAudio(di as object, codec as string) as boolean

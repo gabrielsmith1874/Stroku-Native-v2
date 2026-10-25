@@ -192,13 +192,17 @@ function mediaProbeTrace(b as object) as string
     return out.join(" ")
 end function
 
-' canDecode: what roDeviceInfo.CanDecodeVideo said. HEVC above level 5.1 is
-' flagged even when the TV says yes: the 6.0 file was accepted, then lagged
-' and froze the TV.
-function mediaProbeRisky(info as object, canDecode as boolean) as boolean
-    if info = invalid then return false
-    if not canDecode then return true
-    return info.codec = "hevc" and info.levelTenths > 51
+' What to do with a probed file, given mediaProbeRefusal: "" plays it,
+' "anyway" warns and offers Play anyway, "block" warns without it. Level and
+' profile refusals get Play anyway because those firmware lists proved wrong
+' (D35). HEVC above level 5.1 is blocked even when the TV says yes: the 6.0
+' file was accepted, then lagged and froze the TV.
+function mediaProbeVerdict(info as object, refused as string) as string
+    if info = invalid then return ""
+    if info.codec = "hevc" and info.levelTenths > 51 then return "block"
+    if refused = "" then return ""
+    if refused = "level" or refused = "profile" then return "anyway"
+    return "block"
 end function
 
 ' Arguments for roDeviceInfo.CanDecodeVideo.
@@ -208,6 +212,33 @@ function mediaProbeDecodeQuery(info as object) as object
     if info.profile <> "" then q.Profile = info.profile
     if info.level <> "" then q.Level = info.level
     return q
+end function
+
+' The key di (roDeviceInfo) refuses in q ("level", "profile", "codec", ...),
+' "answer" when it gives none, or "" when it decodes q. CanDecodeVideo
+' refuses one key at a time and matches Level against the values it lists
+' instead of using them as a ceiling: a Hisense TV lists only 4.1 and 4.2 for
+' H.264, so every 4.0 file came back refused. A level refusal is asked again
+' at the lowest listed level above q's, which still checks the profile.
+function mediaProbeRefusal(di as object, q as object) as string
+    answer = di.CanDecodeVideo(q)
+    refused = mediaProbeRefused(answer)
+    if refused <> "level" or type(answer.level) <> "roArray" or kitDefault(q.Level, "") = "" then return refused
+    nearest = ""
+    for each level in answer.level
+        if Val(level) >= Val(q.Level) and (nearest = "" or Val(level) < Val(nearest)) then nearest = level
+    end for
+    if nearest = "" then return refused
+    retry = {}
+    retry.Append(q)
+    retry.Level = nearest
+    return mediaProbeRefused(di.CanDecodeVideo(retry))
+end function
+
+function mediaProbeRefused(answer as dynamic) as string
+    if answer = invalid then return "answer"
+    if kitIsTrue(answer.result) then return ""
+    return kitDefault(answer.updated, "unknown")
 end function
 
 ' "HEVC Main 10, level 6.0, 3840x2160"
