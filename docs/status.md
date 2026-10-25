@@ -138,7 +138,7 @@
    and a DTS file shows the audio warning. User report: AOC Roku TV
    34S5195 played almost nothing on the old app.
 
-0b2. Owner: upload 2.0.7. User report (July, 2026-10-19): Install on
+0b2. Owner: upload 2.0.8 (replaces 2.0.7). User report (July, 2026-10-19): Install on
    Cinemeta fails with "This manifest provides no stream or subtitle
    resource". Builds up to 2.0.5 accept only `stream`/`subtitles`
    manifests; D29 (2.0.6, rejected in certification) accepts `catalog` and
@@ -241,9 +241,11 @@ keys or playback):
 the TV showed `CanDecodeVideo` matches Level against a list (D35, pitfall).
 Unit-tested with recorded answers; refused levels and profiles offer Play
 anyway. "malformed data" on a 3960X: Torrentio's notice MP4 behind a `.mkv`
-link, reproduced on the TV (D36). Packaged 2.0.8; `device:check --release`
-13/14 (addon-playback flaky as before; its probe logged HEVC Main 10 5.0
-canDecode=true and played).
+link, reproduced on the TV (D36). Packaged 2.0.8 (ad729a9);
+`device:check --release` 14/14 green on that build (Hisense, OS 15.3.4).
+Device keyed Dev ID ca8aa4a85400fb07fad274240768eed6d10f601e; the owner
+confirms it in the dashboard. Full `npm run verify` is red on goldens only
+(see Not verified).
 
 2026-10-18: Rapid Up on the Board picked Watch over the row above (mid-scroll
 rects); KScrollView `scrollLag` and resting rects in KScene (D34). Not run on
