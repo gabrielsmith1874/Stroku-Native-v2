@@ -205,6 +205,15 @@ function mediaProbeVerdict(info as object, refused as string) as string
     return "block"
 end function
 
+' The container the first bytes show: "mkv" (EBML header), "mp4" (ftyp box)
+' or "" for anything else. A link's extension can be wrong: Torrentio sends a
+' .mkv link to an MP4 notice video when the debrid step fails (D36).
+function mediaProbeContainer(b as object) as string
+    if b.count() >= 4 and b[0] = &h1A and b[1] = &h45 and b[2] = &hDF and b[3] = &hA3 then return "mkv"
+    if b.count() >= 8 and b[4] = &h66 and b[5] = &h74 and b[6] = &h79 and b[7] = &h70 then return "mp4"
+    return ""
+end function
+
 ' Arguments for roDeviceInfo.CanDecodeVideo.
 function mediaProbeDecodeQuery(info as object) as object
     names = { avc: "mpeg4 avc" }

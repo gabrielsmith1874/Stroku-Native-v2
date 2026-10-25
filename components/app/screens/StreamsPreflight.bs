@@ -136,6 +136,7 @@ sub onProbe(event as object)
         bytes.FromHexString(res.hex)
         info = mediaProbeMkv(bytes)
     end if
+    m.probeContainer = { url: m.probe.url, format: mediaProbeContainer(bytes) }
     ' Logged without the URL, which can carry a debrid key.
     detail = "status=" + StrI(res.status).Trim() + " bytes=" + StrI(received).Trim() + " " + kitDefault(res.error, "")
     if res.ok and info = invalid then detail += " head=" + Left(res.hex, 48) + " walk=" + mediaProbeTrace(bytes)

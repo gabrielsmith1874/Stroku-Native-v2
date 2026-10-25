@@ -131,6 +131,21 @@ function test_probe_names_what_the_tv_refuses() as string
     return assertEqual(mediaProbeRefusal({ CanDecodeVideo: probeNoAnswer }, { Codec: "hevc", Level: "4.1" }), "answer", "no answer")
 end function
 
+function test_probe_names_the_container_the_bytes_show() as string
+    cases = [
+        [probeFixtures().hevc6, "mkv", "MKV"],
+        ' Torrentio's failed_access_v3.mp4, served for a .mkv link.
+        ["000000206674797069736f6d00000200", "mp4", "MP4"],
+        ["3c21444f43545950452068746d6c3e", "", "an HTML page"],
+        ["", "", "no bytes"]
+    ]
+    for each c in cases
+        err = assertEqual(mediaProbeContainer(probeBytes(c[0])), c[1], c[2])
+        if err <> "" then return err
+    end for
+    return ""
+end function
+
 function test_probe_element_ids_are_exact_integers() as string
     el = mediaProbeElement(probeBytes(probeFixtures().hevc6), 0)
     if el.id <> &h1A45DFA3 then return "EBML id not exact"

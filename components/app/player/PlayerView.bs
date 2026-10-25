@@ -81,7 +81,7 @@ sub loadStream(startAt as float)
     content = CreateObject("roSGNode", "ContentNode")
     content.url = stream.url
     content.title = s.item.title
-    format = streamFormat(stream.url)
+    format = kitDefault(stream.strokuFormat, streamFormat(stream.url))
     if format <> "" then content.streamFormat = format
     if startAt > 0 and not m.live then content.playStart = startAt
     content.live = m.live

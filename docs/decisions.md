@@ -617,3 +617,22 @@ the TV truly lacks can now be played anyway; such a file may stall or fail,
 but only the HEVC 6.0 case is known to restart a TV. The warning still says
 a 1080p stream will play fine, which reads oddly for a 1080p High 10 file.
 The other-4K search only plays versions that pass cleanly.
+
+## D36. The probed container overrides the link's extension
+
+Status: Accepted (extends D26)
+Date: 2026-10-24
+Context: A Roku Express 3960X user on 2.0.7 got "malformed data" on every
+stream. When Torrentio cannot use the debrid account (expired, wrong key,
+blocked IP), its `.mkv` resolve link redirects to an MP4 notice video
+(`/videos/failed_access_v3.mp4`). The player set `streamFormat` from the
+link's extension, so Roku parsed an MP4 as MKV and failed with code -5. The
+same MP4 without the `.mkv` hint plays on the TV.
+Decision: The probe also names the container its 64 KB show
+(`mediaProbeContainer`: EBML is `mkv`, an `ftyp` box is `mp4`). When the
+played stream is the probed URL, StreamsScreen passes it on as
+`stream.strokuFormat`, which the player uses before the extension guess.
+Consequences: The notice video now plays and tells the user what Torrentio
+found, as in Stremio. Links that skip the probe (search box links, the
+`contentId` deep link, phone streams) still use the extension. HTML error
+pages are not detected and still end in a player error.

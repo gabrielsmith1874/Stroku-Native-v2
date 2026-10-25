@@ -89,7 +89,9 @@
 - Decode checks (D35, branch `fix/decode-level-check`): a `CanDecodeVideo`
   level refusal is asked again at a listed level, so 1080p H.264 (level 4.0)
   is no longer blocked as undecodable; a refused level or profile now offers
-  Play anyway. Released as 2.0.8.
+  Play anyway. The probe's container also replaces the link's extension
+  (D36), so a Torrentio notice video plays instead of "malformed data".
+  Packaged as 2.0.8.
 
 ## Open work
 
@@ -159,11 +161,13 @@
    2.0.8: on 2.0.7 every such file is blocked with no Play anyway. User reports: Matan (43" Roku
    TV, AIOStreams + TorBox, 2026-10-24) sees exactly this; July's "cannot
    watch anything" (0b2) is likely the same. A Roku Express 3960X (Rockett)
-   user with Torrentio + Real-Debrid gets "malformed data" from the player
-   on every video; not explained. Possible causes: HEVC files on a decoder
-   without HEVC, or an error page from the resolve link that the probe reads
-   as unreadable and plays. Ask for the app version, stream labels, and
-   whether a non-debrid stream plays.
+   user (Short Potato) with Torrentio + Real-Debrid gets "malformed data"
+   on every video on 2.0.7. Reproduced on the TV: Torrentio's failed-access
+   MP4 behind a `.mkv` link (D36, pitfall). On 2.0.8 the user should see
+   Torrentio's notice video, which says why Real-Debrid failed (likely an
+   expired account or a blocked IP). The probe-to-player handoff
+   (`strokuFormat`) is unit-tested in parts only; check it on the TV with a
+   stream list that holds such a link.
 
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
@@ -235,7 +239,11 @@ keys or playback):
 
 2026-10-24: 2.0.7 blocked 1080p H.264 as undecodable. Debugger queries on
 the TV showed `CanDecodeVideo` matches Level against a list (D35, pitfall).
-Unit-tested with recorded answers; not run on the TV with a sideload yet.
+Unit-tested with recorded answers; refused levels and profiles offer Play
+anyway. "malformed data" on a 3960X: Torrentio's notice MP4 behind a `.mkv`
+link, reproduced on the TV (D36). Packaged 2.0.8; `device:check --release`
+13/14 (addon-playback flaky as before; its probe logged HEVC Main 10 5.0
+canDecode=true and played).
 
 2026-10-18: Rapid Up on the Board picked Watch over the row above (mid-scroll
 rects); KScrollView `scrollLag` and resting rects in KScene (D34). Not run on

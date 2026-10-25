@@ -330,6 +330,12 @@ cause, fix.
   directly, break into the dev channel's debugger (Ctrl-C on port 8085) and
   `? FormatJson(CreateObject("roDeviceInfo").CanDecodeVideo({...}))`, then
   `c`.
+- **"malformed data" (code -5) on every stream for one user.** Torrentio
+  redirects a `.mkv` Real-Debrid link to an MP4 notice video
+  (`failed_access_v3.mp4`) when the account cannot be used, and
+  `streamFormat("...mkv")` told Roku to parse it as MKV. Reproduce with
+  `node tools/device.mjs --params "contentId=https://torrentio.strem.fun/resolve/realdebrid/X/<40 hex>/null/0/a.mkv,mediaType=movie" --steps "launch,sleep:20000"`.
+  A link's extension is a guess; the probe's bytes decide (D36).
 - **`npm run package` failed with "Referenced file does not exist:
   pkg:/components/kit/gen/Theme.bs".** Another build or `gen` was running in
   the same checkout and had cleared `gen/`. The same release build passed

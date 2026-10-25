@@ -300,6 +300,14 @@ sub play(startAt as integer)
         return
     end if
     showList()
+    stream = m.streams[m.streamIndex]
+    c = m.probeContainer
+    if c <> invalid and c.url = stream.url and c.format <> ""
+        ' The probe saw the real container; the link's extension can be wrong (D36).
+        stream = {}
+        stream.append(m.streams[m.streamIndex])
+        stream.strokuFormat = c.format
+    end if
     kitNavigate("PlayerScreen", {
         item: m.p.item,
         type: m.p.type,
@@ -307,7 +315,7 @@ sub play(startAt as integer)
         seriesId: kitDefault(m.p.seriesId, ""),
         videos: m.p.videos,
         episodeLabel: kitDefault(m.p.episodeLabel, ""),
-        stream: m.streams[m.streamIndex],
+        stream: stream,
         streamIndex: m.streamIndex,
         subtitles: m.subtitles,
         startAt: startAt
