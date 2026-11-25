@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:600,shot:late-items -->
+<component name="KShelf__LateItemsStory" extends="Group">
+    <interface>
+        <!-- Set once the items arrive; KStoryHost waits for it. -->
+        <field id="ready" type="boolean" value="false" />
+    </interface>
+    <children>
+        <KShelf id="shelf" title="Shelf" translation="[120, 120]" viewportWidth="1680" />
+        <Timer id="start" duration="0.3" repeat="false" control="start" />
+    </children>
+</component>

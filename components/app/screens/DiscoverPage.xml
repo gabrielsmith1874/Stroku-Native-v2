@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Discover tab (parity section 2.2, 2.3): a compact preview over Type / Catalog / Genre filter chips that open dropdowns, and a 7-column grid of the chosen catalog. Types and catalogs of installed add-ons join the built-in ones (D29). params {filters: {type, catalog, genre}} presets the filters (Board See All; catalog is a built-in name or an add-on catalog key); params {search: text} shows "Results for {text}" as Movies and Series rows (an IMDb id resolves to its movie and series). -->
+<!-- @doc Discover tab (parity section 2.2, 2.3): a compact preview over Type / Catalog / Genre filter chips that open dropdowns, and a 7-column grid of the chosen catalog. Types and catalogs of installed add-ons join the built-in ones (D29). params {filters: {type, catalog, genre}} presets the filters (Board See All; catalog is a built-in name or an add-on catalog key); params {search: text} shows "Results for {text}" as Movies and Series rows (an IMDb id resolves to its movie and series) with a Clear search chip; the chip, or Back from inside the results, returns to the filters and grid (D35). -->
 <component name="DiscoverPage" extends="KScreen">
     <interface>
         <!-- KScene (top screen) or the shell (tab) offers it an unused * first. -->
         <field id="handlesOptions" type="boolean" value="true" />
         <function name="handleOptions" />
+        <!-- The shell asks the visible tab first when Back is pressed. -->
+        <field id="handlesBack" type="boolean" value="true" />
+        <function name="handleBack" />
     </interface>
     <children>
         <PreviewPanel id="preview" compact="true" starHint="true" />
@@ -19,6 +22,7 @@
         </Group>
         <Group id="results" visible="false">
             <KText id="resultsTitle" variant="h3" translation="[176, 372]" width="1600" maxLines="1" />
+            <KChip id="chipClear" icon="close" />
             <Group id="resultRows" clippingRect="[0, 430, 1920, 650]">
                 <KScrollView id="page" translation="[0, 448]" viewportHeight="632" anchor="0">
                     <Group id="shelves" translation="[176, 0]">

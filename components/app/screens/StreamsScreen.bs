@@ -303,7 +303,7 @@ sub play(startAt as integer)
     stream = m.streams[m.streamIndex]
     c = m.probeContainer
     if c <> invalid and c.url = stream.url and c.format <> ""
-        ' The probe saw the real container; the link's extension can be wrong (D36).
+        ' The probe saw the real container; the link's extension can be wrong (D38).
         stream = {}
         stream.append(m.streams[m.streamIndex])
         stream.strokuFormat = c.format

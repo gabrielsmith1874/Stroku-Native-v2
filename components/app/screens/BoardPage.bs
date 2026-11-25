@@ -55,6 +55,7 @@ sub onActive()
     layoutActions()
     if m.global.addons <> invalid
         m.global.addons.observeFieldScoped("addons", "onAddons")
+        m.global.addons.observeFieldScoped("pending", "checkAddonRows")
         onAddons()
     end if
 end sub
@@ -111,16 +112,35 @@ sub onAddons()
         m.rows.pop()
     end while
     m.rowByUrl = {}
+    m.addonWaiting = {}
     for each row in rows
         m.rowByUrl[row.url] = m.rows.count()
+        m.addonWaiting[row.url] = true
         m.rows.push(row)
         kitFetch(row.url, "onCatalog", { cached: true })
     end for
     relayout()
+    checkAddonRows()
+end sub
+
+' Prints "addonrows" once the add-on list is final and every add-on row has
+' answered or failed, so stories can move into rows that appear late.
+sub checkAddonRows()
+    if m.addonWaiting = invalid or m.addonWaiting.count() > 0 or m.global.addons.pending > 0 then return
+    kitReady("addonrows")
 end sub
 
 sub onCatalog(event as object)
     res = event.getData()
+    showCatalog(res)
+    ' A cached answer counts: the network one may never come when unchanged.
+    if m.addonWaiting <> invalid and m.addonWaiting.DoesExist(res.url)
+        m.addonWaiting.Delete(res.url)
+        checkAddonRows()
+    end if
+end sub
+
+sub showCatalog(res as object)
     shelf = m.shelfByUrl[res.url]
     if shelf = invalid and res.ok and m.rowByUrl <> invalid and m.rowByUrl.DoesExist(res.url) and catalogItems(res.json).count() > 0
         addShelf(m.rowByUrl[res.url])

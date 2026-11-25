@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- @covers KTabs -->
-<!-- @steps wait:ready,shot:default,key:right,sleep:400,shot:tab-moved,key:down,sleep:400,shot:chip-focused -->
+<!-- @steps wait:ready,shot:default,key:right,sleep:400,shot:tab-moved,key:down,sleep:400,shot:chip-focused,key:down,sleep:400,key:right,sleep:600,shot:overflow-end,key:left,key:left,key:left,key:left,key:left,key:left,sleep:600,shot:overflow-back -->
 <component name="KChipStory" extends="Group">
     <children>
         <KText text="Tabs and chips" variant="h1" translation="[120, 80]" />
@@ -11,5 +11,7 @@
             <KChip text="Add addon" icon="plus" translation="[300, 0]" />
             <KChip text="Search addons" icon="search" translation="[500, 0]" />
         </Group>
+        <!-- More tabs than fit: the row clips and scrolls to the active tab. -->
+        <KTabs id="overflow" translation="[120, 480]" viewportWidth="900" />
     </children>
 </component>

@@ -64,7 +64,6 @@
   a reconnect resumes where the drop happened; a misreported duration no
   longer turns the real end into a reconnect; the default audio track is not
   re-selected when it already plays.
-
 - Add-on catalogs (D29, branch `feat/addon-catalogs`): signed-in accounts'
   add-ons merge after local ones (read-only on the Add-ons tab), catalog and
   meta add-ons are accepted, add-on catalogs add Board rows and Discover
@@ -86,16 +85,39 @@
   Dashboard, confirm the Dev ID, then upload `out/release/Stroku-2.0.7.pkg`.
 - Rapid Up on the Board (D34): focus moves read resting rects inside scroll
   containers, so Up pressed mid-scroll reaches the row above, not Watch.
-- Decode checks (D35, branch `fix/decode-level-check`): a `CanDecodeVideo`
+- Clear search (D35, branch `fix/discover-clear-search`): a Clear search
+  chip beside the results, and Back inside the results, return Discover to
+  its filters and grid. Story: DiscoverPage__Search (`cleared` shot).
+- KShelf draws the focus ring and publishes `focusedItem` when its items
+  arrive or rebuild while it has focus (pitfalls). Library opens with the
+  ring on the first saved title. Story: KShelf__LateItems.
+- Settings survive a relaunch on the TV: every stored preference (language,
+  subtitle look, scale) used to read back as its default on devices
+  (pitfalls: AA keys lowercased; lint `aa-key-case`). Season tabs scroll to
+  the active season when they outgrow the screen (D36).
+- Decode checks (D37, branch `fix/decode-level-check`): a `CanDecodeVideo`
   level refusal is asked again at a listed level, so 1080p H.264 (level 4.0)
   is no longer blocked as undecodable; a refused level or profile now offers
   Play anyway. The probe's container also replaces the link's extension
-  (D36), so a Torrentio notice video plays instead of "malformed data".
+  (D38), so a Torrentio notice video plays instead of "malformed data".
   Packaged as 2.0.8.
+- Release 2.0.9 (branch `chore/release-2.0.9`): `chore/next-release` (10-19 2.0.8 pkg) merged with `fix/decode-level-check` (10-24 2.0.8 pkg). Two different 2.0.8 packages exist; which one the store runs is unknown.
 
 ## Open work
 
-0. Owner: sideload this branch, then on the TV (2026-10-09 reports): check
+0. Next release (`chore/next-release`), nothing of it run on the TV yet.
+   Owner: sideload, then `npm run device:check -- --no-install`. New or
+   changed scenarios: `board-rapid-up` (Up 120 to 200 ms apart, D34),
+   `search-titles` (Back from results lands on the Type chip) and
+   `search-clear-chip` (D35), `settings-language-persists` (failed on build
+   761fd6f: the registry held Spanish, the UI came back in English). By
+   hand: spam Up from a deep Board row and on Discover and Library; Library
+   opens with the ring on the first saved title; on a series with 10+
+   seasons, Right through the season tabs and Left/Right in the episode list
+   keep the active season on screen, edge tabs clip at x 120 and 1800, and
+   the ring sits on the active tab. Then package 2.0.8 (`docs/release.md`).
+
+0a. Owner (2026-10-09 reports): check
    `r2d2_bitmaps` (port 8080) on the Board and in the player against the
    91.7 MB measured before; a second launch shows Board rows at once;
    built-in subtitles on a "multi sub" release; a drop mid-episode resumes
@@ -154,7 +176,7 @@
    `board-rapid-up` scenario presses Up 120 to 200 ms apart (D34). Also spam Up by
    hand from a deep Board row, and on Discover and Library.
 
-0d. Owner, after sideloading `fix/decode-level-check` (D35): play a 1080p
+0d. Owner, after sideloading `fix/decode-level-check` (D37): play a 1080p
    H.264 (x264) MKV from Torrentio; the console must show `[app] probe:
    H.264 High, level 4.0, ... canDecode=true` and playback starts. The 4K
    HEVC 6.0 file must still be blocked with no Play anyway. Then upload
@@ -163,7 +185,7 @@
    watch anything" (0b2) is likely the same. A Roku Express 3960X (Rockett)
    user (Short Potato) with Torrentio + Real-Debrid gets "malformed data"
    on every video on 2.0.7. Reproduced on the TV: Torrentio's failed-access
-   MP4 behind a `.mkv` link (D36, pitfall). On 2.0.8 the user should see
+   MP4 behind a `.mkv` link (D38, pitfall). On 2.0.8 the user should see
    Torrentio's notice video, which says why Real-Debrid failed (likely an
    expired account or a blocked IP). The probe-to-player handoff
    (`strokuFormat`) is unit-tested in parts only; check it on the TV with a
@@ -210,7 +232,11 @@ keys or playback):
   KFetch task never finishes); the same stories pass when run alone, and the
   baseline (22e11e4) did not flake in two runs. Likely tied to the extra
   KFetch/cachefs work or machine load; rerun the gate, and if it recurs,
-  bisect with the emulator log (`Task worker stopped` count).
+  bisect with the emulator log (`Task worker stopped` count). Seen again on
+  2026-10-19: 2 of 6 BoardPage__Addons runs with a catalog delay patched into
+  `emu.mjs` timed out on `wait:board`, the log going quiet after the first
+  KFetch replies, before the delayed URL was requested; 0 of 10 unpatched
+  runs did.
 
 - `device:check` on the Hisense TV (1080p UI), builds 25d5d53 to ba281fb: 12
   of 13 scenarios green every run (shell, Back and exit, series and streams,
@@ -227,6 +253,9 @@ keys or playback):
   owner ("looks stunning"); animation smoothness on low-end Rokus, HD (720p)
   scaling (see above), and memory with many shelves are not measured.
 - Shelf cards are created lazily but never recycled.
+- The KShelf ring fix (focus on build) has not run on the TV; owner:
+  sideload, then `npm run device:check -- --no-install` and open Library to
+  see the ring on the first saved title without a key press.
 - Phone streaming (Stroku Server, D23): the Android app streams a
   public-domain torrent with Range seeks on an emulator; Roku discovery,
   pairing, and playback through a phone are not tested on hardware.
@@ -238,24 +267,50 @@ keys or playback):
 ## Last session
 
 2026-10-24: 2.0.7 blocked 1080p H.264 as undecodable. Debugger queries on
-the TV showed `CanDecodeVideo` matches Level against a list (D35, pitfall).
+the TV showed `CanDecodeVideo` matches Level against a list (D37, pitfall).
 Unit-tested with recorded answers; refused levels and profiles offer Play
 anyway. "malformed data" on a 3960X: Torrentio's notice MP4 behind a `.mkv`
-link, reproduced on the TV (D36). Packaged 2.0.8 (ad729a9);
+link, reproduced on the TV (D38). Packaged 2.0.8 (ad729a9);
 `device:check --release` 14/14 green on that build (Hisense, OS 15.3.4).
 Device keyed Dev ID ca8aa4a85400fb07fad274240768eed6d10f601e; the owner
 confirms it in the dashboard. Full `npm run verify` is red on goldens only
 (see Not verified).
 
+2026-10-19: Combined the open fix branches into `chore/next-release`. The
+2026-10-11 work (prefs, season tabs) had never been committed; it is now
+`fix/prefs-and-season-tabs`, its decision renumbered D29 to D36.
+
+2026-10-19: KShelf focused before its items arrive (or rebuilt while
+focused) drew no ring until the next key; fixed in KShelf, KGrid
+`appendItems` hardened the same way. Audit: Library focused its empty
+`saved` shelf and Discover its empty first result row (both goldens now
+show the ring), Board only on a cached row replaced by a longer or shorter
+answer, Calendar (KList) and Discover's grid were fine. One full shots run
+crashed BoardPage with a KFetch rendezvous timeout under machine load; it
+passed alone. Not run on the TV.
+
+2026-10-19: BoardPage__Addons waits for the new `addonrows` marker before
+pressing Down, since add-on shelves appear only once their catalog answers
+(pitfalls). Branch `test/board-addons-ready`, cut from
+`feat/stream-format-filter`.
+
 2026-10-18: Rapid Up on the Board picked Watch over the row above (mid-scroll
 rects); KScrollView `scrollLag` and resting rects in KScene (D34). Not run on
 the TV yet.
+2026-10-18: No way out of search results short of a restart (user report).
+Clear search chip and Back inside the results (D35), on
+`fix/discover-clear-search` from `feat/stream-format-filter`. Not run on the
+TV yet.
 
 2026-10-17: Add-on catalogs, account add-ons, channels and live tv (D29),
 Stremio-compatible `state.watched` with self-repair of damaged library
 items (D30), and autoplay with an Up next card (D31), all from user emails,
 committed separately on `feat/addon-catalogs`. Then the stream format filter (D32) on
 `feat/stream-format-filter`, cut from it.
+
+2026-10-11: TV reports: language reset on relaunch (all prefs did, device
+only; reproduced over ECP) and season tabs running off screen with 10+
+seasons. Fixed in Prefs and KTabs (D36); both need the TV after a sideload.
 
 2026-10-09: The TV rebooted at the start and at the stop of a stalling 4K
 phone stream. Memory, launch time, subtitle, reconnect, and end-detection

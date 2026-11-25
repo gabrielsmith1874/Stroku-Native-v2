@@ -593,7 +593,44 @@ resting rects while `[kit] focus` prints drawn ones, so the two disagree
 mid-scroll by design. The Board's at-rest margin of 9 px between the row above
 and Watch stays a tested invariant in `tests/unit/Spatial.test.brs`.
 
-## D35. Ask a level refusal again; Play anyway for level and profile refusals
+## D35. Clear search chip, and Back inside results clears them
+
+Status: Accepted
+Date: 2026-10-18
+Context: Search results replace the Discover chips and grid, and nothing
+led back: users had to restart the channel. The old app had no clear action
+either; any filter change dropped the results, but in Stroku 2 the chips are
+hidden while results show.
+Decision: The results header carries a Clear search chip, right-aligned with
+the grid's last column. It is the page's first focus target until results
+arrive, and the only one when there are none. Pressing it, or Back while
+focus is inside the results, drops answers still in flight and browses again
+with the filters from before the search (a pending See All catalog
+included), with focus on the Type chip. Back from the rail keeps its tab
+meaning and goes to Board, the same rule as Board and Library (focus inside
+the rows).
+Consequences: Back takes two presses from search results to Board. Clearing
+resets `params` to `{}` so the same search can run again.
+
+## D36. KTabs scroll to the active tab inside `viewportWidth`
+
+Status: Accepted
+Date: 2026-10-11
+Context: A series with ten or more seasons made the season tabs run past
+the right edge of the screen, so the active season was off screen while
+Left/Right in the episode list changed it.
+Decision: KTabs takes `viewportWidth` (0 keeps the old unbounded row). When
+the row is wider, it clips with `clippingRect` and reveal-scrolls like
+KShelf: it moves only when the active tab would leave the viewport, with
+80 px of the neighbor peeking. Tabs wholly outside are hidden, since the
+emulator ignores `clippingRect`. The baseline track stays outside the
+scrolling group and anchors `focusRect`. SeriesScreen uses 1680, the
+episode list width.
+Consequences: Goldens show at most one partly visible tab spilling past each
+edge, which a device clips. The focus ring position under scroll is checked
+only on the TV.
+
+## D37. Ask a level refusal again; Play anyway for level and profile refusals
 
 Status: Accepted (supersedes how D26 and D32 read `CanDecodeVideo`, and
 D26's hard block for level and profile refusals)
@@ -618,7 +655,7 @@ but only the HEVC 6.0 case is known to restart a TV. The warning still says
 a 1080p stream will play fine, which reads oddly for a 1080p High 10 file.
 The other-4K search only plays versions that pass cleanly.
 
-## D36. The probed container overrides the link's extension
+## D38. The probed container overrides the link's extension
 
 Status: Accepted (extends D26)
 Date: 2026-10-24

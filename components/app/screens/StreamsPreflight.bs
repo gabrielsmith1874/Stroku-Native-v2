@@ -169,7 +169,7 @@ sub probeDone(info as object, detail as string)
     verdict = mediaProbeVerdict(info, refused)
     if verdict <> ""
         ' A file the TV cannot decode can restart it; only a refused level or
-        ' profile, which the firmware gets wrong, offers Play anyway (D35).
+        ' profile, which the firmware gets wrong, offers Play anyway (D37).
         showProbeWarning(p.startAt, kitTr("streams.unsupported.title"), kitTrFormat("streams.unsupported.message", [mediaProbeLabel(info)]), verdict = "anyway")
     else if not audioSupported(info.audio)
         ' Undecodable audio plays silent or fails, but does not hang the TV (D32).

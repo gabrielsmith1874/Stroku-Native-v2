@@ -26,6 +26,13 @@ sub init()
         shelf.handlesContext = true
         m.rows[kind] = shelf
     end for
+    clear = m.top.findNode("chipClear")
+    clear.text = kitTr("discover.clearSearch")
+    clear.observeField("pressed", "onClearSearch")
+    ' Right edge lines up with the grid's last column (x 1860); a long query
+    ' ellipsizes before the chip.
+    clear.translation = [1860 - clear.width, 372]
+    m.top.findNode("resultsTitle").width = 1860 - clear.width - 176 - 24
     m.filters = { type: "movie", catalog: "Popular", genre: "None" }
     m.items = []
     m.top.initialFocus = "grid"
@@ -258,6 +265,23 @@ sub onSearchAnswer(event as object)
     kitReady("discover")
 end sub
 
+' Back to the filters and catalog the search replaced (D35). Answers still in
+' flight are dropped, and params reset so the same search can run again.
+sub onClearSearch()
+    m.searchId = ""
+    m.top.params = {}
+    browse()
+    kitFocus(m.chips.chipType)
+end sub
+
+' Back inside the results clears them; from the rail Back keeps its tab
+' meaning (Board).
+function handleBack(_args as object) as boolean
+    if m.mode <> "results" or not m.top.isInFocusChain() then return false
+    onClearSearch()
+    return true
+end function
+
 sub onShelfFocus(event as object)
     item = event.getData()
     if item <> invalid then m.preview.item = item
@@ -309,7 +333,8 @@ sub showMode(mode as string)
     m.top.findNode("results").visible = mode = "results"
     m.top.findNode("resultRows").visible = false
     m.grid.visible = false
-    if mode = "browse" then m.top.initialFocus = "grid" else m.top.initialFocus = "rowMovie"
+    ' Until results arrive (or when there are none) the chip is the only target.
+    if mode = "browse" then m.top.initialFocus = "grid" else m.top.initialFocus = "chipClear"
 end sub
 
 sub showStatus(icon as string, title as string, loading as boolean)

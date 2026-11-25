@@ -156,6 +156,7 @@
   "discover.catalog.featured": "À la une",
   "discover.catalog.new": "Nouveautés",
   "discover.catalog.popular": "Populaire",
+  "discover.clearSearch": "Effacer la recherche",
   "discover.empty": "Ce catalogue n'a renvoyé aucun titre.",
   "discover.failed": "Le catalogue n'a pas pu être chargé : {0}",
   "discover.genre.none": "Tous",

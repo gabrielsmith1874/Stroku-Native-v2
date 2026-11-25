@@ -195,7 +195,7 @@ end function
 ' What to do with a probed file, given mediaProbeRefusal: "" plays it,
 ' "anyway" warns and offers Play anyway, "block" warns without it. Level and
 ' profile refusals get Play anyway because those firmware lists proved wrong
-' (D35). HEVC above level 5.1 is blocked even when the TV says yes: the 6.0
+' (D37). HEVC above level 5.1 is blocked even when the TV says yes: the 6.0
 ' file was accepted, then lagged and froze the TV.
 function mediaProbeVerdict(info as object, refused as string) as string
     if info = invalid then return ""
@@ -207,7 +207,7 @@ end function
 
 ' The container the first bytes show: "mkv" (EBML header), "mp4" (ftyp box)
 ' or "" for anything else. A link's extension can be wrong: Torrentio sends a
-' .mkv link to an MP4 notice video when the debrid step fails (D36).
+' .mkv link to an MP4 notice video when the debrid step fails (D38).
 function mediaProbeContainer(b as object) as string
     if b.count() >= 4 and b[0] = &h1A and b[1] = &h45 and b[2] = &hDF and b[3] = &hA3 then return "mkv"
     if b.count() >= 8 and b[4] = &h66 and b[5] = &h74 and b[6] = &h79 and b[7] = &h70 then return "mp4"

@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @steps wait:board,sleep:1500,key:down,key:down,key:down,key:down,key:down,key:down,key:down,key:down,sleep:1200,shot:tv-row,key:down,sleep:1200,shot:channel-row -->
+<!-- @steps wait:board,wait:addonrows,sleep:1500,key:down,key:down,key:down,key:down,key:down,key:down,key:down,key:down,sleep:1200,shot:tv-row,key:down,sleep:1200,shot:channel-row -->
 <component name="BoardPage__AddonsStory" extends="BoardPage">
 </component>

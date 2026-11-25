@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @steps wait:discover,wait:backdrop,sleep:1000,shot:results,key:down,sleep:800,shot:series-row -->
+<!-- @steps wait:discover,wait:backdrop,sleep:1000,shot:results,key:down,sleep:800,shot:series-row,key:up,key:up,sleep:800,shot:clear-focused,key:ok,waitnew:discover,waitnew:backdrop,sleep:1000,shot:cleared -->
 <component name="DiscoverPage__SearchStory" extends="DiscoverPage">
 </component>

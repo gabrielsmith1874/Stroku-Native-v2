@@ -80,6 +80,19 @@ cause, fix.
 
 ## SceneGraph / BrightScript
 
+- **A KShelf focused before its items arrive shows no ring (fixed).** Library
+  and Discover search results opened with no ring on the first card until
+  the first key. A page's `initialFocus` can name a shelf that is still
+  empty (KScene's `focusFirst` does not check `visible`), and Board rebuilds
+  a focused row when the network answer's length differs from the cached one. `build()` created
+  cards without `focused`, and nothing else ran: an unchanged `focusIndex`
+  fires no `onFocusIndex`, and focusing an already focused node changes no
+  `focusedChild`. Fix: KShelf sets `focused` on every card it creates, and
+  `build()` publishes `focusedItem` itself. KGrid and KList were already
+  right (their `build()` calls `onFocusIndex()` directly). A collection must
+  draw its focus state on build, never wait for a field change or focus
+  event. Story: KShelf__LateItems. Discover also keeps focus on the Clear
+  search chip until results arrive (D35).
 - **Remote keys do nothing on a Roku but work in the emulator.** Assumed
   cause first: a device may not call a base component's `onKeyEvent` for a
   subclass (brs-engine does). Not proven; the real cause turned out to be
@@ -169,10 +182,27 @@ cause, fix.
 - **`SortBy` with a camelCase key does nothing in brs-cli.** The emulator
   looks the key up case-sensitively against lowercased AA keys, so the array
   stays in insertion order. Use all-lowercase field names as sort keys.
+- **Every setting reverted to its default on relaunch (TV only).**
+  `prefsAll()` iterated `for each key in prefsDefaults()` and read the
+  registry with those keys. Writes used string-literal keys and landed (ECP
+  `/query/registry/dev` showed them), and string-literal reads such as the
+  Stremio key worked. Inferred cause: on devices the keys iterated from an
+  unquoted AA literal come back lowercased (`interfacelanguage`) and
+  registry keys are case sensitive; confirmed once
+  `settings-language-persists` passes. The unit test passed in brs-cli
+  before the fix, so only the TV catches it. `prefsAll()` now walks
+  `GetKeyList()`; lint `aa-key-case` flags `for each` over a function
+  returning mixed-case literal keys.
 - **Fixed sleeps race fetches in stories.** The emulator loads images on the
   render thread, so a task reply can land seconds late and a `sleep` passes
   or fails by luck. Have the component print a `kitReady` marker when the
   async state lands (PreviewPanel prints `preview`) and `wait:` on it.
+  BoardPage__Addons pressed Down into add-on rows that did not exist yet
+  (D29 shelves appear when their catalog answers); BoardPage now prints
+  `addonrows` once every add-on row has answered or failed.
+- **`wait:` matches markers by substring.** `wait:board` is satisfied by
+  `[emu] boardaddons`, so a new marker that extends an existing one fires the
+  old wait early. Pick a name that no other marker starts with or extends.
 - **On devices `setFocus(true)` on an ancestor of the focused node does
   nothing.** The emulator moves focus; the TV keeps it on the descendant, so
   a hidden button kept eating keys after the player overlay hid. KScene's
@@ -325,7 +355,7 @@ cause, fix.
   (`"4"` and `"5"` are refused) and reports one key at a time, level before
   profile (High 10 at 4.0 is refused for the level). Unit tests passed
   because nothing on a device had checked a lower level. Use
-  `mediaProbeRefusal` (D35), never a bare `CanDecodeVideo` (the `probe=`
+  `mediaProbeRefusal` (D37), never a bare `CanDecodeVideo` (the `probe=`
   self-test in Main prints the raw answer on purpose). To ask the TV
   directly, break into the dev channel's debugger (Ctrl-C on port 8085) and
   `? FormatJson(CreateObject("roDeviceInfo").CanDecodeVideo({...}))`, then
@@ -335,7 +365,7 @@ cause, fix.
   (`failed_access_v3.mp4`) when the account cannot be used, and
   `streamFormat("...mkv")` told Roku to parse it as MKV. Reproduce with
   `node tools/device.mjs --params "contentId=https://torrentio.strem.fun/resolve/realdebrid/X/<40 hex>/null/0/a.mkv,mediaType=movie" --steps "launch,sleep:20000"`.
-  A link's extension is a guess; the probe's bytes decide (D36).
+  A link's extension is a guess; the probe's bytes decide (D38).
 - **`npm run package` failed with "Referenced file does not exist:
   pkg:/components/kit/gen/Theme.bs".** Another build or `gen` was running in
   the same checkout and had cleared `gen/`. The same release build passed

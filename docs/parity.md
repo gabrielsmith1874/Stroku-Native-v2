@@ -381,6 +381,8 @@ UI scale: manual 70 to 110% on top of the automatic fit.
 Decided changes, not gaps; audits should not flag them.
 
 - Search results show as Movies / Series / Channels rows, not one grid.
+- Search results have a Clear search chip, and Back inside them returns to
+  the filters and grid (D35); the old app dropped them only on a filter change.
 - Discover filters are chips with dropdown menus; there is no separate
   filters dialog, and * away from a poster moves focus to the chips.
 - Player tab style rows (text size, color, background, outline) open a
@@ -416,6 +418,7 @@ Discover and search
 - [x] 7-column grid
 - [x] Search: titles, IMDb id, direct link playback, manifest install, magnet/tvdb messages
 - [x] Results in Discover ("Results for {q}")
+- [x] Clear search chip and Back from results restore the filters (D35)
 
 Library and calendar
 - [x] Library signed-out state with Log in
