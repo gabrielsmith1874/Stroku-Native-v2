@@ -116,15 +116,15 @@
 
 ## Open work
 
-0. Release 2.0.9 (`chore/release-2.0.9`), packaged from dfecbb2 as
+0. Release 2.0.9 (`chore/release-2.0.9`), packaged from bcdb7a3 as
    `out/release/Stroku-2.0.9.pkg`. `device:check --no-install --release`
-   on the Hisense TV, now Roku OS 16.0.4: 15 of 17 green, including
-   `player-subtitle-delay`, `board-rapid-up`, `search-titles` and
-   `settings-language-persists`. Two fail:
+   on the Hisense TV, now Roku OS 16.0.4: 16 of 17 green, including
+   `player-subtitle-delay`, `search-clear-chip`, `board-rapid-up`,
+   `search-titles` and `settings-language-persists`. History:
    - `search-clear-chip` (D35, came with `chore/next-release`): Up from the
      first search result focused a rail item, not the Clear search chip
-     (pitfall; the page story has no rail). Fixed by D41; see the rerun
-     below.
+     (pitfall; the page story has no rail). Fixed by D41, green on
+     bcdb7a3.
    - `addon-playback`: today's first stream is a 4K file whose bytes are an
      MP4 (`ftyp isom`), so the MKV probe cannot read it and the "unchecked
      4K" warning (D26) takes focus. Content-dependent, not a regression; the
@@ -293,6 +293,11 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-11-25: Up from the first search result went to the rail on the TV;
+KRail now takes focus only from Left (D41). 2.0.9 repackaged from bcdb7a3;
+16 of 17 TV scenarios green (`addon-playback` depends on the day's first
+stream).
 
 2026-11-24: Merged both 2.0.8 branches into `chore/release-2.0.9` (decode
 decisions renumbered D37, D38). User feedback 2026-11-22: season tabs (D36,
