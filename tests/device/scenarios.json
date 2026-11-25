@@ -183,6 +183,53 @@
       ]
     },
     {
+      "name": "player-subtitle-delay",
+      "$comment": "Same Apple HLS stream (its WebVTT tracks enable Subtitles). On the Delay row, Fast-forward steps 5 s and Right 0.25 s without seeking the video; Replay resets, so no offset stays saved for the title.",
+      "params": {
+        "debug": "focus,nosync",
+        "contentId": "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8",
+        "mediaType": "movie"
+      },
+      "steps": [
+        "launch",
+        "wait:playing",
+        "sleep:1000",
+        "expect:focused=KButton#playPause",
+        "key:right",
+        "sleep:600",
+        "expect:focused=KButton#subtitles",
+        "key:ok",
+        "sleep:900",
+        "key:up",
+        "sleep:400",
+        "key:up",
+        "sleep:400",
+        "key:up",
+        "sleep:400",
+        "key:fwd",
+        "sleep:600",
+        "expect:text=+5 s",
+        "expect:player=play",
+        "key:right",
+        "sleep:600",
+        "expect:text=+5.25 s",
+        "key:replay",
+        "sleep:600",
+        "expect:text=0 s",
+        "key:back",
+        "sleep:800",
+        "expect:focused=KButton#subtitles",
+        "key:back",
+        "sleep:800",
+        "key:back",
+        "sleep:900",
+        "expect:focused=KButton#action_stop",
+        "key:ok",
+        "sleep:1500",
+        "expect:focused=KButton#watch"
+      ]
+    },
+    {
       "name": "discover-filter-menu",
       "params": {
         "debug": "focus,nosync"

@@ -51,18 +51,18 @@ sub onSelected(event as object)
     end if
 end sub
 
-' Left/Right (and OK on a setting) change the focused row: Delay by 0.25 s
-' within 30 s, settings cycle through their values.
+' Left/Right (and OK on a setting) cycle a setting through its values.
 sub adjustRow(i as integer, direction as integer)
     r = m.rows[i]
-    if r.id = "delay"
-        m.sync = kitClamp(m.sync + direction * 0.25, -30, 30)
-        m.top.sync = m.sync
-    else
-        n = r.values.count()
-        r.index = (r.index + direction + n) mod n
-        m.top.changed = { id: r.id, index: r.index }
-    end if
+    n = r.values.count()
+    r.index = (r.index + direction + n) mod n
+    m.top.changed = { id: r.id, index: r.index }
+    m.list.callFunc("updateItem", { index: i, item: rowItem(i) })
+end sub
+
+sub setSync(i as integer, sync as float)
+    m.sync = sync
+    m.top.sync = sync
     m.list.callFunc("updateItem", { index: i, item: rowItem(i) })
 end sub
 
@@ -74,18 +74,19 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     i = m.list.focusIndex
     onRow = i >= 0 and i < m.offset
-    if onRow and (key = "left" or key = "right")
+    if onRow and m.rows[i].id = "delay"
+        ' Left/Right and Rewind/Fast-forward step the delay; Replay resets it.
+        ' Rewind/Fast-forward stay here instead of seeking the video.
+        sync = 0
+        if key <> "replay" then sync = playerSyncStep(m.sync, key)
+        if sync <> m.sync then setSync(i, sync)
+    else if onRow and (key = "left" or key = "right")
         direction = 1
         if key = "left" then direction = -1
         adjustRow(i, direction)
         return true
     end if
-    if onRow and key = "replay" and m.rows[i].id = "delay"
-        m.sync = 0
-        m.top.sync = 0
-        m.list.callFunc("updateItem", { index: i, item: rowItem(i) })
-        return true
-    end if
-    ' Left/Right never leave the panel.
-    return key = "left" or key = "right"
+    ' Left/Right never leave the panel, and the video's seek keys never reach
+    ' PlayerView while it is open (they would hide the overlay under the menu).
+    return key = "left" or key = "right" or key = "rewind" or key = "fastforward" or key = "replay"
 end function

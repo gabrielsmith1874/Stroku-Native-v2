@@ -78,3 +78,14 @@ function test_autoplay_is_a_player_switch_on_by_default() as string
     end for
     return "no autoplay row"
 end function
+
+function test_torrent_wait_is_a_player_choice_of_minutes() as string
+    for each r in settingsRows("player", settingsCtx(false))
+        if r.id = "torrentWait"
+            err = assertEqual(r.value, "2 minutes", "default")
+            if err <> "" then return err
+            return assertEqual(settingsChoiceLabels(settingsChoice("torrentWait")).join(","), "2 minutes,5 minutes,10 minutes", "choices")
+        end if
+    end for
+    return "no torrentWait row"
+end function

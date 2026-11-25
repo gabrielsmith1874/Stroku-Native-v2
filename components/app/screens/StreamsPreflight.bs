@@ -4,7 +4,8 @@
 ' ---------------------------------------------------------------- phone warm-up
 
 sub startWarm(startAt as integer)
-    m.warm = { url: m.streams[m.streamIndex].url, startAt: startAt, since: CreateObject("roTimespan") }
+    wait = streamWaitSeconds(kitDefault(m.global.settings.prefs.torrentWaitMinutes, ""))
+    m.warm = { url: m.streams[m.streamIndex].url, startAt: startAt, wait: wait, since: CreateObject("roTimespan") }
     m.gen += 1
     ' A phone icon, not the spinner: the title shows progress as the phone reports it.
     showStatus("warming", kitTr("phone.preparing.metadata"), kitTr("phone.preparing.hint"))
@@ -27,13 +28,14 @@ end sub
 
 sub pollWarm()
     if m.warm = invalid or kitDetached() then return
-    ' Two minutes covers a slow swarm; past that, another result is the better bet.
-    if m.warm.since.TotalSeconds() > 120
+    ' Past the Torrent wait setting, another result is the better bet.
+    if m.warm.since.TotalSeconds() > m.warm.wait
+        minutes = m.warm.wait \ 60
         stopWarm()
-        showWarmFailure(kitTr("phone.preparing.slow"))
+        showWarmFailure(kitTrFormat("phone.preparing.slow", [minutes.ToStr()]))
         return
     end if
-    kitFetch(streamStatsUrl(m.warm.url), "onWarm", { timeoutMs: 5000, tag: { gen: m.gen } })
+    kitFetch(streamStatsUrl(m.warm.url, m.warm.wait), "onWarm", { timeoutMs: 5000, tag: { gen: m.gen } })
 end sub
 
 sub onWarm(event as object)
@@ -86,7 +88,8 @@ end sub
 sub showWarmFailure(message as string)
     showStatus("error", kitTr("phone.preparing.title"), message)
     m.status.icon = "alert"
-    m.status.actions = [{ id: "list", text: kitTr("common.back"), icon: "back" }]
+    m.status.actions = [{ id: "list", text: kitTr("common.back"), icon: "back", variant: "primary" }]
+    kitFocusInto(m.status)
 end sub
 
 ' ---------------------------------------------------------------- file probe

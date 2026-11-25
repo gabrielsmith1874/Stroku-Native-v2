@@ -183,6 +183,14 @@ function playerSubtitleStyle(prefs as object) as object
 end function
 
 ' Subtitle delay for the player menu: "+0.25 s", "-1.5 s", "0 s".
+' Delay row keys: Left/Right 0.25 s, Rewind/Fast-forward 5 s. Ten minutes
+' either way covers subtitles timed for a recap or intro the video lacks.
+function playerSyncStep(sync as float, key as string) as float
+    steps = { left: -0.25, right: 0.25, rewind: -5, fastforward: 5 }
+    if steps[key] = invalid then return sync
+    return kitClamp(sync + steps[key], -600, 600)
+end function
+
 function playerDelayLabel(seconds as float) as string
     sign = ""
     if seconds > 0 then sign = "+"

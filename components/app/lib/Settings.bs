@@ -20,6 +20,7 @@ function settingsChoice(id as string) as dynamic
         position: { key: "subtitlePosition", values: ["Bottom bar", "Low", "Higher"], prefix: "subtitle.position" },
         style: { key: "subtitleStyle", values: ["Box", "Bar", "Outline", "Shadow"], prefix: "subtitle.style" },
         unsupported: { key: "unsupportedStreams", values: ["Mark", "Hide", "Show"], prefix: "streams.filter" },
+        torrentWait: { key: "torrentWaitMinutes", values: ["2", "5", "10"], prefix: "settings.player.torrentWait.minutes" },
         font: { key: "subtitleFont", values: ["Default", "Sans Serif Proportional", "Serif Proportional", "Casual", "Small Caps"], prefix: "subtitle.font" }
     }
     return table[id]
@@ -106,6 +107,7 @@ function settingsRows(section as string, ctx as object) as object
         phone = kitDefault(p.streamServer, "")
         if phone = "" then phone = kitTr("phone.offShort")
         rows.push(settingsRow("phoneStreaming", "settings.player.phoneStreaming", "nav", phone, "settings.player.phoneStreaming.hint"))
+        rows.push(settingsChoiceRow("torrentWait", "settings.player.torrentWait", p))
     end if
     return rows
 end function

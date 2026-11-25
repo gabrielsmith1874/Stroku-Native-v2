@@ -32,6 +32,11 @@ cause, fix.
   under test, and the next full run was green. Rerun before chasing an
   icon-only diff.
 
+- **A story step `key:fastforward` is "never acknowledged by the app".**
+  brs-engine names the keys `fwd` and `rev` (onKeyEvent still gets
+  `fastforward` and `rewind`), so the step sent an unknown key. Steps use
+  the ECP names in both tools: `key:fwd`, `key:rev`, `key:replay`.
+
 - **bsc: "Cannot use reserved word 'run' as an identifier".** A Task's
   `functionName` cannot be `run`; KFetch uses `fetch`. Builtins such as `tab`
   and `pos` are reserved too; bsc reports them, so rename and move on.
@@ -105,6 +110,12 @@ cause, fix.
   for derived types), while brs-engine returns true. The focus search skipped
   every plain Group, so nothing inside one was found. Use `kitIsGroup(node)`;
   lint rule `issubtype-group` enforces it. Found with `debug=focus` on the TV.
+- **A KListItem subtitle is cut off at about 25 characters.** With a
+  `value`, the row gives the value 45% of its width, and the subtitle has
+  one line; in the 580 px player menu that leaves about 240 px. Keep hints
+  there short, or name remote keys with symbols (`◀▶`, `◀◀▶▶`; Inter has
+  them, not `⏪` or `⏩`).
+
 - **Do not rely on the native `focusable` field for kit focus.** brs-engine
   refuses to redeclare it ("Attempt to add duplicate field focusable") and its
   device behavior is unverified; kit targets declare `navigable` (D18).

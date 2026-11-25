@@ -87,7 +87,7 @@ export async function runEmu({ zip = 'out/stroku2.zip', params = {}, steps = [],
 // key is only done once the app has seen it. A busy render thread (images
 // loading) drops presses; those are resent once before failing the run.
 // Step key name -> [simulator key, name onKeyEvent reports].
-const KEY_NAMES = { ok: ['select', 'OK'], select: ['select', 'OK'], options: ['info', 'options'], info: ['info', 'options'] };
+const KEY_NAMES = { ok: ['select', 'OK'], select: ['select', 'OK'], options: ['info', 'options'], info: ['info', 'options'], rev: ['rev', 'rewind'], fwd: ['fwd', 'fastforward'] };
 
 async function sendKey(page, logs, errors, step, acked) {
     const [key, reported] = KEY_NAMES[step.toLowerCase()] ?? [step, step];

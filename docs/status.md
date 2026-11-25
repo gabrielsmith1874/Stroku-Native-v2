@@ -101,13 +101,24 @@
   Play anyway. The probe's container also replaces the link's extension
   (D38), so a Torrentio notice video plays instead of "malformed data".
   Packaged as 2.0.8.
-- Release 2.0.9 (branch `chore/release-2.0.9`): `chore/next-release` (10-19 2.0.8 pkg) merged with `fix/decode-level-check` (10-24 2.0.8 pkg). Two different 2.0.8 packages exist; which one the store runs is unknown.
+- Subtitle delay (D39): on the Delay row, Rewind/Fast-forward step 5 s,
+  Left/Right 0.25 s, within 10 minutes either way; the open player menu
+  keeps the seek keys. Story: PlayerView__Subtitles (`delay-steps`).
+- Torrent wait (D40): Settings > Player, 2, 5 or 10 minutes for phone
+  streaming, sent to Stroku Server as `wait=` on `stats.json`. Story:
+  SettingsPage__Phone (`torrent-wait`). The warm-up failure now focuses
+  its Back button.
+- Release 2.0.9 (branch `chore/release-2.0.9`): two different packages were
+  built as 2.0.8, `chore/next-release` (2026-10-19: rapid Up, Clear
+  search, KShelf ring, prefs, season tabs) and `fix/decode-level-check`
+  (2026-10-24: D37, D38). 2.0.9 merges both, plus D39 and D40. Which 2.0.8
+  the store runs is unknown.
 
 ## Open work
 
-0. Next release (`chore/next-release`), nothing of it run on the TV yet.
-   Owner: sideload, then `npm run device:check -- --no-install`. New or
-   changed scenarios: `board-rapid-up` (Up 120 to 200 ms apart, D34),
+0. Release 2.0.9 (`chore/release-2.0.9`): `npm run package`, then
+   `npm run device:check -- --no-install --release`. New or changed
+   scenarios: `player-subtitle-delay` (D39), `board-rapid-up` (Up 120 to 200 ms apart, D34),
    `search-titles` (Back from results lands on the Type chip) and
    `search-clear-chip` (D35), `settings-language-persists` (failed on build
    761fd6f: the registry held Spanish, the UI came back in English). By
@@ -115,7 +126,10 @@
    opens with the ring on the first saved title; on a series with 10+
    seasons, Right through the season tabs and Left/Right in the episode list
    keep the active season on screen, edge tabs clip at x 120 and 1800, and
-   the ring sits on the active tab. Then package 2.0.8 (`docs/release.md`).
+   the ring sits on the active tab (user report 2026-11-22, South Park).
+   Torrent wait: with Stroku Server 1.0.3, 5 minutes still ends at the
+   phone's 60 s metadata limit; recheck once the phone honors `wait`.
+   Then the owner uploads `out/release/Stroku-2.0.9.pkg`.
 
 0a. Owner (2026-10-09 reports): check
    `r2d2_bitmaps` (port 8080) on the Board and in the player against the
@@ -160,7 +174,7 @@
    and a DTS file shows the audio warning. User report: AOC Roku TV
    34S5195 played almost nothing on the old app.
 
-0b2. Owner: upload 2.0.8 (replaces 2.0.7). User report (July, 2026-10-19): Install on
+0b2. User report (July, 2026-10-19): Install on
    Cinemeta fails with "This manifest provides no stream or subtitle
    resource". Builds up to 2.0.5 accept only `stream`/`subtitles`
    manifests; D29 (2.0.6, rejected in certification) accepts `catalog` and
@@ -172,20 +186,16 @@
    watch anything" is unexplained. Asked what happens on Watch and for the
    app version.
 
-0c. Owner: sideload, then `npm run device:check -- --no-install`; the new
-   `board-rapid-up` scenario presses Up 120 to 200 ms apart (D34). Also spam Up by
-   hand from a deep Board row, and on Discover and Library.
-
-0d. Owner, after sideloading `fix/decode-level-check` (D37): play a 1080p
+0d. Owner, on 2.0.9 (D37): play a 1080p
    H.264 (x264) MKV from Torrentio; the console must show `[app] probe:
    H.264 High, level 4.0, ... canDecode=true` and playback starts. The 4K
-   HEVC 6.0 file must still be blocked with no Play anyway. Then upload
-   2.0.8: on 2.0.7 every such file is blocked with no Play anyway. User reports: Matan (43" Roku
+   HEVC 6.0 file must still be blocked with no Play anyway. On 2.0.7 every
+   such file is blocked with no Play anyway. User reports: Matan (43" Roku
    TV, AIOStreams + TorBox, 2026-10-24) sees exactly this; July's "cannot
    watch anything" (0b2) is likely the same. A Roku Express 3960X (Rockett)
    user (Short Potato) with Torrentio + Real-Debrid gets "malformed data"
    on every video on 2.0.7. Reproduced on the TV: Torrentio's failed-access
-   MP4 behind a `.mkv` link (D38, pitfall). On 2.0.8 the user should see
+   MP4 behind a `.mkv` link (D38, pitfall). On 2.0.9 the user should see
    Torrentio's notice video, which says why Real-Debrid failed (likely an
    expired account or a blocked IP). The probe-to-player handoff
    (`strokuFormat`) is unit-tested in parts only; check it on the TV with a
@@ -265,6 +275,12 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-11-24: Merged both 2.0.8 branches into `chore/release-2.0.9` (decode
+decisions renumbered D37, D38). User feedback 2026-11-22: season tabs (D36,
+already fixed), a longer torrent wait (D40), and subtitle sync past 30 s
+with 5 s steps (D39). Stroku Server must still honor `wait=` (its own
+repo, 1.0.4).
 
 2026-10-24: 2.0.7 blocked 1080p H.264 as undecodable. Debugger queries on
 the TV showed `CanDecodeVideo` matches Level against a list (D37, pitfall).

@@ -121,10 +121,19 @@ function test_stream_server_address_forms() as string
     return assertEqual(streamServerNormalize(""), "", "empty is off")
 end function
 
-function test_stats_url_sits_before_the_trackers() as string
-    err = assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/2?tr=udp%3A%2F%2Ft"), "http://10.0.0.80:11470/abc/2/stats.json?tr=udp%3A%2F%2Ft", "with trackers")
+function test_torrent_wait_in_seconds() as string
+    err = assertEqual(streamWaitSeconds("10"), 600, "ten minutes")
     if err <> "" then return err
-    return assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/-1"), "http://10.0.0.80:11470/abc/-1/stats.json", "without")
+    ' A missing or damaged value waits the old two minutes.
+    err = assertEqual(streamWaitSeconds(""), 120, "missing")
+    if err <> "" then return err
+    return assertEqual(streamWaitSeconds("x"), 120, "damaged")
+end function
+
+function test_stats_url_sits_before_the_trackers_and_asks_the_wait() as string
+    err = assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/2?tr=udp%3A%2F%2Ft", 300), "http://10.0.0.80:11470/abc/2/stats.json?tr=udp%3A%2F%2Ft&wait=300", "with trackers")
+    if err <> "" then return err
+    return assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/-1", 120), "http://10.0.0.80:11470/abc/-1/stats.json?wait=120", "without")
 end function
 
 function test_size_bytes() as string

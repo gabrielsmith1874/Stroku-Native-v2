@@ -27,6 +27,7 @@ function prefsDefaults() as object
         subtitlesEnabledByDefault: "false",
         autoplayNextEpisode: "true",
         unsupportedStreams: "Mark",
+        torrentWaitMinutes: "2",
         ' Stroku Server address ("" = off); Real-Debrid stays the recommended path.
         streamServer: ""
     }

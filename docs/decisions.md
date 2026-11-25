@@ -673,3 +673,40 @@ Consequences: The notice video now plays and tells the user what Torrentio
 found, as in Stremio. Links that skip the probe (search box links, the
 `contentId` deep link, phone streams) still use the extension. HTML error
 pages are not detected and still end in a player error.
+
+## D39. Subtitle delay: 5 s steps on Rewind/Fast-forward, limit 10 minutes
+
+Status: Accepted (replaces the 30 s limit from the old app's parity)
+Date: 2026-11-24
+Context: A user could not sync subtitles that were far off (an episode
+without the recap its subtitle file was timed for). The Delay row moved
+0.25 s per Left/Right press within 30 s either way, so a minute-long offset
+was out of reach.
+Decision: On the Delay row, Left/Right step 0.25 s and Rewind/Fast-forward
+5 s (`playerSyncStep`), within 600 s either way; Replay resets. While the
+menu is open it keeps Rewind, Fast-forward and Replay on every row, so they
+never reach PlayerView's seek handling (which hid the overlay under the open
+menu). The hint names the keys with the remote's symbols (`◀▶ 0.25 s ·
+◀◀▶▶ 5 s`), since KListItem leaves its subtitle 45% of the row and every
+spelled-out version was cut off.
+Consequences: A limit stays so the value column and `Str()` keep a short,
+exact label. Ten minutes needs 120 Fast-forward presses; files that differ
+by a whole cut are out of scope. Each press still writes the per-title
+offset to the registry, as before.
+
+## D40. Torrent wait setting for phone streaming
+
+Status: Accepted
+Date: 2026-11-24
+Context: A user asked for a longer wait on torrents that take 60 to 90 s to
+start, as in Stremio. Phone streaming gave up after 2 minutes on the TV
+(`pollWarm`), and Stroku Server 1.0.3 stops looking for the torrent's
+metadata after 60 s.
+Decision: Settings > Player > Torrent streams has Torrent wait: 2 (default),
+5 or 10 minutes, stored as `torrentWaitMinutes`. The warm-up gives up after
+that long, and every `stats.json` poll carries `wait=<seconds>` so Stroku
+Server 1.0.4 can use it as its own deadline from the first request. A
+missing or damaged value waits 2 minutes (`streamWaitSeconds`).
+Consequences: Until the phone app honors `wait`, a longer setting only
+extends the buffering stage; the hint says so. Debrid and direct links are
+unaffected: their wait is the Roku player's own and cannot be set.

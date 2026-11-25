@@ -95,7 +95,28 @@ function test_subtitle_delay_label() as string
     if err <> "" then return err
     err = assertEqual(playerDelayLabel(-1.5), "-1.5 s", "negative")
     if err <> "" then return err
+    err = assertEqual(playerDelayLabel(-600), "-600 s", "the limit")
+    if err <> "" then return err
+    err = assertEqual(playerDelayLabel(125.25), "+125.25 s", "minutes of quarter steps")
+    if err <> "" then return err
     return assertEqual(playerDelayLabel(0), "0 s", "zero")
+end function
+
+function test_subtitle_delay_steps_by_key() as string
+    cases = [
+        [0, "right", 0.25], [0, "left", -0.25], [0, "fastforward", 5], [0, "rewind", -5],
+        [598, "fastforward", 600], [-599.75, "left", -600], [-600, "rewind", -600],
+        [1.5, "OK", 1.5], [1.5, "up", 1.5]
+    ]
+    for each c in cases
+        err = assertEqual(playerSyncStep(c[0], c[1]), c[2], Str(c[0]).Trim() + " " + c[1])
+        if err <> "" then return err
+    end for
+    sync = 0
+    for i = 1 to 403
+        sync = playerSyncStep(sync, "right")
+    end for
+    return assertEqual(sync, 100.75, "403 quarter steps stay exact")
 end function
 
 function test_end_kind_tells_drops_from_real_ends() as string
