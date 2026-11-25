@@ -142,7 +142,10 @@
    the ring sits on the active tab (user report 2026-11-22, South Park).
    Torrent wait: with Stroku Server 1.0.3, 5 minutes still ends at the
    phone's 60 s metadata limit; recheck once the phone honors `wait`.
-   Then the owner uploads `out/release/Stroku-2.0.9.pkg`.
+   2026-11-25: uploaded to channel 869649 (static analysis: two warnings,
+   "Roku" inside "Stroku" in the name and manifest title) and submitted;
+   scheduled for 2026-11-30 17:00 PT. The live 2.0.8 was published
+   2026-10-27, so it is most likely the `fix/decode-level-check` build.
 
 0a. Owner (2026-10-09 reports): check
    `r2d2_bitmaps` (port 8080) on the Board and in the player against the
