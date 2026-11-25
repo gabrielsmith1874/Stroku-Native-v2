@@ -233,7 +233,7 @@ Extends `Group`. Story: `DiscoverPageStory`.
 
 ### KRail
 
-Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
+Vertical icon navigation rail pinned to the left edge. Only Left enters it from the page (`focusDirections`) and lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
 
 Extends `Group`. Story: `ShellScreenStory`.
 
@@ -245,6 +245,7 @@ Extends `Group`. Story: `ShellScreenStory`.
 | `logoUri` | string | `` | App logo shown at the top of the rail. |
 | `avatarUri` | string | `` | Account picture shown under the logo; empty hides it. |
 | `focusEntry` | node |  | The active tab; KScene lands here when focus enters the rail. |
+| `focusDirections` | string | `left` | Moves that enter the rail from the page; KScene skips it for Up and Down so they stay in the page. |
 
 ### KRailItem
 

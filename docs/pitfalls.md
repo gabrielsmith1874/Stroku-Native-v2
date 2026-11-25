@@ -87,8 +87,9 @@ cause, fix.
   (DiscoverPage__Search and others) run without ShellScreen, so the rail is
   not a candidate. On the TV, Up from the first search result picked a rail
   item (8 px overlap with the card's top is inside the "ahead" slack) over
-  the right-aligned Clear search chip. Check moves near the rail with a
-  device scenario or a ShellScreen story.
+  the right-aligned Clear search chip (fixed by D41: Up and Down never
+  enter the rail). Check moves near the rail with a device scenario or a
+  ShellScreen story.
 
 ## SceneGraph / BrightScript
 

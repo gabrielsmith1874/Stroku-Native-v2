@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored. -->
+<!-- @doc Vertical icon navigation rail pinned to the left edge. Only Left enters it from the page (`focusDirections`) and lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored. -->
 <component name="KRail" extends="Group">
     <interface>
         <!-- Array of {id, icon, label}. -->
@@ -14,6 +14,8 @@
         <field id="avatarUri" type="string" value="" onChange="onAvatar" />
         <!-- The active tab; KScene lands here when focus enters the rail. -->
         <field id="focusEntry" type="node" />
+        <!-- Moves that enter the rail from the page; KScene skips it for Up and Down so they stay in the page. -->
+        <field id="focusDirections" type="string" value="left" />
     </interface>
     <children>
         <KBox id="bg" color="bg" radius="0" />

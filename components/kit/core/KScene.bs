@@ -98,7 +98,7 @@ function moveFocus(direction as string) as boolean
 
     origin = kitRestingRect(cur, focusRectOf(cur))
     candidates = []
-    collectFocusables(scope, candidates)
+    collectFocusables(scope, candidates, direction, cur)
     rects = []
     others = []
     for each c in candidates
@@ -150,14 +150,16 @@ sub focusFirst(scope as object)
 end sub
 
 ' Focusables are leaves for the engine: it never descends into one.
-sub collectFocusables(node as object, out as object)
+' A move skips containers it may not enter (`focusDirections`, KRail) unless
+' it starts inside them.
+sub collectFocusables(node as object, out as object, direction = "" as string, cur = invalid as dynamic)
     for i = 0 to node.getChildCount() - 1
         c = node.getChild(i)
-        if kitIsGroup(c) and c.visible and c.opacity > 0.01
+        if kitIsGroup(c) and c.visible and c.opacity > 0.01 and (kitSpatialEnters(c.focusDirections, direction) or isAncestor(c, cur))
             if kitIsTrue(c.navigable)
                 if not kitIsTrue(c.disabled) then out.push(c)
             else
-                collectFocusables(c, out)
+                collectFocusables(c, out, direction, cur)
             end if
         end if
     end for

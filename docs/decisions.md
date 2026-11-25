@@ -710,3 +710,24 @@ missing or damaged value waits 2 minutes (`streamWaitSeconds`).
 Consequences: Until the phone app honors `wait`, a longer setting only
 extends the buffering stage; the hint says so. Debrid and direct links are
 unaffected: their wait is the Roku player's own and cannot be set.
+
+## D41. Up and Down never enter the rail from the page
+
+Status: Accepted (extends the D11 contract kept by D18)
+Date: 2026-11-24
+Context: On the TV, Up from the first search result focused a rail icon
+instead of the Clear search chip (D35), which sits above the grid's last
+column. The rail icons beside the top of a row qualify as "above" for the
+spatial picker, and any icon fully above the row scores better than a target
+far to the right. Weights could not fix it without breaking other moves;
+`test_down_prefers_wide_row_over_offaxis_rail` already guarded the same
+trap for Down.
+Decision: Containers may declare `focusDirections`, the moves that enter
+them from outside (missing or "": any). KScene leaves such a container out
+of a move's candidates unless the move starts inside it
+(`kitSpatialEnters`). KRail declares "left", so only Left enters the rail;
+Up and Down inside the rail are unchanged.
+Consequences: Up or Down with nothing else that way in the page now does
+nothing instead of jumping to the rail (for example Up from Board's Watch
+button). Page stories run without the rail, so this shows only in
+ShellScreen stories and on the TV.

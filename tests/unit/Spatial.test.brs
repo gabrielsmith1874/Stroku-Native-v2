@@ -79,3 +79,31 @@ function test_down_prefers_wide_row_over_offaxis_rail() as string
     cands = [rect(28, 720, 72, 72), rect(176, 820, 7300, 450)]
     return assertEqual(kitSpatialPick(origin, cands, "down"), 1, "shelf below, not the rail")
 end function
+
+' KRail sets focusDirections "left": only a Left move from the page enters it.
+function test_rail_is_entered_only_by_left() as string
+    if not kitSpatialEnters("left", "left") then return "left enters"
+    if kitSpatialEnters("left", "up") or kitSpatialEnters("left", "down") or kitSpatialEnters("left", "right") then return "other moves enter"
+    if not kitSpatialEnters(invalid, "up") then return "containers without the field stay open"
+    if not kitSpatialEnters("", "down") then return "empty means any move"
+    return ""
+end function
+
+' Recorded on the TV (Roku OS 16.0.4): Up from the first search result. With
+' the rail reachable, a rail icon beside the card's top won over the Clear
+' search chip above the last column.
+function test_up_from_first_result_reaches_clear_chip_not_rail() as string
+    origin = rect(162.1, 495.35, 247.8, 390.65)
+    chip = rect(1651, 372, 209, 44)
+    rows = [chip, rect(168, 918, 2920, 438)]
+    rail = []
+    for y = 240 to 912 step 96
+        rail.push(rect(8, y, 92, 72))
+    end for
+    all = []
+    all.Append(rows)
+    all.Append(rail)
+    if kitSpatialPick(origin, all, "up") < 2 then return "the fixture no longer shows the rail winning"
+    ' KScene leaves the rail out of an Up move from the page.
+    return assertEqual(kitSpatialPick(origin, rows, "up"), 0, "Clear search chip")
+end function

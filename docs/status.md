@@ -122,10 +122,9 @@
    `player-subtitle-delay`, `board-rapid-up`, `search-titles` and
    `settings-language-persists`. Two fail:
    - `search-clear-chip` (D35, came with `chore/next-release`): Up from the
-     first search result focuses a rail item, not the Clear search chip
-     (pitfall; the page story has no rail). Back from the results still
-     clears them. Fixing it means a kit rule that keeps Up/Down from page
-     content out of the rail; the owner decides whether it blocks 2.0.9.
+     first search result focused a rail item, not the Clear search chip
+     (pitfall; the page story has no rail). Fixed by D41; see the rerun
+     below.
    - `addon-playback`: today's first stream is a 4K file whose bytes are an
      MP4 (`ftyp isom`), so the MKV probe cannot read it and the "unchecked
      4K" warning (D26) takes focus. Content-dependent, not a regression; the
