@@ -83,6 +83,13 @@ cause, fix.
 - `brs.execute` immediately after page load can race the engine mounting its
   data volume; `emu.mjs` waits for `brs.execute` to exist plus 500 ms.
 
+- **A page story passes a focus move the TV gets wrong.** Page stories
+  (DiscoverPage__Search and others) run without ShellScreen, so the rail is
+  not a candidate. On the TV, Up from the first search result picked a rail
+  item (8 px overlap with the card's top is inside the "ahead" slack) over
+  the right-aligned Clear search chip. Check moves near the rail with a
+  device scenario or a ShellScreen story.
+
 ## SceneGraph / BrightScript
 
 - **A KShelf focused before its items arrive shows no ring (fixed).** Library

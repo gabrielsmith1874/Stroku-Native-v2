@@ -73,7 +73,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     i = m.list.focusIndex
-    onRow = i >= 0 and i < m.offset
+    onRow = i >= 0 and i < m.rows.count()
     if onRow and m.rows[i].id = "delay"
         ' Left/Right and Rewind/Fast-forward step the delay; Replay resets it.
         ' Rewind/Fast-forward stay here instead of seeking the video.

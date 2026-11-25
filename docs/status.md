@@ -223,10 +223,13 @@ keys or playback):
 - Goldens on this machine (2026-10-24): `npm run verify` fails at visual
   goldens with 98 failures, 0.8 to 2.3% differing pixels, all on glyph
   edges (layout identical), plus `wait:` timeouts in ShellScreen__QuickActions
-  and StreamsScreen__Phone. HEAD without the D35 change fails the same
+  and StreamsScreen__Phone. HEAD without the D37 change fails the same
   (SupportScreen 0.98%), so text rasterizing differs here; git also reports
   `../tools/brs-engine` as owned by another Windows user. Goldens were not
-  updated; decide whether to re-baseline on this machine.
+  updated; decide whether to re-baseline on this machine. 2026-11-24 on
+  `chore/release-2.0.9`: 99 failures, up to 3.6%, glyph edges only; the
+  PlayerView__Subtitles and SettingsPage__Phone goldens were re-recorded
+  here for D39/D40, so they may show the same glyph noise elsewhere.
 
 - Low-end devices: store analytics (2026-06-01 to 10-07, mostly the old app)
   put 44% of visits on 512 MB, HD-UI hardware. Streams per visit there were
@@ -248,6 +251,8 @@ keys or playback):
   KFetch replies, before the delayed URL was requested; 0 of 10 unpatched
   runs did.
 
+- 2.0.9 release build on the TV (now Roku OS 16.0.4): see Open work 0 for
+  the per-scenario results.
 - `device:check` on the Hisense TV (1080p UI), builds 25d5d53 to ba281fb: 12
   of 13 scenarios green every run (shell, Back and exit, series and streams,
   player overlay keys, Discover filters, quick actions and scale slider,
