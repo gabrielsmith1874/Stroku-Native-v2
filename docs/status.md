@@ -116,9 +116,23 @@
 
 ## Open work
 
-0. Release 2.0.9 (`chore/release-2.0.9`): `npm run package`, then
-   `npm run device:check -- --no-install --release`. New or changed
-   scenarios: `player-subtitle-delay` (D39), `board-rapid-up` (Up 120 to 200 ms apart, D34),
+0. Release 2.0.9 (`chore/release-2.0.9`), packaged from dfecbb2 as
+   `out/release/Stroku-2.0.9.pkg`. `device:check --no-install --release`
+   on the Hisense TV, now Roku OS 16.0.4: 15 of 17 green, including
+   `player-subtitle-delay`, `board-rapid-up`, `search-titles` and
+   `settings-language-persists`. Two fail:
+   - `search-clear-chip` (D35, came with `chore/next-release`): Up from the
+     first search result focuses a rail item, not the Clear search chip
+     (pitfall; the page story has no rail). Back from the results still
+     clears them. Fixing it means a kit rule that keeps Up/Down from page
+     content out of the rail; the owner decides whether it blocks 2.0.9.
+   - `addon-playback`: today's first stream is a 4K file whose bytes are an
+     MP4 (`ftyp isom`), so the MKV probe cannot read it and the "unchecked
+     4K" warning (D26) takes focus. Content-dependent, not a regression; the
+     scenario handles only the Resume dialog.
+   `package` printed no Dev ID on OS 16.0.4 (its page parse found none);
+   the owner confirms it on the device's Utilities page before uploading.
+   Scenarios new or changed since 2.0.7: `player-subtitle-delay` (D39), `board-rapid-up` (Up 120 to 200 ms apart, D34),
    `search-titles` (Back from results lands on the Type chip) and
    `search-clear-chip` (D35), `settings-language-persists` (failed on build
    761fd6f: the registry held Spanish, the UI came back in English). By
