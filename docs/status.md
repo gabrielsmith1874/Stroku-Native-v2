@@ -47,6 +47,13 @@
 
 ## Open work
 
+0. Verify the Continue watching row (D25): `npm run verify` (the Settings
+   Interface golden gains a Board section; BoardPage goldens change only if
+   their fixtures have progress), then
+   on the TV with a signed-in account that has a title in progress: the row
+   sits first, Down from Watch lands on it, OK resumes, and turning the
+   setting off removes it.
+
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
@@ -90,6 +97,11 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-12-07: Continue watching row pinned above the Board catalogs, with a
+Settings > Interface > Board switch (D25). Built, formatted and linted in a
+Linux cloud session; unit tests, goldens and the TV were not run there (no
+brs-engine), so run `npm run verify` and check the Board on the TV.
 
 2026-10-07: TV feedback fixes (see Open work 1), Style setting, Stroku
 Server tested on an emulator and pushed to its own private repo.
