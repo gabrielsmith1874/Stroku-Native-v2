@@ -253,6 +253,9 @@ keys or playback):
   `chore/release-2.0.9`: 99 failures, up to 3.6%, glyph edges only; the
   PlayerView__Subtitles and SettingsPage__Phone goldens were re-recorded
   here for D39/D40, so they may show the same glyph noise elsewhere.
+  2026-12-07 after merging main (D42, D43): 99 failures, unit tests
+  151/151; Settings goldens differ up to 6% (new Board section, expected),
+  the rest glyph noise. Not re-baselined.
 
 - Low-end devices: store analytics (2026-06-01 to 10-07, mostly the old app)
   put 44% of visits on 512 MB, HD-UI hardware. Streams per visit there were
@@ -306,6 +309,10 @@ keys or playback):
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-12-07: Merged main (Continue watching row, DTS/TrueHD fallback) into
+`chore/release-2.0.9`; main's D25/D26 renumbered D42/D43. Packaged 2.0.10.
+Not run on the TV.
 
 2026-12-07: Continue watching row pinned above the Board catalogs, with a
 Settings > Interface > Board switch (D42). Built, formatted and linted in a
