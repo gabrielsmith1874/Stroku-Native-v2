@@ -7,3 +7,8 @@ gen/
 
 # Local sideload helper; holds the developer password.
 runroku.bat
+
+# AI agent files (kept local)
+CLAUDE.md
+AGENTS.md
+.claude/
