@@ -122,3 +122,39 @@ function test_title_subtitle_choice_wins() as string
     on = { mode: "Default language", enabled: true, language: "English", last: "off" }
     return assertEqual(playerPickSubtitle(opts, playerTitleSubtitlePrefs(on, "off")), -1, "remembered off")
 end function
+
+function test_audio_codec_from_labels() as string
+    cases = [
+        ["eng | English | Dolby TrueHD Atmos 7.1", "mat"],
+        ["eng | DTS-HD MA 5.1", "dts"],
+        ["eng | DDP 5.1 Atmos", "eac3"],
+        ["Movie.2160p.E-AC-3.mkv", "eac3"],
+        ["spa | AC3 5.1", "ac3"],
+        ["eng | AAC Stereo", "aac"],
+        ["eng | English", ""]
+    ]
+    for each c in cases
+        err = assertEqual(playerAudioCodec(c[0]), c[1], c[0])
+        if err <> "" then return err
+    end for
+    return assertEqual(playerAudioCodec(invalid), "", "invalid")
+end function
+
+function test_fallback_audio_prefers_same_language_playable_track() as string
+    labels = ["eng | TrueHD 7.1", "spa | AC3 5.1", "eng | AC3 5.1", "eng | Commentary"]
+    blocked = { dts: true, mat: true }
+    err = assertEqual(playerFallbackAudio(labels, 0, blocked, {}), 2, "english ac3")
+    if err <> "" then return err
+    err = assertEqual(playerFallbackAudio(labels, 0, blocked, { "2": true }), 3, "english, codec unnamed")
+    if err <> "" then return err
+    return assertEqual(playerFallbackAudio(labels, 0, blocked, { "2": true, "3": true }), 1, "other language")
+end function
+
+function test_fallback_audio_none_left() as string
+    labels = ["eng | DTS-HD MA 5.1", "eng | TrueHD 7.1"]
+    err = assertEqual(playerFallbackAudio(labels, 0, { dts: true, mat: true }, {}), -1, "only blocked codecs")
+    if err <> "" then return err
+    err = assertEqual(playerFallbackAudio(["eng"], 0, { dts: true }, {}), -1, "single track")
+    if err <> "" then return err
+    return assertEqual(playerFallbackAudio(labels, 0, {}, {}), 1, "nothing blocked still finds another track")
+end function
