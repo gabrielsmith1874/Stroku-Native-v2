@@ -357,3 +357,21 @@ the stream at the last position up to three times, then saves progress and
 leaves with a message.
 Consequences: Real ends within 30 s of the duration count as watched, as
 before. A title whose duration is unknown still ends on "finished".
+
+## D25. Continue watching row pinned on the Board
+
+Status: Accepted
+Date: 2026-12-07
+Context: A user asked for a Continue watching row at the very top of the
+Board, above the catalog rows (as Nuvio does), with a setting to turn it
+off.
+Decision: `libraryContinueItems` lists library documents with
+`state.timeOffset > 0` (not removed, history-only `temp` titles included),
+newest first, at most 20. BoardPage inserts that row above the catalogs
+while it has titles and the `boardContinueWatching` preference (default
+`"true"`, Settings > Interface > Board) is on; an empty row is removed
+from the tree, not hidden, so the page height and Up/Down skip it. When it
+shows before any catalog loads, its first title fills the preview.
+Consequences: Finished titles leave the row because finishing resets
+`timeOffset` to 0. Next-up episodes of series whose last episode was
+finished are not listed; that would need series metadata per title.
