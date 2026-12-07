@@ -86,10 +86,19 @@ keys or playback):
   pairing, and playback through a phone are not tested on hardware.
 - KImage `fallbackUri` and the lazy library redraw (pages hidden behind the
   player) cannot be shown in brs-engine; both need the TV.
+- DTS/TrueHD fallback (D25): untested on a Streambar. Whether a blocked
+  track reports `audioFormat` "none", the codec, or fails the stream is not
+  confirmed; the player handles all three.
 - `ROKU_PASS` is not set in the agent environment, so device:check runs with
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-12-07: DTS/TrueHD fallback for Streambars (D25). Unit tests pass in
+brs-node 2.7.3 except the existing `test_rows_carry_values_and_hints`
+(Boolean vs roBoolean in that engine). Not checked on hardware; needs a
+Streambar or a Roku with audio set to stereo and a DTS release that also
+carries an AC3 track, plus a DTS-only release for the message.
 
 2026-10-07: TV feedback fixes (see Open work 1), Style setting, Stroku
 Server tested on an emulator and pushed to its own private repo.

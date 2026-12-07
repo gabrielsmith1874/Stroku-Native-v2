@@ -357,3 +357,25 @@ the stream at the last position up to three times, then saves progress and
 leaves with a message.
 Consequences: Real ends within 30 s of the duration count as watched, as
 before. A title whose duration is unknown still ends on "finished".
+
+## D25. Audio this Roku cannot output falls back to another track
+
+Status: Accepted
+Date: 2026-12-07
+Context: A user's Roku Streambar refused DTS and TrueHD releases that play on
+their Roku TV. A Streambar (and a Roku on speakers with no DTS or TrueHD
+path) can neither decode nor pass those codecs through, and Roku OS does not
+switch tracks for us. A Roku client cannot transcode a debrid or add-on URL.
+Decision: `audioBlockedCodecs` asks `roDeviceInfo.CanDecodeAudio` once, with
+and without `PassThru`, for `dts` and `mat` (Roku's name for TrueHD). The
+default track pick skips a track whose label names a blocked codec. When
+`audioFormat` reports `none` or a blocked codec while playing, or the stream
+fails before playing on one, the player moves to another track
+(`playerFallbackAudio`: same language first, then a track naming a playable
+codec, then one naming none) and toasts what it did; a failure reloads the
+stream on that track. With nothing left it says the release's audio is
+unsupported and suggests Dolby Digital, DD+ or AAC releases. A track the
+user picks from the Audio menu is kept and only warned about.
+Consequences: Releases with a compatibility AC3/EAC3 track play on a
+Streambar. TrueHD-only and DTS-only releases still cannot; the fix for those
+is picking another release (a stream-list hint would be a follow-up).
