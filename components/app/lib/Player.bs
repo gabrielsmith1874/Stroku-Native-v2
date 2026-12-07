@@ -150,6 +150,65 @@ function playerPickAudio(labels as object, preference as string) as integer
     return -1
 end function
 
+' Audio codec named in a track label or stream title, spelled like the Video
+' node's audioFormat (Roku calls TrueHD "mat"), or "" when none is named.
+' TrueHD and DTS come first: their labels often also say "Atmos" or "DD".
+function playerAudioCodec(text as dynamic) as string
+    if text = invalid then return ""
+    t = LCase(text.ToStr())
+    for each word in ["truehd", "true-hd", "true hd"]
+        if Instr(1, t, word) > 0 then return "mat"
+    end for
+    if Instr(1, t, "dts") > 0 then return "dts"
+    for each word in ["eac3", "e-ac3", "e-ac-3", "ddp", "dd+"]
+        if Instr(1, t, word) > 0 then return "eac3"
+    end for
+    for each word in ["ac3", "ac-3", "dolby digital"]
+        if Instr(1, t, word) > 0 then return "ac3"
+    end for
+    if Instr(1, t, "aac") > 0 then return "aac"
+    return ""
+end function
+
+' Display name of an audio codec for messages, or "" for one not worth naming.
+function playerAudioCodecName(codec as string) as string
+    names = { dts: "DTS", mat: "Dolby TrueHD", eac3: "Dolby Digital Plus", ac3: "Dolby Digital", aac: "AAC" }
+    return kitDefault(names[codec], "")
+end function
+
+' Index of the audio track to switch to when the one at `current` cannot be
+' heard on this Roku, or -1 when no other track is worth trying. blocked holds
+' codecs the device cannot output ({dts: true}); tried holds indexes already
+' given up on ({"0": true}). A track in the current track's language wins,
+' then one whose label names a playable codec; a label that names no codec
+' is still tried, since Roku only reports the format once a track plays.
+function playerFallbackAudio(labels as object, current as integer, blocked as object, tried as object) as integer
+    language = ""
+    if current >= 0 and current < labels.count() then language = playerAudioLabelLanguage(labels[current])
+    best = -1
+    bestScore = -1
+    for i = 0 to labels.count() - 1
+        codec = playerAudioCodec(labels[i])
+        if i <> current and not tried.DoesExist(StrI(i).Trim()) and not kitIsTrue(blocked[codec])
+            score = 0
+            if language <> "" and playerAudioLabelLanguage(labels[i]) = language then score += 2
+            if codec <> "" then score += 1
+            if score > bestScore
+                best = i
+                bestScore = score
+            end if
+        end if
+    end for
+    return best
+end function
+
+' First part of an audio label ("eng | English | DTS-HD MA" -> "eng").
+function playerAudioLabelLanguage(label as string) as string
+    parts = label.Split(" | ")
+    if parts.count() = 0 then return ""
+    return playerNormalizeLanguage(parts[0])
+end function
+
 ' Drawing parameters for the "Below video" renderer from the subtitle prefs.
 function playerSubtitleStyle(prefs as object) as object
     sizes = { Small: 30, Medium: 38, Large: 48 }

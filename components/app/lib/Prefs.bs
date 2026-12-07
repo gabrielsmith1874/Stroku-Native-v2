@@ -12,6 +12,8 @@ function prefsDefaults() as object
         interfaceLanguage: "English",
         uiScalePercent: "100",
         blurUnwatchedEpisodes: "true",
+        ' Pins the Continue watching row above the catalog rows on the Board.
+        boardContinueWatching: "true",
         defaultSubtitleLanguage: "English",
         subtitleDefaultMode: "Default language",
         lastSubtitleSelection: "off",

@@ -32,6 +32,10 @@ function test_rows_carry_values_and_hints() as string
     if err <> "" then return err
     err = assertEqual(byId.blur.on, true, "blur default on")
     if err <> "" then return err
+    err = assertEqual(byId.continueWatching.kind, "toggle", "continue watching is a switch")
+    if err <> "" then return err
+    err = assertEqual(byId.continueWatching.on, true, "continue watching default on")
+    if err <> "" then return err
     return assertEqual(byId.language.hint, kitTr("settings.interface.language.hint"), "hint")
 end function
 

@@ -410,3 +410,7 @@ cause, fix.
   one to `pending`, a superseded account request left it above 0 and stream
   lookups (which wait for 0) never started. Count one in-flight account
   request with a flag.
+- **tools/gen.mjs and other `import.meta.url` guards are Windows-only.** On
+  Linux `file:///` + an absolute argv path gives four slashes, so `main()`
+  never runs and `npm run gen` exits 0 silently (no `gen/`, build fails on
+  `gen/build.txt`). Patch the guard locally or run on Windows.

@@ -217,6 +217,13 @@
    (`strokuFormat`) is unit-tested in parts only; check it on the TV with a
    stream list that holds such a link.
 
+0e. Verify the Continue watching row (D42): `npm run verify` (the Settings
+   Interface golden gains a Board section; BoardPage goldens change only if
+   their fixtures have progress), then
+   on the TV with a signed-in account that has a title in progress: the row
+   sits first, Down from Watch lands on it, OK resumes, and turning the
+   setting off removes it.
+
 Parity, in this order (details in `docs/parity.md`; tick its checklist as
 items land with a story, goldens, and a device scenario where they touch
 keys or playback):
@@ -292,10 +299,24 @@ keys or playback):
   pairing, and playback through a phone are not tested on hardware.
 - KImage `fallbackUri` and the lazy library redraw (pages hidden behind the
   player) cannot be shown in brs-engine; both need the TV.
+- DTS/TrueHD fallback (D43): untested on a Streambar. Whether a blocked
+  track reports `audioFormat` "none", the codec, or fails the stream is not
+  confirmed; the player handles all three.
 - `ROKU_PASS` is not set in the agent environment, so device:check runs with
   `--no-install` after the owner sideloads.
 
 ## Last session
+
+2026-12-07: Continue watching row pinned above the Board catalogs, with a
+Settings > Interface > Board switch (D42). Built, formatted and linted in a
+Linux cloud session; unit tests, goldens and the TV were not run there (no
+brs-engine), so run `npm run verify` and check the Board on the TV.
+
+2026-12-07: DTS/TrueHD fallback for Streambars (D43). Unit tests pass in
+brs-node 2.7.3 except the existing `test_rows_carry_values_and_hints`
+(Boolean vs roBoolean in that engine). Not checked on hardware; needs a
+Streambar or a Roku with audio set to stereo and a DTS release that also
+carries an AC3 track, plus a DTS-only release for the message.
 
 2026-11-25: Up from the first search result went to the rail on the TV;
 KRail now takes focus only from Left (D41). 2.0.9 repackaged from bcdb7a3;

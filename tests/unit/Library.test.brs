@@ -195,3 +195,21 @@ function test_progress_other_addon_types_leave_watched_alone() as string
     if item.state.watched <> invalid then return "watched must stay null, got " + item.state.watched
     return assertEqual(item.state.timesWatched, 1, "timesWatched")
 end function
+
+function test_continue_items_in_progress_newest_first() as string
+    library = {
+        done: { _id: "done", type: "movie", name: "Done", removed: false, temp: false, state: { lastWatched: "2026-05-03", timeOffset: 0, duration: 100000 } },
+        old: { _id: "old", type: "movie", name: "Old", removed: false, temp: true, state: { lastWatched: "2026-05-01", timeOffset: 30000, duration: 100000 } },
+        recent: { _id: "recent", type: "series", name: "Recent", removed: false, temp: false, state: { lastWatched: "2026-05-02", timeOffset: 50000, duration: 100000 } },
+        gone: { _id: "gone", type: "movie", name: "Gone", removed: true, temp: false, state: { lastWatched: "2026-05-04", timeOffset: 50000, duration: 100000 } }
+    }
+    items = libraryContinueItems(library, 20)
+    err = assertEqual(items.count(), 2, "count")
+    if err <> "" then return err
+    err = assertEqual(items[0].id, "recent", "newest first")
+    if err <> "" then return err
+    err = assertEqual(items[1].id, "old", "history-only titles count")
+    if err <> "" then return err
+    if items[0].progress <= 0 then return "progress"
+    return assertEqual(libraryContinueItems(library, 1).count(), 1, "limit")
+end function

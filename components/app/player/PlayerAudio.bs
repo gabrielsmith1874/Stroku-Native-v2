@@ -1,0 +1,174 @@
+' PlayerView's audio tracks (same component scope, split for size): labels,
+' the default pick, and moving off a track this Roku cannot play. A Streambar,
+' or any Roku whose output has no DTS or TrueHD support, reports such a track
+' as "no playable audio" or fails the stream, while a Roku TV passes it on.
+
+function audioLabels() as object
+    labels = []
+    tracks = m.video.availableAudioTracks
+    if tracks = invalid then return labels
+    for i = 0 to tracks.count() - 1
+        t = tracks[i]
+        parts = []
+        for each key in ["Language", "Description", "Name"]
+            v = t[key]
+            if v <> invalid and v <> "" then parts.push(v)
+        end for
+        if parts.count() = 0 then parts.push(kitTrFormat("player.audio.trackNumber", [i + 1]))
+        labels.push(parts.join(" | "))
+    end for
+    return labels
+end function
+
+sub onAudioTracks()
+    if m.audioIndex = invalid
+        m.audioIndex = 0
+        m.audioTried = {}
+        labels = audioLabels()
+        pick = playerPickAudio(labels, m.prefs.defaultAudioTrack)
+        start = pick
+        if start < 0 then start = 0
+        ' Skip a track the label already shows this Roku cannot play, before
+        ' it fails the stream.
+        if kitIsTrue(audioBlockedCodecs()[playerAudioCodec(kitDefault(labels[start], ""))])
+            m.audioTried[StrI(start).Trim()] = true
+            alt = playerFallbackAudio(labels, start, audioBlockedCodecs(), m.audioTried)
+            if alt >= 0 then pick = alt
+        end if
+        if pick >= 0 then setAudio(pick)
+    else if m.pendingAudio <> invalid
+        ' A reload resets the track; restore the one chosen before it.
+        index = m.pendingAudio
+        m.pendingAudio = invalid
+        setAudio(index)
+    end if
+    updateAudioButton()
+end sub
+
+sub setAudio(index as integer)
+    tracks = m.video.availableAudioTracks
+    if tracks = invalid or index < 0 or index >= tracks.count() then return
+    m.audioIndex = index
+    m.audioChosen = true
+    t = tracks[index]
+    name = kitDefault(t.Track, kitDefault(t.TrackName, kitDefault(t.Name, kitDefault(t.Language, StrI(index).Trim()))))
+    ' Re-selecting the playing track still makes Roku switch audio.
+    if m.video.audioTrack <> name then m.video.audioTrack = name
+end sub
+
+sub updateAudioButton()
+    tracks = m.video.availableAudioTracks
+    m.buttons.audio.disabled = tracks = invalid or tracks.count() <= 1
+end sub
+
+' Codecs this Roku can neither decode nor pass through, e.g. {dts: true, mat:
+' true} on a Streambar. Roku calls TrueHD "mat". Asked once per player.
+function audioBlockedCodecs() as object
+    if m.audioBlocked <> invalid then return m.audioBlocked
+    m.audioBlocked = {}
+    info = CreateObject("roDeviceInfo")
+    for each codec in ["dts", "mat"]
+        decode = info.CanDecodeAudio({ Codec: codec })
+        passThru = info.CanDecodeAudio({ Codec: codec, PassThru: 1 })
+        canPlay = (decode <> invalid and kitIsTrue(decode.result)) or (passThru <> invalid and kitIsTrue(passThru.result))
+        if not canPlay then m.audioBlocked[codec] = true
+    end for
+    return m.audioBlocked
+end function
+
+' Roku reports the playing track's format only once it plays: "none" when the
+' track cannot be heard here.
+sub onAudioFormat()
+    if m.video.state <> "playing" then return
+    format = audioFormat()
+    if format <> "none" and not kitIsTrue(audioBlockedCodecs()[format]) then return
+    codec = audioCurrentCodec()
+    if m.audioManual = true or not audioSwitch(codec)
+        if m.audioWarned <> true and kitIsTrue(audioBlockedCodecs()[codec])
+            m.audioWarned = true
+            kitToast(audioUnsupportedMessage(codec), { tone: "danger", icon: "audio" })
+        end if
+    end if
+end sub
+
+' Moves to the next track worth trying; false when none is left.
+function audioSwitch(codec as string) as boolean
+    if m.audioTried = invalid then m.audioTried = {}
+    current = audioCurrentIndex()
+    m.audioTried[StrI(current).Trim()] = true
+    labels = audioLabels()
+    alt = playerFallbackAudio(labels, current, audioBlockedCodecs(), m.audioTried)
+    if alt < 0 then return false
+    print "[app] audio " + codec + " not playable here; trying track " + StrI(alt).Trim()
+    name = playerAudioCodecName(codec)
+    if name = "" then name = kitTr("common.unknown")
+    kitToast(kitTrFormat("player.audio.switched", [name, labels[alt]]), { icon: "audio" })
+    setAudio(alt)
+    return true
+end function
+
+' A stream that failed before playing on a blocked codec is reloaded on
+' another track; true when that reload started.
+function audioRetryAfterFailure() as boolean
+    codec = audioCurrentCodec()
+    if not kitIsTrue(audioBlockedCodecs()[codec]) then return false
+    if m.audioTried = invalid then m.audioTried = {}
+    current = audioCurrentIndex()
+    m.audioTried[StrI(current).Trim()] = true
+    alt = playerFallbackAudio(audioLabels(), current, audioBlockedCodecs(), m.audioTried)
+    if alt < 0 then return false
+    print "[app] stream failed on " + codec + " audio; reloading on track " + StrI(alt).Trim()
+    m.audioIndex = alt
+    m.pendingAudio = alt
+    loadStream(m.lastPos)
+    return true
+end function
+
+' Index of the playing track: Roku may have picked one other than the first.
+function audioCurrentIndex() as integer
+    tracks = m.video.availableAudioTracks
+    current = m.video.audioTrack
+    if tracks <> invalid and current <> invalid and current <> ""
+        for i = 0 to tracks.count() - 1
+            if tracks[i].Track <> invalid and tracks[i].Track = current then return i
+        end for
+    end if
+    return kitDefault(m.audioIndex, 0)
+end function
+
+' audioFormat as a string; firmware or simulators without the field give "".
+function audioFormat() as string
+    v = m.video.audioFormat
+    if type(v) <> "String" and type(v) <> "roString" then return ""
+    return v
+end function
+
+' Best guess at the codec that would not play: Roku's report, then the track
+' label, then the stream's own title (add-ons usually list the audio there).
+function audioCurrentCodec() as string
+    format = audioFormat()
+    if format <> "" and format <> "none" and format <> "unknown" then return format
+    labels = audioLabels()
+    codec = ""
+    index = audioCurrentIndex()
+    if index < labels.count() then codec = playerAudioCodec(labels[index])
+    if codec <> "" then return codec
+    stream = m.top.session.stream
+    if stream = invalid then return ""
+    for each key in ["title", "description", "name"]
+        v = stream[key]
+        if type(v) = "String" or type(v) = "roString"
+            codec = playerAudioCodec(v)
+            if kitIsTrue(audioBlockedCodecs()[codec]) then return codec
+        end if
+    end for
+    return ""
+end function
+
+' Message for audio this Roku cannot play, or the generic player error when
+' the codec is unknown.
+function audioUnsupportedMessage(codec as string) as string
+    name = playerAudioCodecName(codec)
+    if name = "" or not kitIsTrue(audioBlockedCodecs()[codec]) then return kitTr("player.error")
+    return kitTrFormat("player.audio.unsupported", [name])
+end function

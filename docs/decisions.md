@@ -731,3 +731,43 @@ Consequences: Up or Down with nothing else that way in the page now does
 nothing instead of jumping to the rail (for example Up from Board's Watch
 button). Page stories run without the rail, so this shows only in
 ShellScreen stories and on the TV.
+
+## D42. Continue watching row pinned on the Board
+
+Status: Accepted
+Date: 2026-12-07
+Context: A user asked for a Continue watching row at the very top of the
+Board, above the catalog rows (as Nuvio does), with a setting to turn it
+off.
+Decision: `libraryContinueItems` lists library documents with
+`state.timeOffset > 0` (not removed, history-only `temp` titles included),
+newest first, at most 20. BoardPage inserts that row above the catalogs
+while it has titles and the `boardContinueWatching` preference (default
+`"true"`, Settings > Interface > Board) is on; an empty row is removed
+from the tree, not hidden, so the page height and Up/Down skip it. When it
+shows before any catalog loads, its first title fills the preview.
+Consequences: Finished titles leave the row because finishing resets
+`timeOffset` to 0. Next-up episodes of series whose last episode was
+finished are not listed; that would need series metadata per title.
+
+## D43. Audio this Roku cannot output falls back to another track
+
+Status: Accepted
+Date: 2026-12-07
+Context: A user's Roku Streambar refused DTS and TrueHD releases that play on
+their Roku TV. A Streambar (and a Roku on speakers with no DTS or TrueHD
+path) can neither decode nor pass those codecs through, and Roku OS does not
+switch tracks for us. A Roku client cannot transcode a debrid or add-on URL.
+Decision: `audioBlockedCodecs` asks `roDeviceInfo.CanDecodeAudio` once, with
+and without `PassThru`, for `dts` and `mat` (Roku's name for TrueHD). The
+default track pick skips a track whose label names a blocked codec. When
+`audioFormat` reports `none` or a blocked codec while playing, or the stream
+fails before playing on one, the player moves to another track
+(`playerFallbackAudio`: same language first, then a track naming a playable
+codec, then one naming none) and toasts what it did; a failure reloads the
+stream on that track. With nothing left it says the release's audio is
+unsupported and suggests Dolby Digital, DD+ or AAC releases. A track the
+user picks from the Audio menu is kept and only warned about.
+Consequences: Releases with a compatibility AC3/EAC3 track play on a
+Streambar. TrueHD-only and DTS-only releases still cannot; the fix for those
+is picking another release (a stream-list hint would be a follow-up).

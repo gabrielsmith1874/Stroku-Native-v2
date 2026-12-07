@@ -4,6 +4,7 @@ import "pkg:/components/app/lib/Prefs.bs"
 import "pkg:/components/app/lib/Settings.bs"
 import "pkg:/components/app/player/PlayerTracks.bs"
 import "pkg:/components/app/player/PlayerAutoplay.bs"
+import "pkg:/components/app/player/PlayerAudio.bs"
 
 sub init()
     m.video = m.top.findNode("video")
@@ -71,6 +72,7 @@ sub beginPlayback()
     m.video.observeField("duration", "onDuration")
     m.video.observeField("availableAudioTracks", "onAudioTracks")
     m.video.observeField("availableSubtitleTracks", "onSubtitleTracks")
+    m.video.observeField("audioFormat", "onAudioFormat")
     showOverlay()
 end sub
 
@@ -119,6 +121,7 @@ sub onState()
         m.buttons.playPause.icon = "pause"
         m.buttons.playPause.text = kitTr("player.pause")
         if m.subtitlesApplied <> true then applyDefaultSubtitles()
+        onAudioFormat()
         ' The timer is held while paused; resuming must re-arm it.
         if m.overlay.visible then restartHideTimer()
         kitReady("playing")
@@ -183,13 +186,20 @@ sub onStopped(state as string)
         kitToast(kitTr("player.reconnecting"), { icon: "refresh" })
         ' Native tracks live on the content; reapply the title's choice.
         if m.prefs.subtitleRenderMode = "Native" then m.subtitlesApplied = false
+        if m.audioChosen = true then m.pendingAudio = m.audioIndex
         loadStream(m.lastPos)
     else if kind = "dropped"
         saveProgress(false)
         endPlayback("error", kitTr("player.dropped"))
     else
-        msg = m.video.errorMsg
-        if state <> "error" or msg = invalid or msg = "" then msg = kitTr("player.error")
+        msg = kitTr("player.error")
+        if state = "error"
+            if audioRetryAfterFailure() then return
+            ' Audio this Roku cannot output gets a message that says so; the
+            ' firmware's own text only says the file did not play.
+            msg = audioUnsupportedMessage(audioCurrentCodec())
+            if msg = kitTr("player.error") and m.video.errorMsg <> invalid and m.video.errorMsg <> "" then msg = m.video.errorMsg
+        end if
         endPlayback("error", msg)
     end if
 end sub

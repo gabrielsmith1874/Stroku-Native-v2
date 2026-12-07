@@ -1,5 +1,6 @@
 ' PlayerView's track and menu logic (same component scope, split for size):
-' subtitle selection and rendering, sync offsets, audio tracks, and speed.
+' subtitle selection and rendering, sync offsets, and speed. Audio tracks
+' live in PlayerAudio.bs.
 
 sub openMenu(kind as string)
     m.menuKind = kind
@@ -58,6 +59,8 @@ sub onMenuChosen()
     if m.menuKind = "speed"
         setSpeed(i)
     else if m.menuKind = "audio"
+        ' A track the user picks is kept even if it turns out silent here.
+        m.audioManual = true
         setAudio(i)
     else
         selectSubtitle(i - 1)
@@ -168,48 +171,7 @@ function tracksNativeList(options as object) as object
     return out
 end function
 
-' ---------------------------------------------------------------- audio and speed
-
-function audioLabels() as object
-    labels = []
-    tracks = m.video.availableAudioTracks
-    if tracks = invalid then return labels
-    for i = 0 to tracks.count() - 1
-        t = tracks[i]
-        parts = []
-        for each key in ["Language", "Description", "Name"]
-            v = t[key]
-            if v <> invalid and v <> "" then parts.push(v)
-        end for
-        if parts.count() = 0 then parts.push(kitTrFormat("player.audio.trackNumber", [i + 1]))
-        labels.push(parts.join(" | "))
-    end for
-    return labels
-end function
-
-sub onAudioTracks()
-    if m.audioIndex = invalid
-        m.audioIndex = 0
-        pick = playerPickAudio(audioLabels(), m.prefs.defaultAudioTrack)
-        if pick >= 0 then setAudio(pick)
-    end if
-    updateAudioButton()
-end sub
-
-sub setAudio(index as integer)
-    tracks = m.video.availableAudioTracks
-    if tracks = invalid or index < 0 or index >= tracks.count() then return
-    m.audioIndex = index
-    t = tracks[index]
-    name = kitDefault(t.Track, kitDefault(t.TrackName, kitDefault(t.Name, kitDefault(t.Language, StrI(index).Trim()))))
-    ' Re-selecting the playing track still makes Roku switch audio.
-    if m.video.audioTrack <> name then m.video.audioTrack = name
-end sub
-
-sub updateAudioButton()
-    tracks = m.video.availableAudioTracks
-    m.buttons.audio.disabled = tracks = invalid or tracks.count() <= 1
-end sub
+' ---------------------------------------------------------------- speed
 
 ' Some firmware lacks playbackSpeed; the button is disabled there.
 sub setSpeed(index as integer)

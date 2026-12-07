@@ -199,6 +199,30 @@ function libraryAsItem(doc as object) as object
     }
 end function
 
+' Has a saved position to resume from. Finishing a title resets timeOffset to
+' 0 (libraryApplyProgress), so finished titles drop out on their own.
+function libraryIsInProgress(item as dynamic) as boolean
+    if item = invalid or kitIsTrue(item.removed) or item.state = invalid then return false
+    return kitDefault(item.state.timeOffset, 0) > 0
+end function
+
+' The Board's Continue watching row: in-progress titles, newest first, at
+' most `limit` of them. History-only (temp) titles count too.
+function libraryContinueItems(library as object, limit as integer) as object
+    docs = []
+    for each id in library
+        if libraryIsInProgress(library[id]) then docs.push(library[id])
+    end for
+    out = []
+    for each doc in librarySortNewest(docs)
+        if out.count() >= limit then exit for
+        item = libraryAsItem(doc)
+        item.progress = libraryProgress(doc)
+        out.push(item)
+    end for
+    return out
+end function
+
 ' {saved, watched}: the two Library rows, newest first (parity section 2.4).
 function libraryRows(library as object) as object
     saved = []

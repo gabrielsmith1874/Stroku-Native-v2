@@ -86,6 +86,10 @@ function settingsRows(section as string, ctx as object) as object
         rows.push(settingsChoiceRow("language", "settings.interface.language", p))
         rows.push(settingsRow("uiScale", "settings.interface.uiScale", "value", p.uiScalePercent + "%", "settings.interface.uiScale.hint"))
         rows.push(settingsRow("display", "settings.interface.display", "value", ctx.display, "settings.interface.display.hint"))
+        rows.push(settingsHeader("settings.interface.header.board"))
+        cw = settingsRow("continueWatching", "settings.interface.continueWatching", "toggle", "", "settings.interface.continueWatching.hint")
+        cw.on = p.boardContinueWatching <> "false"
+        rows.push(cw)
         rows.push(settingsHeader("settings.interface.header.episodes"))
         blur = settingsRow("blur", "settings.interface.blurUnwatched", "toggle", "", "settings.interface.blurUnwatched.hint")
         blur.on = p.blurUnwatchedEpisodes = "true"
