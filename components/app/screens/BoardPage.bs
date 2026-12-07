@@ -20,6 +20,7 @@ sub init()
     m.top.observeField("covered", "onShown")
     m.top.observeField("focusedChild", "onFocusChain")
     m.inRows = false
+    m.continueIds = ""
 end sub
 
 sub onFocusChain()
@@ -36,25 +37,75 @@ sub onActive()
     m.watch.text = kitTr("board.watch")
     account = m.global.account
     if account <> invalid then account.observeFieldScoped("library", "onLibrary")
-    y = 0
+    if m.global.settings <> invalid then m.global.settings.observeFieldScoped("prefs", "onLibrary")
+    ' Row -1: the Continue watching row, pinned above the catalogs and only
+    ' in the tree while it has titles (see renderContinue).
+    m.continue = createShelf(kitTr("board.row.continue"), -1)
     for i = 0 to m.rows.count() - 1
         row = m.rows[i]
-        shelf = m.shelves.createChild("KShelf")
-        shelf.title = kitTr(row.titleKey)
-        shelf.viewportWidth = 1920 - 176
-        shelf.translation = [0, y]
-        shelf.addField("row", "integer", false)
-        shelf.row = i
-        shelf.observeFieldScoped("selected", "onSelected")
-        shelf.observeFieldScoped("focusedItem", "onFocusedItem")
-        shelf.observeFieldScoped("contextAction", "onContextAction")
-        shelf.handlesContext = true
+        shelf = createShelf(kitTr(row.titleKey), i)
+        m.shelves.appendChild(shelf)
         m.shelfByUrl[row.url] = shelf
-        y += 470
         kitFetch(row.url, "onCatalog")
     end for
-    m.page.callFunc("updateVisibility", {})
+    renderContinue()
+    layoutShelves()
     layoutActions()
+end sub
+
+function createShelf(title as string, row as integer) as object
+    shelf = CreateObject("roSGNode", "KShelf")
+    shelf.title = title
+    shelf.viewportWidth = 1920 - 176
+    shelf.addField("row", "integer", false)
+    shelf.row = row
+    shelf.observeFieldScoped("selected", "onSelected")
+    shelf.observeFieldScoped("focusedItem", "onFocusedItem")
+    shelf.observeFieldScoped("contextAction", "onContextAction")
+    shelf.handlesContext = true
+    return shelf
+end function
+
+' Shows, refreshes, or removes the Continue watching row from the library
+' and the boardContinueWatching setting. The row leaves the tree when empty
+' rather than hiding, so the page height and Up/Down skip it cleanly.
+sub renderContinue()
+    items = []
+    library = {}
+    if m.global.account <> invalid then library = m.global.account.library
+    enabled = true
+    if m.global.settings <> invalid and m.global.settings.prefs <> invalid then enabled = m.global.settings.prefs.boardContinueWatching <> "false"
+    if enabled and library <> invalid then items = libraryContinueItems(library, 20)
+    shown = m.continue.getParent() <> invalid
+    if items.count() = 0
+        if not shown then return
+        if m.continue.isInFocusChain() then kitFocus(m.watch)
+        m.shelves.removeChild(m.continue)
+        m.continueIds = ""
+        layoutShelves()
+        return
+    end if
+    ids = ""
+    for each it in items
+        ids += it.id + "|"
+    end for
+    annotated = libraryAnnotate(items, library)
+    if ids = m.continueIds then m.continue.callFunc("refreshItems", annotated) else m.continue.items = annotated
+    m.continueIds = ids
+    if not shown
+        m.shelves.insertChild(m.continue, 0)
+        layoutShelves()
+    end if
+    if m.hero = invalid then showHero(items[0])
+end sub
+
+sub layoutShelves()
+    y = 0
+    for i = 0 to m.shelves.getChildCount() - 1
+        m.shelves.getChild(i).translation = [0, y]
+        y += 470
+    end for
+    m.page.callFunc("updateVisibility", {})
 end sub
 
 sub onCatalog(event as object)
@@ -71,8 +122,10 @@ sub onCatalog(event as object)
     m.rawByUrl[res.url] = items
     shelf.items = annotate(items)
     m.page.callFunc("updateVisibility", {})
-    if m.hero = invalid and shelf.row = 0 and items.count() > 1
-        showHero(items[0])
+    ' The Continue watching row may already fill the preview; launch still
+    ' completes once the first catalog is in.
+    if shelf.row = 0 and items.count() > 1
+        if m.hero = invalid then showHero(items[0])
         m.settle.control = "start"
     end if
 end sub
@@ -87,11 +140,12 @@ sub redraw()
     for each url in m.rawByUrl
         m.shelfByUrl[url].callFunc("refreshItems", annotate(m.rawByUrl[url]))
     end for
+    renderContinue()
     if m.hero <> invalid then updateSaveLabel()
 end sub
 
-' Library changes (every progress save) only redraw a page someone can see;
-' a hidden or covered page catches up when shown.
+' Library and settings changes (every progress save) only redraw a page
+' someone can see; a hidden or covered page catches up when shown.
 sub onLibrary()
     if not m.top.active or m.top.covered
         m.libraryStale = true
