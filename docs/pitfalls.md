@@ -243,3 +243,7 @@ cause, fix.
 - **Episode stills 404 for upcoming episodes** (and many anime): Cinemeta
   lists `episodes.metahub.space/.../w780.jpg` before the image exists.
   Episode and calendar rows set the series backdrop as `fallbackUri`.
+- **tools/gen.mjs and other `import.meta.url` guards are Windows-only.** On
+  Linux `file:///` + an absolute argv path gives four slashes, so `main()`
+  never runs and `npm run gen` exits 0 silently (no `gen/`, build fails on
+  `gen/build.txt`). Patch the guard locally or run on Windows.
