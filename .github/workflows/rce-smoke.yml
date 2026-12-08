@@ -1,0 +1,96 @@
+# Smoke test on a Roku Cloud Emulator virtual device (tools/rce.mjs).
+# Manual only: every run bills device time (10 free hours, then about
+# $0.20 per device-hour), so it does not run on pushes or pull requests.
+#
+# Setup, once (Settings > Secrets and variables > Actions):
+#   secrets   RCE_TOKEN      personal access token from Launchpad > Cloud Emulator > Tokens
+#             RCE_DEV_PASS   developer password set when turning on Dev Mode in the viewer
+#   variables RCE_DEVICE_ID  the device, with Dev Mode on in its latest snapshot
+#             RCE_SNAPSHOT_ID, RCE_FIRMWARE  optional overrides
+#
+# Windows runner: the tools' "run as script" checks expect Windows paths.
+name: RCE smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_ref:
+        description: Branch, tag, or commit of the app to build and test (empty = this run's ref)
+        required: false
+        default: ''
+      steps:
+        description: device.mjs steps
+        required: false
+        default: launch,sleep:10000
+      max_runtime:
+        description: Server-side cap on device run time, in seconds
+        required: false
+        default: '900'
+
+# One virtual device, so one run at a time. Never cancel a run that holds it.
+concurrency:
+  group: rce-device
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      RCE_TOKEN: ${{ secrets.RCE_TOKEN }}
+      RCE_DEV_PASS: ${{ secrets.RCE_DEV_PASS }}
+      RCE_DEVICE_ID: ${{ vars.RCE_DEVICE_ID }}
+      RCE_SNAPSHOT_ID: ${{ vars.RCE_SNAPSHOT_ID }}
+      RCE_FIRMWARE: ${{ vars.RCE_FIRMWARE }}
+      RCE_MAX_RUNTIME: ${{ inputs.max_runtime }}
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the test tools
+        uses: actions/checkout@v4
+        with:
+          path: ci
+
+      - name: Check out the app
+        uses: actions/checkout@v4
+        with:
+          path: app
+          ref: ${{ inputs.app_ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Build the app
+        working-directory: app
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Smoke test on RCE
+        working-directory: ci
+        env:
+          STEPS: ${{ inputs.steps }}
+        run: node tools/rce.mjs smoke --zip ../app/out/stroku2.zip --steps "$STEPS"
+
+      # Belt and braces: rce.mjs stops the device itself, and the server stops
+      # it at max_runtime, but a cancelled or crashed job must not leave it on.
+      - name: Make sure the device is stopped
+        if: always()
+        working-directory: ci
+        run: node tools/rce.mjs stop
+
+      - name: Upload log and screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rce-smoke
+          path: ci/.emu/rce/
+          if-no-files-found: ignore

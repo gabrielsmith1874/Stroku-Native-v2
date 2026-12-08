@@ -2,7 +2,8 @@
 // Uses only unauthenticated interfaces: ECP (8060) for launch, keys, and the
 // live SceneGraph tree (/query/app-ui), and the BrightScript console (8085)
 // for logs. Sideloading is separate (sideload.mjs) because it needs the
-// developer password.
+// developer password. The same steps run on a Roku Cloud Emulator device
+// through tools/rce.mjs, which passes its own `link` in place of `host`.
 //
 //   ROKU_HOST=10.0.0.241 node tools/device.mjs [--params k=v,...] [--steps "launch,wait:board,key:down,expect:focused=KShelf"]
 //
@@ -23,15 +24,32 @@ import net from 'node:net';
 import fs from 'node:fs';
 
 const KEYS = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', select: 'Select', ok: 'Select', back: 'Back', info: 'Info', options: 'Info', play: 'Play', rev: 'Rev', fwd: 'Fwd', replay: 'InstantReplay', home: 'Home' };
-const ERROR_RE = /BRIGHTSCRIPT: ERROR|Runtime Error|Type Mismatch|Backtrace|Brightscript Debugger>|\[kit\] (unknown|navigate: unknown)/i;
+export const ERROR_RE = /BRIGHTSCRIPT: ERROR|Runtime Error|Type Mismatch|Backtrace|Brightscript Debugger>|\[kit\] (unknown|navigate: unknown)/i;
 
 // The stamp of the build the TV should run: the dev build, or the release
 // build (npm run package) when release is set.
 const buildFile = (release) => (release ? 'out/release/staging/build.txt' : 'out/staging/build.txt');
 const sleep = (ms) =>new Promise((r) => setTimeout(r, ms));
 
-export async function focusedNode(host) {
-    const xml = await (await fetch(`http://${host}:8060/query/app-ui`)).text();
+// How runDevice reaches a device: HTTP to one of its ports, and the
+// BrightScript console stream. This one is a Roku on the LAN.
+export function lanLink(host) {
+    return {
+        http: (port, path, init) => fetch(`http://${host}:${port}${path}`, init),
+        console: (onData, onError) => {
+            const socket = net.connect(8085, host);
+            socket.setEncoding('utf8');
+            socket.on('data', onData);
+            socket.on('error', onError);
+            return { close: () => socket.destroy() };
+        },
+    };
+}
+
+const asLink = (target) => (typeof target === 'string' ? lanLink(target) : target);
+
+export async function focusedNode(target) {
+    const xml = await (await asLink(target).http(8060, '/query/app-ui')).text();
     const focused = [...xml.matchAll(/<(\w+)([^>]*?)\sfocused="true"([^>]*)>/g)];
     if (!focused.length) return null;
     const last = focused[focused.length - 1];
@@ -39,7 +57,7 @@ export async function focusedNode(host) {
     return { type: last[1], id: attrs.match(/\sname="([^"]*)"/)?.[1] ?? '', bounds: attrs.match(/\sbounds="\{([^}]*)\}"/)?.[1] ?? '' };
 }
 
-export async function runDevice({ host, params = {}, steps = [], out = '.emu/device.log', echo = false, anyBuild = false, release = false }) {
+export async function runDevice({ host, link = lanLink(host), params = {}, steps = [], out = '.emu/device.log', echo = false, anyBuild = false, release = false }) {
     let log = '';
     // The console replays recent history on connect; markers and errors count
     // only after launch.
@@ -48,15 +66,15 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
     let sinceKey = 0;
     const errors = [];
     const results = [];
-    const socket = net.connect(8085, host);
-    socket.setEncoding('utf8');
-    socket.on('data', (d) => {
-        log += d;
-        if (echo) process.stdout.write(d);
-        if (launched) for (const line of d.split(/\r?\n/)) if (ERROR_RE.test(line)) errors.push(line.trim());
-    });
-    socket.on('error', (e) => errors.push(`console: ${e.message}`));
-    const ecp = (path) => fetch(`http://${host}:8060${path}`, { method: 'POST' });
+    const consoleStream = link.console(
+        (d) => {
+            log += d;
+            if (echo) process.stdout.write(d);
+            if (launched) for (const line of d.split(/\r?\n/)) if (ERROR_RE.test(line)) errors.push(line.trim());
+        },
+        (e) => errors.push(`console: ${e.message}`),
+    );
+    const ecp = (path) => link.http(8060, path, { method: 'POST' });
 
     await sleep(500);
     for (const step of steps) {
@@ -92,7 +110,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
             // focus, for prompts that depend on the owner's data (a Resume dialog).
             const m = arg.match(/^focused=([^:]+):(.+)$/);
             if (!m) throw new Error(`Bad when step: ${step}`);
-            const node = await focusedNode(host);
+            const node = await focusedNode(link);
             const [type, id] = m[1].split('#');
             if (node && node.type === type && (!id || node.id === id)) {
                 sinceKey = log.length;
@@ -113,7 +131,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
         } else if (kind === 'expect') {
             const [what, expected] = arg.split('=');
             if (what === 'text') {
-                const xml = await (await fetch(`http://${host}:8060/query/app-ui`)).text();
+                const xml = await (await link.http(8060, '/query/app-ui')).text();
                 const ok = xml.includes(`text="${expected}`) || xml.includes(expected);
                 results.push({ step, ok, actual: ok ? expected : 'not on screen' });
                 if (!ok) errors.push(`expected text "${expected}" on screen`);
@@ -123,9 +141,8 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
             if (what === 'setup') {
                 // Phone setup server (parity section 7): the page, and both
                 // validation errors. Never posts a valid URL, so nothing installs.
-                const base = `http://${host}:8324/`;
-                const post = (body) => fetch(base, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-                const page = await (await fetch(base)).text();
+                const post = (body) => link.http(8324, '/', { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+                const page = await (await link.http(8324, '/')).text();
                 const empty = await post('manifest=');
                 const http = await post('manifest=' + encodeURIComponent('http://example.com/manifest.json'));
                 const checks = [
@@ -142,7 +159,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
             }
             if (what === 'player') {
                 // Roku's own player state: play, pause, buffer, startup, close.
-                const xml = await (await fetch(`http://${host}:8060/query/media-player`)).text();
+                const xml = await (await link.http(8060, '/query/media-player')).text();
                 const state = xml.match(/<player[^>]*\sstate="([^"]+)"/)?.[1] ?? 'none';
                 const ok = state === expected;
                 results.push({ step, ok, actual: state });
@@ -151,7 +168,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
                 continue;
             }
             if (what !== 'focused') throw new Error(`Unknown expectation: ${arg}`);
-            const node = await focusedNode(host);
+            const node = await focusedNode(link);
             const [type, id] = expected.split('#');
             const ok = node && node.type === type && (!id || node.id === id);
             const actual = node ? `${node.type}${node.id ? `#${node.id}` : ''}` : 'nothing';
@@ -161,7 +178,7 @@ export async function runDevice({ host, params = {}, steps = [], out = '.emu/dev
         if (errors.length) break;
     }
     await sleep(800);
-    socket.destroy();
+    consoleStream.close();
     fs.mkdirSync('.emu', { recursive: true });
     fs.writeFileSync(out, log);
     return { log, errors, results };

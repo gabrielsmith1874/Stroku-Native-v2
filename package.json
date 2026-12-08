@@ -20,6 +20,7 @@
     "sideload": "npm run build && node tools/sideload.mjs",
     "device:check": "node tools/device-check.mjs",
     "device": "node tools/device.mjs",
+    "rce": "node tools/rce.mjs",
     "package": "node tools/package.mjs"
   },
   "devDependencies": {
