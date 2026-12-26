@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:board,sleep:1500,key:left,key:down,key:down,key:down,key:down,key:down,key:ok,wait:support,wait:lateprompt,sleep:800,key:back,wait:profiles,sleep:1200,shot:picker,key:right,sleep:500,shot:second,key:back,sleep:1200,shot:kept -->
+<component name="ShellScreen__ProfileLateStory" extends="ShellScreen">
+</component>

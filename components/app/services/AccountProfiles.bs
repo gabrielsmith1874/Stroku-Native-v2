@@ -13,7 +13,7 @@ sub profilesLoad()
     m.top.profiles = prefGetJson("stremioProfiles", [])
     m.top.profile = prefGetJson("stremioProfile", {})
     ' A PIN is asked again at every launch.
-    if kitIsTrue(m.top.profile.hasPin) then setProfilePrompt("required")
+    if profileAsksPin(m.top.profile) then setProfilePrompt("required")
 end sub
 
 ' Forgets the profiles: after linking (`key` is the new account key) and on
@@ -42,24 +42,28 @@ sub dismissProfiles(_args = {} as object)
 end sub
 
 ' Takes the profile list from the account's getUser answer.
-sub profilesUpdate(user as object)
+sub profilesUpdate(user as dynamic)
+    if type(user) <> "roAssociativeArray" then return
     m.accountUserId = profileText(user["_id"])
-    m.accountAvatar = kitDefault(user.avatar, "")
+    m.accountAvatar = profileText(user.avatar)
     list = profilesFromUser(user)
     if list.count() = 0
         ' The account has no profiles (any more). Never moves another profile
         ' back to the main one.
         if profileText(m.top.profile.id) = "" or m.top.profile.isMain = true
-            prefDelete("stremioProfiles")
-            prefDelete("stremioProfile")
-            m.top.profile = {}
-            setProfilePrompt("")
-            m.top.profiles = []
+            ' The usual answer: nothing to forget, so nothing to write.
+            if m.top.profiles.count() > 0 or profileText(m.top.profile.id) <> ""
+                prefDelete("stremioProfiles")
+                prefDelete("stremioProfile")
+                m.top.profile = {}
+                setProfilePrompt("")
+                m.top.profiles = []
+            end if
         end if
     else
         current = m.top.profile
         r = profileReconcile(list, current, m.accountUserId)
-        prefSetJson("stremioProfiles", list)
+        if FormatJson(list) <> FormatJson(m.top.profiles) then prefSetJson("stremioProfiles", list)
         m.top.profiles = list
         storeProfile(r.profile)
         if r.prompt <> "" and m.top.profilePrompt <> "required" then setProfilePrompt(r.prompt)
@@ -92,7 +96,7 @@ sub switchProfile(args as object)
     m.profileGen = kitDefault(m.profileGen, 0) + 1
     ' The linked key already opens its own profile.
     if target.id = kitDefault(m.accountUserId, "") and not target.hasPin
-        finishSwitch(target, m.accountKey)
+        finishSwitch(target, m.accountKey, false)
         return
     end if
     m.profileTarget = target
@@ -106,7 +110,7 @@ sub onProfileAuth(event as object)
     if res.tag <> m.profileGen then return
     answer = profileAuthResult(res.json)
     if answer.key <> ""
-        finishSwitch(m.profileTarget, answer.key)
+        finishSwitch(m.profileTarget, answer.key, true)
     else if answer.wrongPin
         failSwitch(kitTr("status.profile.wrongPin"), true)
     else
@@ -120,7 +124,9 @@ sub failSwitch(text as string, wrongPin as boolean)
     m.top.profileSwitch = { state: "failed", text: text, wrongPin: wrongPin }
 end sub
 
-sub finishSwitch(profile as object, key as string)
+' `opened`: Stremio gave the key for this profile (profileAsksPin).
+sub finishSwitch(profile as object, key as string, opened as boolean)
+    profile.opened = opened
     m.authKey = key
     prefSet("stremioAccountKey", m.accountKey)
     prefSet("stremioAuthKey", key)

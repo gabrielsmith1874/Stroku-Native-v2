@@ -8,6 +8,6 @@ sub init()
     m.global.addons.callFunc("load", {})
     prefSet("stremioAccountKey", "fixture-family-key")
     prefSet("stremioAuthKey", "fixture-sam-key")
-    prefSetJson("stremioProfile", { "id": "fam2", "name": "Sam", "hasPin": true, "locked": false, "manageAddons": true, "isMain": false, "avatar": "" })
+    prefSetJson("stremioProfile", { "id": "fam2", "name": "Sam", "hasPin": true, "opened": true, "locked": false, "manageAddons": true, "isMain": false, "avatar": "" })
     m.global.account.callFunc("reload", {})
 end sub

@@ -810,7 +810,9 @@ key, which opens the others. ProfilesScreen ("Who's watching?") opens once
 for an account with several profiles, and later from Settings > General and
 the quick actions. The last profile is kept between launches, but one with a
 PIN asks for it at every launch: until then the picker cannot be dismissed,
-`*` does nothing, and a deep link waits. PINs are never stored. A switch
+`*` does nothing, and a deep link waits. PINs are never stored. Only a
+profile Stremio has opened for Stroku once asks: the linked account keeps
+working as before if that undocumented call ever fails. A switch
 clears the library, drops late answers of the previous profile, and rebuilds
 the shell. A profile that may not manage add-ons gets its own Stremio add-ons
 and the built-in subtitle add-on, not others installed on this Roku, and

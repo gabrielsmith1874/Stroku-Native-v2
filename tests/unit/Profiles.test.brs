@@ -39,7 +39,7 @@ function test_reconcile_prompts() as string
     err = assertEqual(r.prompt + " " + r.profile.name, "choose Alex", "first time offers the picker")
     if err <> "" then return err
     r = profileReconcile(list, {}, "bb1")
-    err = assertEqual(r.prompt, "required", "a linked profile with a PIN must be opened")
+    err = assertEqual(r.prompt, "choose", "a PIN never shuts out a sign-in Stremio has not opened yet")
     if err <> "" then return err
     r = profileReconcile(list, list[2], "aa0")
     err = assertEqual(r.prompt, "", "a known profile asks nothing")
@@ -47,8 +47,12 @@ function test_reconcile_prompts() as string
     r = profileReconcile(list, { id: "gone", name: "Gone" }, "aa0")
     err = assertEqual(r.prompt, "required", "a deleted profile")
     if err <> "" then return err
-    r = profileReconcile(list, { id: "bb1", hasPin: false }, "aa0")
+    r = profileReconcile(list, { id: "bb1", hasPin: false, opened: true }, "aa0")
     err = assertEqual(r.prompt, "required", "a PIN added since")
+    if err <> "" then return err
+    if not r.profile.opened then return "opened is kept"
+    r = profileReconcile([list[0], list[3]], {}, "aa0")
+    err = assertEqual(r.prompt, "", "only profiles of an ended plan")
     if err <> "" then return err
     r = profileReconcile([list[0]], {}, "aa0")
     err = assertEqual(r.prompt, "", "a single profile needs no picker")
@@ -75,5 +79,31 @@ function test_restricted_profiles() as string
     if profileIsRestricted({}) then return "no profile is not restricted"
     if profileIsRestricted(list[0]) then return "main"
     if not profileIsRestricted(list[2]) then return "kids"
+    return ""
+end function
+
+function test_profiles_survive_odd_answers() as string
+    for each prefs in ["[]", """x""", "5", "true", "{}", "{""userProfiles"":[]}", "{""userProfiles"":[{""_id"":""b""}]}", "{""userProfiles"":""x""}", "{""userProfiles"":{}}"]
+        n = profilesFromUser(ParseJson("{""_id"":""a"",""premiumPrefs"":" + prefs + "}")).count()
+        if n <> 0 then return "no profiles in " + prefs
+    end for
+    ' The account itself is always offered, unlocked, even if Stremio leaves it out.
+    list = profilesFromUser(ParseJson("{""_id"":""a"",""premiumPrefs"":{""userProfiles"":{""b"":{""name"":null,""avatar"":true,""hasPin"":""yes"",""gravatar"":7},""c"":null}}}"))
+    err = assertEqual(list.count(), 2, "main and b")
+    if err <> "" then return err
+    if not list[0].isMain or list[0].id <> "a" then return "main is added"
+    err = assertEqual(list[1].name + list[1].avatar, "Profile", "wrong types read as missing")
+    if err <> "" then return err
+    if list[1].hasPin then return "hasPin of a wrong type"
+    list = profilesFromUser(ParseJson("{""_id"":""a"",""premiumPrefs"":{""userProfiles"":{""a"":{""name"":""A"",""locked"":true}}}}"))
+    if list[0].locked then return "main is never locked"
+    return ""
+end function
+
+function test_pin_is_asked_only_after_it_worked() as string
+    if profileAsksPin({}) then return "no profile"
+    if profileAsksPin({ hasPin: true }) then return "never opened by Stremio"
+    if profileAsksPin({ hasPin: false, opened: true }) then return "no PIN"
+    if not profileAsksPin({ hasPin: true, opened: true }) then return "opened with a PIN"
     return ""
 end function

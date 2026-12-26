@@ -312,11 +312,15 @@ keys or playback):
 
 2026-12-26: Stremio profiles (D45, user email): picker, PIN pad, Switch
 profile in Settings and quick actions, on `feat/stremio-profiles` from
-`chore/release-2.0.11`. Unit tests and the two ShellScreen__Profile stories
-pass on fixtures; their goldens still need `npm run shots -- --update` on the
-owner's PC. Not run on a TV or against a real Supporter account: check the
-profile list, a wrong and a right PIN, a kids profile, and which profile
-link.stremio.com signs in.
+`chore/release-2.0.11`; version 2.0.12. The owner chose to release it without
+a live test (no Supporter account at hand). Checked on fixtures in
+brs-engine 2.7.3 on Linux: unit tests, the three ShellScreen__Profile
+stories, link sign-in and sign-out, an ended plan, failing profile calls and
+malformed getUser answers. Every story that existed before was compared with
+2.0.11 in the same renderer. The new stories' goldens still need
+`npm run shots -- --update` on the owner's PC. Not run on a TV or against a
+real Supporter account: check the profile list, a wrong and a right PIN, a
+kids profile, and which profile link.stremio.com signs in.
 
 2026-12-25: Built-in Board rows follow the signed-in account's add-ons (D44,
 branch `fix/board-follows-account-addons`, from `chore/release-2.0.9`). In

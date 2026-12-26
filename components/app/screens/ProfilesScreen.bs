@@ -67,7 +67,11 @@ sub onSelected(event as object)
         kitToast(kitTr("status.profile.locked"), { tone: "danger", icon: "lock" })
         return
     end if
-    if m.account.profilePrompt <> "required" and p.id = profileText(m.account.profile.id)
+    ' The current one just closes this, unless its PIN has never been checked:
+    ' that is what makes later launches ask for it (profileAsksPin).
+    current = m.account.profile
+    unchecked = p.hasPin and not profileAsksPin(current)
+    if m.account.profilePrompt <> "required" and p.id = profileText(current.id) and not unchecked
         leave()
         return
     end if
