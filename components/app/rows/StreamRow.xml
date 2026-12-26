@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Stream choice (KList item renderer): source badge, quality, release title, add-on name, and seeds / size / tracker parsed from the add-on labels (parity section 4). Focus inverts the row like other list rows. -->
+<!-- @doc Stream choice (KList item renderer): source badge, quality, release title, add-on name, and seeds / size / tracker parsed from the add-on labels (parity section 4). A stream this TV likely cannot play is dimmed with the reason (D32). Focus inverts the row like other list rows. -->
 <component name="StreamRow" extends="Group">
     <interface>
-        <!-- streamCard() output: {title, badge, addonName, quality, seeds, size, tracker} -->
+        <!-- streamCard() output: {title, badge, addonName, quality, seeds, size, tracker, unsupported} -->
         <field id="item" type="assocarray" onChange="layout" />
         <field id="width" type="float" value="1500" onChange="layout" />
         <!-- Row height in px (set by KList). -->

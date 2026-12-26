@@ -12,6 +12,8 @@
         <field id="offset" type="float" value="0" />
         <field id="scrollContainer" type="boolean" value="true" />
         <function name="scrollIntoView" />
+        <!-- Px the content still moves before the running scroll settles (positive is down, 0 at rest). KScene adds it to rects inside, so a key pressed mid-scroll picks from settled positions (D34). -->
+        <function name="scrollLag" />
         <!-- Re-evaluates `inView` on descendants (up to three levels) that declare it. Call after adding content. -->
         <function name="updateVisibility" />
     </interface>

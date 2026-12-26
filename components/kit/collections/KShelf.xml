@@ -19,13 +19,13 @@
         <field id="viewportWidth" type="float" value="1680" />
         <!-- Index of the current card; kept while the row is unfocused. -->
         <field id="focusIndex" type="integer" value="0" onChange="onFocusIndex" />
-        <!-- Item under focus while the row has focus, else invalid; fires again when the row regains focus. -->
+        <!-- Item under focus while the row has focus, else invalid; fires again when the row regains focus or `items` is set while it has focus. -->
         <field id="focusedItem" type="assocarray" alwaysNotify="true" />
         <!-- Fires with the index on OK. -->
         <field id="selected" type="integer" alwaysNotify="true" />
         <!-- Total height including header and card titles. Read-only. -->
         <field id="height" type="float" value="0" />
-        <!-- False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. -->
+        <!-- False while the row is far outside the page viewport; set by KScrollView. Cards download images while true and release them when false. -->
         <field id="inView" type="boolean" value="true" onChange="updateWindow" />
         <!-- True while scrolled above the page viewport (set by KScrollView): the row hides its content but stays a focus target. -->
         <field id="clipped" type="boolean" value="false" onChange="onClipped" />

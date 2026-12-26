@@ -14,7 +14,8 @@ Facts that are easy to get wrong:
   Discover, the series header, and the no-streams screen.
 - There are no default installed add-ons. Cinemeta, Kitsu, the YouTube channel
   add-on and Public Domain Movies are called through fixed URLs. Installed
-  add-ons are used only for `stream` and `subtitles`.
+  add-ons are used only for `stream` and `subtitles`. Stroku 2 differs (D29):
+  account add-ons, add-on catalogs and meta, no YouTube row or search.
 - Discover shows only its first result row and never paginates.
 
 ## 0. Plumbing
@@ -317,7 +318,7 @@ size, color, outline (8 offsets of 2 px), font approximation, backdrop
 (Off 00, 25% 40, 50% 80, 75% BF, 100% FF) and position (bottom at 1042, 995,
 900). "Native" uses Roku captions.
 Next episode: next video in season order; stops, looks up streams, picks the
-same index, subtitles, may resume. No autoplay at the end.
+same index, subtitles, may resume. No autoplay at the end (Stroku 2: D31).
 Progress: saved on position changes of 30 s or more, on stop, finish, and
 next episode (section 6). Errors: "The Roku could not play this file. Try
 another release or codec."
@@ -380,6 +381,8 @@ UI scale: manual 70 to 110% on top of the automatic fit.
 Decided changes, not gaps; audits should not flag them.
 
 - Search results show as Movies / Series / Channels rows, not one grid.
+- Search results have a Clear search chip, and Back inside them returns to
+  the filters and grid (D35); the old app dropped them only on a filter change.
 - Discover filters are chips with dropdown menus; there is no separate
   filters dialog, and * away from a poster moves focus to the chips.
 - Player tab style rows (text size, color, background, outline) open a
@@ -415,6 +418,7 @@ Discover and search
 - [x] 7-column grid
 - [x] Search: titles, IMDb id, direct link playback, manifest install, magnet/tvdb messages
 - [x] Results in Discover ("Results for {q}")
+- [x] Clear search chip and Back from results restore the filters (D35)
 
 Library and calendar
 - [x] Library signed-out state with Log in

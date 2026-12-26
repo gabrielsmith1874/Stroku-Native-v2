@@ -358,7 +358,381 @@ leaves with a message.
 Consequences: Real ends within 30 s of the duration count as watched, as
 before. A title whose duration is unknown still ends on "finished".
 
-## D25. Continue watching row pinned on the Board
+## D25. Texture memory budget, cached Board rows, slow phone streams
+
+Status: Accepted
+Date: 2026-10-09
+Context: The TV rebooted at the start and at the stop of a stalling 4K phone
+stream, with the channel holding 91.7 of 100.7 MB texture memory. Every
+launch waited for eight catalog fetches, and backdrops loaded only after
+focus rested.
+Decision: KImage `decodeScale` decodes full-screen backdrops at 2/3 (their
+1280x720 source size). KShelf and KGrid set `load = false` on cards far from
+view, which clears the poster. Board rows use `kitFetch(url, handler, { cached: true })`: the
+KFetch task answers first from the body saved in `cachefs:` by the last
+success (file names are MD5s, since catalog URLs can hold add-on keys), then
+from the network only when the body changed. The
+preview prefetches the two neighbors' backdrops into hidden KImages with the
+same size and decode scale once focus rests. A phone stream whose download
+rate is under 80% of size over runtime shows a warning with Back (primary)
+and Play anyway. Embedded subtitle tracks always render natively; they come
+before add-on tracks with the Native renderer and after them with the custom
+one, so its style and delay stay in use by default.
+Consequences: Posters far off screen fade in again when scrolled back to. A
+cached row can show stale titles for a second. Releasing the images of
+screens beneath the player is not done; whether Roku frees a cleared
+texture at once still needs `r2d2_bitmaps` on the TV. The per-title subtitle
+choice stores a language, so of two tracks in one language the first in the
+list is picked again. Only phone streams get the speed check; a debrid 4K
+stream over Wi-Fi has none.
+
+## D26. Probe a stream's video track before playing it
+
+Status: Accepted
+Date: 2026-10-09
+Context: A 4K anime release (HEVC Main 10, level 6.0, 3840x2160, 8 Mbps)
+lagged and then froze and restarted the owner's Hisense Roku TV, every time,
+with the channel idle. Roku accepted the file; its 4K decoder is specified to
+level 5.1. No player setting avoids this; only not playing the file does.
+Decision: Before the player opens, StreamsScreen reads the first 64 KB of
+an http(s) stream (`kitFetch` with `bytes`, which cuts a download off at that
+size even when the server ignores Range) and parses the MKV video track
+(`mediaProbeMkv`). If `roDeviceInfo.CanDecodeVideo` says no, or the track is
+HEVC above level 5.1, a screen explains why and offers Pick another stream
+; no Play anyway, since such a file restarted the TV every time. When the
+list holds other 4K links, Play another 4K version comes first: it probes up
+to five of them in list order and plays the first the TV can decode
+(unreadable ones are skipped), keeping playback native 4K. An unreadable 4K stream (Torrentio labels it
+"4k") gets a "could not check" message with Play anyway; other
+unreadable files (MP4 with a trailing moov, no answer in 10 s) play as
+before. Stories skip the probe (`story` flag).
+Consequences: Every play waits for one ranged request first. MP4 and
+non-MKV containers are not checked. The HEVC level rule comes from one TV;
+AVC and AV1 rely on CanDecodeVideo alone.
+
+## D27. Play undecodable Real-Debrid files as Real-Debrid's 1080p transcode
+
+Status: Accepted
+Date: 2026-10-09
+Context: The 4K file that froze the TV needs 9 decoded-picture buffers; HEVC
+level 5.1 allows 6 at 4K, so relabeling its level would not help, and a Roku
+cannot transcode. Real-Debrid's streaming service offers HLS H.264 encodes of
+a file it holds (1080p 8 Mbps "high", checked: H.264 + AAC in TS).
+Decision: When the probe warns and the stream is a Torrentio Real-Debrid
+link, the warning's primary action is Play converted (1080p). The key comes
+from the link (`/resolve/realdebrid/{key}/`); the probe's request already
+made Real-Debrid list the file, so the app finds it in `/downloads` by
+`behaviorHints.filename` and plays `/streaming/transcode/{id}` `apple.high`.
+When `CanDecodeVideo` accepts 4K H.264, Play converted (4K) comes first: the
+`apple.original` encode, measured at 3840x2160 H.264 Baseline, about 15
+Mbps, labelled level 3.1, delivered at about twice real time.
+Consequences: Converted playback is H.264 with one audio track and no
+embedded subtitles (add-on subtitles still work). Whether this TV plays the
+4K encode with its understated level is not yet tried. Other debrid services and
+direct links get only Pick another stream and Play anyway.
+
+## D28. Lite mode for 512 MB devices, detected by HD UI or low memory
+
+Status: Accepted
+Date: 2026-10-09
+Context: Store analytics put 44% of visits on 512 MB Rokus, with far fewer
+streams per visit than on 1 GB devices (docs/status.md). No such device is
+available and the owner will not buy one. In Roku's hardware table every
+512 MB device has an HD UI and every 1 GB or larger one an FHD UI.
+Decision: `kitLite()` is true on a non-FHD UI, after Roku reports low or
+critical general memory (Main listens with EnableLowGeneralMemoryEvent and
+sets `m.global.kitLite`), or with `debug=lite`. In lite mode `kitAnimate`
+jumps to the end value, KImage decodes full-screen art (decodeScale below 1)
+at half size, KShelf keeps 2 cards beyond the window loaded (not 8) and
+KGrid 1 row (not 3), the preview skips neighbor prefetch, and the Board
+loads 5 catalog rows instead of 8.
+Consequences: Lite devices lose motion and three Board rows. Its effect is
+measured on the FHD test TV with `debug=lite` (r2d2_bitmaps); real 512 MB
+behavior stays unverified.
+
+
+## D29. Catalogs, meta, and add-ons from the Stremio account
+
+Status: Accepted (supersedes the parity rule that installed add-ons supply
+only streams and subtitles, and the fixed YouTube row and search)
+Date: 2026-10-17
+Context: Users installed channel and live tv (`type: "tv"`) add-ons in their
+Stremio account and saw nothing in Stroku: add-ons were only those typed in
+on the Roku, catalog-only manifests were refused, and catalogs came from fixed
+hosts. The fixed YouTube row came from `v3-channels.strem.io`, whose manifest
+has `catalog` and `meta` but no `stream` (Stremio plays `ytId` in its own
+player), so none of its videos could play on a Roku.
+Decision: When signed in, AddonService fetches `addonCollectionGet` and
+merges the account's add-ons after the local ones, read-only, dropping
+duplicate manifest ids (the Roku copy wins) and loopback add-ons such as
+Local Files. Manifests with `catalog` or `meta` are valid. Browsable add-on
+catalogs (no required extra except a genre with options) add Board rows after
+the seven built-in ones, up to 15 rows in all, made only once a catalog
+answers with titles, and add their types, catalogs and genres to Discover.
+Hosts the built-in rows already cover (Cinemeta, Kitsu, Public Domain Movies)
+and YouTube give no rows. Meta for ids other than `tt`/`kitsu:` comes from
+the first add-on serving it. Channels open the episode screen as a flat
+"Videos" list in add-on order; `tv` items go straight to streams and play as
+live: no scrubber, seeking or speed, a stop after playing reconnects, and no
+progress sync. Search covers Cinemeta movies and series only.
+Consequences: Lite mode keeps 5 rows, all built-in, so add-on catalogs show
+only in Discover there. Poster cards stay portrait for `posterShape: square`.
+Channel progress is written as a series watched bitfield. Add-on catalog
+search and pagination are not done. Account add-ons cannot be removed on the
+Roku.
+
+## D30. Write `state.watched` the way Stremio reads it, and repair bad items
+
+Status: Accepted
+Date: 2026-10-17
+Context: A user's Stremio for Windows and Web failed every library sync with
+`result[0].state.watched: Not enough components` after watching in Stroku.
+stremio-core parses `watched` as `{anchor video id}:{anchor length}:{base64
+zlib bitfield}` and one unparseable item fails the whole `datastoreGet`.
+Stroku (and the old app) wrote the bare movie id for movies, and for series
+wrote the video count as anchor length with bits in raw `meta.videos` order,
+so Stremio shifted every bit by `length - anchorIndex - 1`.
+Decision: Follow stremio-core: movies leave `watched` null and set
+`flaggedWatched = 1`; a finish counts once per video (`flaggedWatched`
+resets when the video changes, as Stremio's player does); series and channel
+bits index videos sorted by season, episode, release time (videos without
+both season and episode first); the anchor is the last watched video and the
+length its index + 1; reads apply the anchor offset. On every library load,
+items whose `watched` does not parse are re-put with `watched` cleared
+(`flaggedWatched` set when `timesWatched` > 0) and a new `_mtime`, in one
+`datastorePut`; nothing else in them changes.
+Consequences: Accounts damaged by earlier builds heal the next time Stroku
+2 loads the library, without the user doing anything. Series values written by
+earlier Stroku builds parse, so they are not repaired; their marks stay
+shifted until the episodes are watched again or marked in Stremio. Skipped
+under `debug=nosync`.
+
+## D31. Autoplay the next episode with an Up next card
+
+Status: Accepted (supersedes "No autoplay at the end" in docs/parity.md
+section 5)
+Date: 2026-10-17
+Context: A user (Torrentio with Real-Debrid) asked for autoplay: at the
+natural end of an episode the player went back to the stream list, so every
+episode needed Next episode or a new pick.
+Decision: A Player setting, Autoplay next episode, on by default. With a next
+video (series and channels, never live tv), the PlayerUpNext card shows in the
+last 10 s with a countdown, Play now, and Cancel; the stream's own end plays
+the next video through the Next episode route (StreamsScreen with `autoPick`,
+the same list position), after saving the finish. When the end time is
+unknown (no duration, or one well over the listed runtime), the card appears
+at the end with a 10 s countdown. Cancel or Back keeps watching; after the
+end it leaves to the stream list as before. Autoplay never cuts a title short:
+the countdown reaching 0 waits for the stream to finish.
+Consequences: The next episode can start on a different release than the
+user would pick (same list index). Device check needed: card focus, Back,
+and the move to the next stream on the TV.
+
+## D32. Judge streams against what this TV decodes
+
+Status: Accepted
+Date: 2026-10-17
+Context: A user on an AOC Roku TV (34S5195) could play almost nothing and
+asked for a format filter. Low-end Rokus often lack HEVC, 10-bit HEVC, 4K,
+AV1, Dolby Vision, or DTS/TrueHD audio, and release names say which a file
+uses. The pre-play probe (D26) only caught video, one pick at a time.
+Decision: `streamFormats` reads codec tokens from a stream's name, title,
+description, and `behaviorHints.filename`; StreamsScreen asks the firmware
+once per list (`CanDecodeVideo` for HEVC Main and Main 10 at level 4.1, 4K as
+HEVC or H.264 at level 5.1, AV1; `CanDecodeAudio` for DTS, TrueHD, E-AC3;
+`GetDisplayProperties().DolbyVision`). A Player setting, Streams this TV
+can't play, chooses Mark (default: dimmed, reason shown, listed last), Hide
+(left out, count in the title), or Show all. Hide never empties a list: if
+every stream is unsupported, all show marked with a warning. The probe also
+reads the first MKV audio track and warns, with Play anyway, when the TV
+cannot decode it. `debug=lowcaps` pretends to be an H.264-only Roku.
+Consequences: Labels are a guess, so a mislabelled stream can be marked
+wrongly; Mark keeps it reachable, and the probe still checks the real file.
+DTS answers can change with the connected sound system. HDR10 on a non-HDR
+screen is not flagged (it plays tone-mapped), only Dolby Vision without an
+HDR layer. Next episode and autoplay pick by list position, which now
+follows the marked order.
+
+## D33. Channel Store certification: RSG 1.3 and the memory monitor
+
+Status: Accepted
+Date: 2026-10-18
+Context: Static analysis of the 2.0.6 package failed with two errors: the
+manifest must declare `rsg_version=1.3`, and RSG 1.3 needs the store's
+minimum firmware set to 15.1. Roku blocks uploads without both from
+2026-10-01, and also flags channels that skip the roAppMemoryMonitor API.
+Decision: The manifest declares `rsg_version=1.3` (no code change: 1.3 keeps
+the observer model) and drops the deprecated `subtitle` key. Main creates
+roAppMemoryMonitor, enables memory warnings, logs the channel limit, and turns
+on lite mode (D28) on the first warning; the roDeviceInfo low-memory event
+stays for devices without the monitor. KFetch no longer calls
+`InitClientCertificates`, which only matters for Roku's own client
+certificate. The minimum firmware is set in the Developer Dashboard by the
+owner.
+Consequences: Devices below Roku OS 15.1 keep their installed version and
+get no updates. The "title contains Roku" warnings come from the name
+Stroku and stay.
+
+## D34. Focus moves use resting geometry inside scroll containers
+
+Status: Accepted (extends the D11 contract kept by D18)
+Date: 2026-10-18
+Context: D9 picks the geometrically best candidate from scene rects. A key
+pressed while KScrollView still animates measured the rows mid-scroll against
+fixed controls outside it, so rapid Up on the Board picked Watch over the row
+above (see pitfalls).
+Decision: A `scrollContainer` also provides `scrollLag()`, the px its content
+still moves before the running scroll settles. `moveFocus` passes the origin
+and every candidate rect through `kitRestingRect`, which adds the lag of each
+scroll container ancestor, scaled into scene space. Candidates are not limited
+to the origin's container; only their positions change.
+Consequences: Focus moves read the layout as it will be, not as drawn.
+`focusFirst` and composites' internal moves (KShelf's own horizontal scroll)
+still use drawn rects. With `debug=focus`, `[kit] move` candidates print
+resting rects while `[kit] focus` prints drawn ones, so the two disagree
+mid-scroll by design. The Board's at-rest margin of 9 px between the row above
+and Watch stays a tested invariant in `tests/unit/Spatial.test.brs`.
+
+## D35. Clear search chip, and Back inside results clears them
+
+Status: Accepted
+Date: 2026-10-18
+Context: Search results replace the Discover chips and grid, and nothing
+led back: users had to restart the channel. The old app had no clear action
+either; any filter change dropped the results, but in Stroku 2 the chips are
+hidden while results show.
+Decision: The results header carries a Clear search chip, right-aligned with
+the grid's last column. It is the page's first focus target until results
+arrive, and the only one when there are none. Pressing it, or Back while
+focus is inside the results, drops answers still in flight and browses again
+with the filters from before the search (a pending See All catalog
+included), with focus on the Type chip. Back from the rail keeps its tab
+meaning and goes to Board, the same rule as Board and Library (focus inside
+the rows).
+Consequences: Back takes two presses from search results to Board. Clearing
+resets `params` to `{}` so the same search can run again.
+
+## D36. KTabs scroll to the active tab inside `viewportWidth`
+
+Status: Accepted
+Date: 2026-10-11
+Context: A series with ten or more seasons made the season tabs run past
+the right edge of the screen, so the active season was off screen while
+Left/Right in the episode list changed it.
+Decision: KTabs takes `viewportWidth` (0 keeps the old unbounded row). When
+the row is wider, it clips with `clippingRect` and reveal-scrolls like
+KShelf: it moves only when the active tab would leave the viewport, with
+80 px of the neighbor peeking. Tabs wholly outside are hidden, since the
+emulator ignores `clippingRect`. The baseline track stays outside the
+scrolling group and anchors `focusRect`. SeriesScreen uses 1680, the
+episode list width.
+Consequences: Goldens show at most one partly visible tab spilling past each
+edge, which a device clips. The focus ring position under scroll is checked
+only on the TV.
+
+## D37. Ask a level refusal again; Play anyway for level and profile refusals
+
+Status: Accepted (supersedes how D26 and D32 read `CanDecodeVideo`, and
+D26's hard block for level and profile refusals)
+Date: 2026-10-24
+Context: 2.0.7 was the first release whose probe parsed headers on devices
+(D26). A user's Roku TV then refused every stream, including H.264 High
+level 4.0 at 1920x1080, with no way past the warning. On the owner's
+Hisense, `CanDecodeVideo` lists the H.264 levels it accepts as `4.1` and
+`4.2` and refuses any other value, lower ones included. It refuses one key
+at a time, level before profile, and names that key in `updated`.
+Decision: All video checks go through `mediaProbeRefusal(di, q)`, which
+returns the refused key. When it is the level, it asks again at the lowest
+listed level at or above the file's, so the profile is still checked; a
+file above every listed level stays refused. `mediaProbeVerdict` then plays
+the file, warns with Play anyway (a refused level or profile), or warns
+without it (any other refusal, no answer, or HEVC above 5.1, which froze the
+TV although the firmware accepted it).
+Consequences: A file below the listed levels counts as decodable, since a
+decoder that handles a level also handles the lower ones. A level or profile
+the TV truly lacks can now be played anyway; such a file may stall or fail,
+but only the HEVC 6.0 case is known to restart a TV. The warning still says
+a 1080p stream will play fine, which reads oddly for a 1080p High 10 file.
+The other-4K search only plays versions that pass cleanly.
+
+## D38. The probed container overrides the link's extension
+
+Status: Accepted (extends D26)
+Date: 2026-10-24
+Context: A Roku Express 3960X user on 2.0.7 got "malformed data" on every
+stream. When Torrentio cannot use the debrid account (expired, wrong key,
+blocked IP), its `.mkv` resolve link redirects to an MP4 notice video
+(`/videos/failed_access_v3.mp4`). The player set `streamFormat` from the
+link's extension, so Roku parsed an MP4 as MKV and failed with code -5. The
+same MP4 without the `.mkv` hint plays on the TV.
+Decision: The probe also names the container its 64 KB show
+(`mediaProbeContainer`: EBML is `mkv`, an `ftyp` box is `mp4`). When the
+played stream is the probed URL, StreamsScreen passes it on as
+`stream.strokuFormat`, which the player uses before the extension guess.
+Consequences: The notice video now plays and tells the user what Torrentio
+found, as in Stremio. Links that skip the probe (search box links, the
+`contentId` deep link, phone streams) still use the extension. HTML error
+pages are not detected and still end in a player error.
+
+## D39. Subtitle delay: 5 s steps on Rewind/Fast-forward, limit 10 minutes
+
+Status: Accepted (replaces the 30 s limit from the old app's parity)
+Date: 2026-11-24
+Context: A user could not sync subtitles that were far off (an episode
+without the recap its subtitle file was timed for). The Delay row moved
+0.25 s per Left/Right press within 30 s either way, so a minute-long offset
+was out of reach.
+Decision: On the Delay row, Left/Right step 0.25 s and Rewind/Fast-forward
+5 s (`playerSyncStep`), within 600 s either way; Replay resets. While the
+menu is open it keeps Rewind, Fast-forward and Replay on every row, so they
+never reach PlayerView's seek handling (which hid the overlay under the open
+menu). The hint names the keys with the remote's symbols (`◀▶ 0.25 s ·
+◀◀▶▶ 5 s`), since KListItem leaves its subtitle 45% of the row and every
+spelled-out version was cut off.
+Consequences: A limit stays so the value column and `Str()` keep a short,
+exact label. Ten minutes needs 120 Fast-forward presses; files that differ
+by a whole cut are out of scope. Each press still writes the per-title
+offset to the registry, as before.
+
+## D40. Torrent wait setting for phone streaming
+
+Status: Accepted
+Date: 2026-11-24
+Context: A user asked for a longer wait on torrents that take 60 to 90 s to
+start, as in Stremio. Phone streaming gave up after 2 minutes on the TV
+(`pollWarm`), and Stroku Server 1.0.3 stops looking for the torrent's
+metadata after 60 s.
+Decision: Settings > Player > Torrent streams has Torrent wait: 2 (default),
+5 or 10 minutes, stored as `torrentWaitMinutes`. The warm-up gives up after
+that long, and every `stats.json` poll carries `wait=<seconds>` so Stroku
+Server 1.0.4 can use it as its own deadline from the first request. A
+missing or damaged value waits 2 minutes (`streamWaitSeconds`).
+Consequences: Until the phone app honors `wait`, a longer setting only
+extends the buffering stage; the hint says so. Debrid and direct links are
+unaffected: their wait is the Roku player's own and cannot be set.
+
+## D41. Up and Down never enter the rail from the page
+
+Status: Accepted (extends the D11 contract kept by D18)
+Date: 2026-11-24
+Context: On the TV, Up from the first search result focused a rail icon
+instead of the Clear search chip (D35), which sits above the grid's last
+column. The rail icons beside the top of a row qualify as "above" for the
+spatial picker, and any icon fully above the row scores better than a target
+far to the right. Weights could not fix it without breaking other moves;
+`test_down_prefers_wide_row_over_offaxis_rail` already guarded the same
+trap for Down.
+Decision: Containers may declare `focusDirections`, the moves that enter
+them from outside (missing or "": any). KScene leaves such a container out
+of a move's candidates unless the move starts inside it
+(`kitSpatialEnters`). KRail declares "left", so only Left enters the rail;
+Up and Down inside the rail are unchanged.
+Consequences: Up or Down with nothing else that way in the page now does
+nothing instead of jumping to the rail (for example Up from Board's Watch
+button). Page stories run without the rail, so this shows only in
+ShellScreen stories and on the TV.
+
+## D42. Continue watching row pinned on the Board
 
 Status: Accepted
 Date: 2026-12-07
@@ -376,7 +750,7 @@ Consequences: Finished titles leave the row because finishing resets
 `timeOffset` to 0. Next-up episodes of series whose last episode was
 finished are not listed; that would need series metadata per title.
 
-## D26. Audio this Roku cannot output falls back to another track
+## D43. Audio this Roku cannot output falls back to another track
 
 Status: Accepted
 Date: 2026-12-07
@@ -397,3 +771,24 @@ user picks from the Audio menu is kept and only warned about.
 Consequences: Releases with a compatibility AC3/EAC3 track play on a
 Streambar. TrueHD-only and DTS-only releases still cannot; the fix for those
 is picking another release (a stream-list hint would be a follow-up).
+
+## D44. Built-in Board rows follow the signed-in Stremio account
+
+Status: Accepted (amends D29)
+Date: 2026-12-25
+Context: A user removed the anime catalogs in the Stremio desktop app and
+still saw Trending and Popular anime on the Board. The seven built-in rows
+are fixed URLs; D29 added the account's catalogs after them but never took a
+built-in row away.
+Decision: Each built-in row names the add-on catalog it stands for (host,
+type, id). When signed in, a row shows only while an account add-on, or one
+installed on this Roku, lists that catalog; so removing Kitsu, or one catalog
+of a customized Cinemeta, removes the row. The hidden rows are stored
+(`boardHiddenRows`), so they do not flash at the next launch and stay hidden
+offline. An error answer or an empty collection changes nothing. Signed out,
+all seven rows show.
+Consequences: Signed-in users who never installed Kitsu or Public Domain
+Movies in Stremio lose those rows; installing the add-on, there or on the
+Roku, brings them back. Stremio changes arrive at launch or with Reload on
+the Add-ons tab. Row order stays Stroku's. Discover keeps its built-in anime
+type. On lite devices the freed rows go to add-on catalogs.

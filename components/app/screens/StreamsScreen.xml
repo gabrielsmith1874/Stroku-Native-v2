@@ -10,7 +10,7 @@
         <function name="handleBack" />
     </interface>
     <children>
-        <KImage id="backdrop" width="1920" height="1080" radius="0" placeholder="" />
+        <KImage id="backdrop" width="1920" height="1080" radius="0" placeholder="" decodeScale="0.6667" />
         <KBox width="1920" height="1080" radius="0" color="scrim" />
         <KText id="title" variant="h2" translation="[120, 72]" width="1500" maxLines="1" />
         <KText id="subtitle" variant="label" tone="textMuted" translation="[120, 128]" width="1500" maxLines="1" />

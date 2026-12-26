@@ -8,7 +8,7 @@
         <!-- Poster height; the title adds below it. -->
         <field id="height" type="float" value="330" onChange="layout" />
         <field id="focused" type="boolean" value="false" onChange="onFocused" />
-        <!-- Set true by the container once the card is near the viewport; starts the image download. -->
+        <!-- Set by the container: true near the viewport starts the image download, false far from it releases the texture. -->
         <field id="load" type="boolean" value="false" onChange="onLoad" />
     </interface>
     <children>

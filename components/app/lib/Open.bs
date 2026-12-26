@@ -1,16 +1,24 @@
 import "pkg:/components/app/lib/App.bs"
 
-' Where selecting a title goes (parity section 1): series open their episode
-' screen; everything else goes straight to the stream lookup. There is no
-' movie details screen in the original app.
+' Where selecting a title goes (parity section 1): series and channels open
+' their episode screen; everything else (movies, live tv) goes straight to the
+' stream lookup. There is no movie details screen in the original app.
 sub appOpenTitle(item as object)
     if item = invalid or item.type = "action" then return
-    if item.type = "series"
+    if item.type = "series" or item.type = "channel"
         kitNavigate("SeriesScreen", { item: item })
     else
         kitNavigate("StreamsScreen", { item: item, type: item.type, id: item.id })
     end if
 end sub
+
+' Meta URL for a title from the built-in hosts or an installed add-on (D29);
+' "" when nobody serves it.
+function appMetaUrl(contentType as string, id as string) as string
+    addons = []
+    if m.global.addons <> invalid then addons = m.global.addons.addons
+    return catalogMetaUrlFor(addons, contentType, id)
+end function
 
 ' Returns to the shell and shows a tab (e.g. "addons" from the no-streams
 ' screen).

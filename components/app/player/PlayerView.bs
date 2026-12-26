@@ -3,6 +3,7 @@ import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Prefs.bs"
 import "pkg:/components/app/lib/Settings.bs"
 import "pkg:/components/app/player/PlayerTracks.bs"
+import "pkg:/components/app/player/PlayerAutoplay.bs"
 import "pkg:/components/app/player/PlayerAudio.bs"
 
 sub init()
@@ -13,6 +14,7 @@ sub init()
     m.subs = m.top.findNode("subs")
     m.hideTimer = m.top.findNode("hideTimer")
     m.hideTimer.observeField("fire", "onHideTimer")
+    autoplayInit()
     m.buttons = {}
     ' Down from the full-width scrubber returns to the button it came from,
     ' not the one nearest the bar's center.
@@ -45,8 +47,14 @@ sub beginPlayback()
     m.buttons.speed.text = kitTr("player.menu.speed")
     m.buttons.audio.text = kitTr("player.menu.audio")
     m.nextVideo = invalid
-    if s.type = "series" and s.videos <> invalid then m.nextVideo = seriesNextVideo(s.videos, s.id)
+    if (s.type = "series" or s.type = "channel") and s.videos <> invalid then m.nextVideo = seriesNextVideo(s.videos, s.id)
+    ' Live tv (D29): no seeking, no end, no progress.
+    m.live = s.type = "tv"
+    m.scrubber.visible = not m.live
+    m.scrubber.navigable = not m.live
+    if m.live then m.top.findNode("episode").text = kitTr("player.live")
     m.prefs = m.global.settings.prefs
+    autoplayBegin()
     m.subtitleOptions = playerSubtitleOptions(s.subtitles)
     m.syncKey = s.item.id
     m.sync = kitDefault(prefGetJson("subtitleSyncOffsets", {})[m.syncKey], 0)
@@ -54,12 +62,16 @@ sub beginPlayback()
     layoutButtons()
     m.lastPos = s.startAt
     m.retries = 0
+    m.seekTarget = -1
+    m.jumpFixes = 0
+    m.expected = playerRuntimeSeconds(kitDefault(s.item.runtime, ""))
     loadStream(s.startAt)
     m.video.notificationInterval = 1
     m.video.observeField("state", "onState")
     m.video.observeField("position", "onPosition")
     m.video.observeField("duration", "onDuration")
     m.video.observeField("availableAudioTracks", "onAudioTracks")
+    m.video.observeField("availableSubtitleTracks", "onSubtitleTracks")
     m.video.observeField("audioFormat", "onAudioFormat")
     showOverlay()
 end sub
@@ -71,10 +83,12 @@ sub loadStream(startAt as float)
     content = CreateObject("roSGNode", "ContentNode")
     content.url = stream.url
     content.title = s.item.title
-    format = streamFormat(stream.url)
+    format = kitDefault(stream.strokuFormat, streamFormat(stream.url))
     if format <> "" then content.streamFormat = format
-    if startAt > 0 then content.playStart = startAt
+    if startAt > 0 and not m.live then content.playStart = startAt
+    content.live = m.live
     if m.prefs.subtitleRenderMode = "Native" then content.subtitleTracks = tracksNativeList(m.subtitleOptions)
+    m.playedSinceLoad = false
     headers = {}
     hints = stream.behaviorHints
     if hints <> invalid and hints.proxyHeaders <> invalid and type(hints.proxyHeaders.request) = "roAssociativeArray" then headers = hints.proxyHeaders.request
@@ -93,7 +107,7 @@ sub layoutButtons()
     end for
     m.buttons.nextEpisode.disabled = m.nextVideo = invalid
     m.buttons.subtitles.disabled = m.subtitleOptions.count() = 0
-    m.buttons.speed.disabled = not m.video.hasField("playbackSpeed")
+    m.buttons.speed.disabled = m.live or not m.video.hasField("playbackSpeed")
     updateAudioButton()
 end sub
 
@@ -103,6 +117,7 @@ sub onState()
     state = m.video.state
     if state = "playing"
         m.hasPlayed = true
+        m.playedSinceLoad = true
         m.buttons.playPause.icon = "pause"
         m.buttons.playPause.text = kitTr("player.pause")
         if m.subtitlesApplied <> true then applyDefaultSubtitles()
@@ -122,10 +137,22 @@ end sub
 
 sub onPosition()
     playPos = m.video.position
-    ' A reconnect starts at 0 until playStart applies; keep the real position.
+    if m.seekTarget >= 0 and Abs(playPos - m.seekTarget) < 15 then m.seekTarget = -1
+    ' Keep the real position when Roku reports an earlier one on its own: a
+    ' dropped stream it restarted from the session's playStart (then seek
+    ' back), or a reconnect at 0 until its playStart applies.
+    if not m.live and playerUnexpectedJump(m.lastPos, playPos, m.seekTarget >= 0, m.jumpFixes)
+        if m.video.state = "playing" and playPos > 0
+            m.jumpFixes += 1
+            print "[app] position jumped back to " + StrI(Int(playPos)).Trim() + "s from " + StrI(Int(m.lastPos)).Trim() + "s; seeking back"
+            seekTo(m.lastPos)
+        end if
+        return
+    end if
     if playPos > 0 then m.lastPos = playPos
     if m.retries > 0 and playPos > m.retryAt + 60 then m.retries = 0
     m.scrubber.position = playPos
+    autoplayPosition(playPos)
     if m.cues <> invalid then m.subs.text = srtTextAt(m.cues, playPos, m.sync)
     if Abs(playPos - m.lastSaved) >= 30
         m.lastSaved = playPos
@@ -145,13 +172,16 @@ sub onStopped(state as string)
     ' A resume point that never played is not progress.
     progress = 0
     if m.hasPlayed = true then progress = m.lastPos
-    kind = playerEndKind(state, progress, m.scrubber.duration)
+    kind = playerEndKind(state, progress, m.scrubber.duration, m.expected, m.live)
+    if kind = "dropped" and m.retries > 0 and state = "finished" and playerReconnectHitEnd(m.retryAt, m.lastPos, m.playedSinceLoad) then kind = "ended"
     if kind = "ended"
+        if autoplayEnded() then return
         saveProgress(true)
         endPlayback("finished", "")
     else if kind = "dropped" and m.retries < 3
         m.retries += 1
         m.retryAt = m.lastPos
+        m.seekTarget = -1
         print "[app] playback dropped at " + StrI(Int(m.lastPos)).Trim() + "s; reconnecting (" + StrI(m.retries).Trim() + ")"
         kitToast(kitTr("player.reconnecting"), { icon: "refresh" })
         ' Native tracks live on the content; reapply the title's choice.
@@ -177,7 +207,7 @@ end sub
 sub saveProgress(finished as boolean)
     account = m.global.account
     s = m.top.session
-    if account = invalid or not account.signedIn or kitIsTrue(s.external) then return
+    if account = invalid or not account.signedIn or kitIsTrue(s.external) or m.live then return
     account.callFunc("saveProgress", {
         item: s.item,
         contentId: s.id,
@@ -253,8 +283,13 @@ sub togglePause()
     if m.video.state = "paused" then m.video.control = "resume" else m.video.control = "pause"
 end sub
 
+sub seekTo(seconds as float)
+    m.seekTarget = seconds
+    m.video.seek = seconds
+end sub
+
 sub onSeekTo()
-    m.video.seek = m.scrubber.seekTo
+    seekTo(m.scrubber.seekTo)
     m.scrubber.target = -1
     restartHideTimer()
 end sub
@@ -269,12 +304,21 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+    ' KScene moves between the Up next buttons; Back cancels it.
+    if m.upNext.visible
+        if key = "back" then cancelUpNext()
+        return key = "back"
+    end if
+    if m.live and (key = "fastforward" or key = "rewind" or key = "replay" or ((key = "left" or key = "right") and not m.overlay.visible))
+        showOverlay()
+        return true
+    end if
     if key = "play"
         togglePause()
         return true
     else if key = "fastforward" and m.scrubber.target < 0
         ' Fast-forward seeks at once; inside scrub mode it moves the target.
-        m.video.seek = m.video.position + 30
+        seekTo(m.video.position + 30)
         hideOverlay()
         return true
     end if

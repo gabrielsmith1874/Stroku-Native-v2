@@ -42,10 +42,20 @@ function streamTorrentUrl(server as string, s as object) as string
     return url
 end function
 
+' How long phone streaming waits for a torrent (the torrentWaitMinutes
+' setting); a missing or damaged value keeps the two minutes of 2.0.8.
+function streamWaitSeconds(minutes as string) as integer
+    n = Int(Val(minutes))
+    if n < 2 then n = 2
+    return n * 60
+end function
+
 ' Stroku Server's readiness endpoint for a stream URL from streamTorrentUrl:
-' the same path with /stats.json, keeping the tracker query.
-function streamStatsUrl(url as string) as string
+' the same path with /stats.json, keeping the tracker query. `wait` is how
+' long the phone may look for the torrent; servers before 1.0.4 ignore it.
+function streamStatsUrl(url as string, waitSeconds as integer) as string
+    wait = "wait=" + waitSeconds.ToStr()
     q = Instr(1, url, "?")
-    if q = 0 then return url + "/stats.json"
-    return Left(url, q - 1) + "/stats.json" + Mid(url, q)
+    if q = 0 then return url + "/stats.json?" + wait
+    return Left(url, q - 1) + "/stats.json" + Mid(url, q) + "&" + wait
 end function

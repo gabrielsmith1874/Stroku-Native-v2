@@ -1,10 +1,12 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
+import "pkg:/components/app/lib/Open.bs"
 
 sub init()
     m.backdrop = m.top.findNode("backdrop")
     m.delay = m.top.findNode("backdropDelay")
     m.delay.observeField("fire", "onDelay")
+    m.backdrop.observeField("loadStatus", "onBackdropStatus")
     m.requested = {}
     ' Fetched catalogItem() details by id, so refocusing a title keeps them.
     m.details = {}
@@ -14,6 +16,8 @@ end sub
 sub layout()
     h = m.top.backdropHeight
     m.backdrop.height = h
+    m.top.findNode("nextBackdrop0").height = h
+    m.top.findNode("nextBackdrop1").height = h
     m.top.findNode("tint").height = h
     m.top.findNode("scrimLeft").height = h
     scrimBottom = m.top.findNode("scrimBottom")
@@ -36,9 +40,10 @@ sub show()
     m.delay.control = "stop"
     m.delay.control = "start"
     ' Catalog entries often lack details; fetch the meta once per title.
-    if (item.description = "" or item.rating = "") and not m.requested.DoesExist(item.id) and item.type <> "channel" and item.type <> "action"
+    if (item.description = "" or item.rating = "") and not m.requested.DoesExist(item.id) and item.type <> "action"
         m.requested[item.id] = true
-        kitFetch(catalogMetaUrl(item.type, item.id), "onMeta", { tag: item.id })
+        url = appMetaUrl(item.type, item.id)
+        if url <> "" then kitFetch(url, "onMeta", { tag: item.id })
     end if
 end sub
 
@@ -90,6 +95,20 @@ end sub
 sub onDelay()
     m.rested = true
     if m.current <> invalid then m.backdrop.uri = m.current.background
+    uris = kitDefault(m.top.prefetch, [])
+    ' Two more backdrops do not fit a lite device's texture memory.
+    if kitLite() then uris = []
+    for i = 0 to 1
+        uri = ""
+        if i < uris.count() then uri = uris[i]
+        node = m.top.findNode("nextBackdrop" + StrI(i).Trim())
+        if node.uri <> uri then node.uri = uri
+    end for
+end sub
+
+' Stories wait on this before shooting the faded-in backdrop.
+sub onBackdropStatus()
+    if m.backdrop.loadStatus = "ready" then kitReady("backdrop")
 end sub
 
 sub onMeta(event as object)

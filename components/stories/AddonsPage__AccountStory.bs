@@ -1,0 +1,9 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Signed in: the account's add-ons (api fixture addonCollectionGet) follow the
+' local ones and are read-only here (D29).
+sub init()
+    prefSet("stremioAuthKey", "fixture-auth-key")
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+end sub

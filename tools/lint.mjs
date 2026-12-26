@@ -110,6 +110,24 @@ for (const file of walk('components', '.bs')) {
     if (n > MAX_LINES) report(file, 1, 'file-size', `${n} lines (max ${MAX_LINES})`, 'split by responsibility into components or lib files');
 }
 
+// On devices, keys iterated from an AA literal come back lowercased, so a
+// camelCase key used as a string (registry, JSON) silently misses.
+const bsFiles = [...walk('components', '.bs'), ...walk('source', '.bs')];
+const mixedCaseAa = new Set();
+for (const file of bsFiles) {
+    for (const m of fs.readFileSync(file, 'utf8').matchAll(/^\s*function\s+(\w+)\([^)]*\)[^\n]*\n([\s\S]*?)^\s*end function/gim)) {
+        if (/^\s*[a-z]\w*[A-Z]\w*\s*:/m.test(m[2])) mixedCaseAa.add(m[1].toLowerCase());
+    }
+}
+for (const file of bsFiles) {
+    eachLine(file, (text, i, lines) => {
+        const m = text.match(/^\s*for each \w+ in (\w+)\(\)/i);
+        if (m && mixedCaseAa.has(m[1].toLowerCase()) && !allowed(lines, i, 'aa-key-case')) {
+            report(file, i + 1, 'aa-key-case', `keys of ${m[1]}() come back lowercased on devices`, 'iterate an array of key strings, or the source\'s own key list (prefsAll)');
+        }
+    });
+}
+
 // Every reusable kit component has docs and a story (D12).
 const COMMON_FIELDS = new Set(['width', 'height', 'text', 'title', 'icon', 'uri', 'color', 'radius', 'size', 'tone', 'variant', 'item', 'items', 'focused', 'disabled', 'pressed', 'selected', 'load', 'active', 'params', 'lastFocused', 'focusMemory', 'composite', 'scrollContainer', 'label', 'duration', 'navigable']);
 const stories = new Set(scanStories().flatMap((s) => [s.target, ...s.covers]));

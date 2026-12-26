@@ -1,0 +1,23 @@
+' Persistent text cache in cachefs:, which Roku may purge under storage
+' pressure, so callers treat a miss as normal. Files are named by an MD5 of
+' the key: keys can be add-on URLs carrying private tokens. Used from KFetch
+' (task thread): in brs-engine a cachefs write on the render thread stalls
+' running tasks.
+
+function kitCacheRead(key as string) as string
+    path = kitCachePath(key)
+    if not CreateObject("roFileSystem").Exists(path) then return ""
+    return ReadAsciiFile(path)
+end function
+
+sub kitCacheWrite(key as string, text as string)
+    WriteAsciiFile(kitCachePath(key), text)
+end sub
+
+function kitCachePath(key as string) as string
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(key)
+    digest = CreateObject("roEVPDigest")
+    digest.Setup("md5")
+    return "cachefs:/kit-" + digest.Process(bytes) + ".json"
+end function

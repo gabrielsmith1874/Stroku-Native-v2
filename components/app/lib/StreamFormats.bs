@@ -1,0 +1,93 @@
+' Video and audio formats read from stream labels, and what a TV that lacks
+' them makes of the list (D32). Pure; tested in tests/unit/StreamFormats.test.brs.
+' Labels are a guess: the pre-play probe (D26) checks the real file.
+
+' {video: hevc | av1 | avc | "", tenBit, hdr, dv, uhd, audio: [dts | truehd | eac3]}
+function streamFormats(s as object) as object
+    text = streamField(s, "name") + " " + streamField(s, "title") + " " + streamField(s, "description")
+    hints = s.behaviorHints
+    if type(hints) = "roAssociativeArray" then text += " " + streamField(hints, "filename")
+    t = LCase(text)
+    for each pair in [["h.265", "h265"], ["h.264", "h264"], ["dd+", "ddp"], ["dolby vision", "dolbyvision"], ["dolby.vision", "dolbyvision"], ["10-bit", "10bit"], ["10 bit", "10bit"]]
+        t = t.Replace(pair[0], pair[1])
+    end for
+    tokens = {}
+    for each word in CreateObject("roRegex", "[^a-z0-9]+", "").Split(t)
+        if word <> "" then tokens[word] = true
+    end for
+    f = { video: "", tenBit: false, hdr: false, dv: false, uhd: false, audio: [] }
+    if streamAnyToken(tokens, ["x264", "h264", "avc"]) then f.video = "avc"
+    if streamAnyToken(tokens, ["x265", "h265", "hevc"]) then f.video = "hevc"
+    if tokens.DoesExist("av1") then f.video = "av1"
+    f.tenBit = streamAnyToken(tokens, ["10bit", "hi10p"])
+    f.hdr = streamAnyToken(tokens, ["hdr", "hdr10", "hdr10plus"])
+    f.dv = streamAnyToken(tokens, ["dv", "dovi", "dolbyvision"])
+    f.uhd = streamAnyToken(tokens, ["2160p", "4k", "uhd"])
+    if streamAnyToken(tokens, ["dts", "dtshd", "dtsx"]) then f.audio.push("dts")
+    if tokens.DoesExist("truehd") then f.audio.push("truehd")
+    for each k in tokens
+        if k = "eac3" or Left(k, 3) = "ddp"
+            f.audio.push("eac3")
+            exit for
+        end if
+    end for
+    return f
+end function
+
+function streamAnyToken(tokens as object, names as object) as boolean
+    for each n in names
+        if tokens.DoesExist(n) then return true
+    end for
+    return false
+end function
+
+' What `caps` {hevc, hevc10, uhd, av1, dv, dts, truehd, eac3} rule out, as
+' format names ([] when the TV has it all). HDR10 is HEVC Main 10; Dolby
+' Vision without an HDR layer has no fallback on other screens.
+function streamUnsupported(f as object, caps as object) as object
+    out = []
+    if f.uhd and not caps.uhd then out.push("4K")
+    if f.video = "hevc"
+        if not caps.hevc
+            out.push("HEVC")
+        else if (f.tenBit or f.hdr) and not caps.hevc10
+            out.push("HEVC 10-bit")
+        end if
+    end if
+    if f.video = "av1" and not caps.av1 then out.push("AV1")
+    if f.dv and not f.hdr and not caps.dv then out.push("Dolby Vision")
+    names = { dts: "DTS", truehd: "TrueHD", eac3: "Dolby Digital Plus" }
+    for each a in f.audio
+        if not caps[a] then out.push(names[a])
+    end for
+    return out
+end function
+
+' The list for `mode` (Mark | Hide | Show): Mark labels unsupported streams
+' (`strokuUnsupported`) and moves them last; Hide drops them, unless that
+' would leave nothing, when all are kept and marked. Order is kept otherwise.
+' -> {streams, hidden, allUnsupported}
+function streamApplyCaps(streams as object, mode as string, caps as object) as object
+    out = { streams: streams, hidden: 0, allUnsupported: false }
+    if mode = "Show" then return out
+    good = []
+    bad = []
+    for each s in streams
+        reasons = streamUnsupported(streamFormats(s), caps)
+        if reasons.count() > 0
+            s.strokuUnsupported = reasons.join(", ")
+            bad.push(s)
+        else
+            good.push(s)
+        end if
+    end for
+    out.allUnsupported = good.count() = 0 and bad.count() > 0
+    if mode = "Hide" and not out.allUnsupported
+        out.hidden = bad.count()
+        out.streams = good
+        return out
+    end if
+    good.append(bad)
+    out.streams = good
+    return out
+end function

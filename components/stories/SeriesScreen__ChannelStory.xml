@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:series,sleep:1200,shot:videos,key:down,sleep:500,shot:second-video -->
+<component name="SeriesScreen__ChannelStory" extends="SeriesScreen">
+</component>

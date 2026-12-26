@@ -1,0 +1,15 @@
+sub init()
+    m.top.findNode("start").observeField("fire", "onStart")
+end sub
+
+' The host focuses the empty shelf right after appending the story; items
+' arrive afterwards, as a catalog answer does.
+sub onStart()
+    items = []
+    titles = ["Glass Orchard", "Iron Atlas", "Silent Harbor", "Paper Kingdom", "Velvet Signal", "Hollow Frontier", "Golden Archive", "Midnight Garden"]
+    for i = 0 to titles.count() - 1
+        items.push({ title: titles[i], poster: "https://fixtures.stroku.test/art/poster/shelf" + StrI(i).Trim() + ".png?title=" + titles[i].EncodeUriComponent() })
+    end for
+    m.top.findNode("shelf").items = items
+    m.top.ready = true
+end sub

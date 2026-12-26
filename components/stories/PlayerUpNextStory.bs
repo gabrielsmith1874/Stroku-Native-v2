@@ -1,0 +1,5 @@
+sub init()
+    card = m.top.findNode("card")
+    card.title = "S1E3  Chapter 3"
+    card.seconds = 7
+end sub

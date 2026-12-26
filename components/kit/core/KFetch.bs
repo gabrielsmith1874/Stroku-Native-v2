@@ -1,4 +1,5 @@
 import "pkg:/components/kit/gen/Locale.bs"
+import "pkg:/components/kit/lib/Cache.bs"
 
 sub init()
     m.top.functionName = "fetch"
@@ -18,13 +19,29 @@ sub fetch()
     ' Add-on paths may contain raw "|", which roUrlTransfer rejects.
     xfer.SetUrl(req.url.Replace("|", "%7C"))
     xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    xfer.InitClientCertificates()
     xfer.EnableEncodings(true)
     xfer.RetainBodyOnError(true)
     xfer.AddHeader("Accept", "application/json")
     xfer.AddHeader("User-Agent", "Stroku/2.0 Roku")
+    if type(req.headers) = "roAssociativeArray"
+        for each name in req.headers
+            xfer.AddHeader(name, req.headers[name])
+        end for
+    end if
     host = fetchHost(req.url)
     res = { ok: false, status: 0, json: invalid, error: "", url: req.url, tag: req.tag }
+    if req.bytes <> invalid
+        fetchBytes(xfer, port, req, res, timeoutMs)
+        return
+    end if
+    useCache = req.cached <> invalid and req.cached = true
+    cachedBody = ""
+    if useCache
+        cachedBody = kitCacheRead(req.url)
+        json = invalid
+        if cachedBody <> "" then json = ParseJson(cachedBody)
+        if json <> invalid then m.top.response = { ok: true, status: 200, json: json, error: "", url: req.url, tag: req.tag, cached: true }
+    end if
 
     started = false
     if req.method <> invalid and req.method = "POST"
@@ -55,10 +72,14 @@ sub fetch()
         else if res.status >= 200 and res.status < 300
             if body = ""
                 res.error = kitTrFormat("fetch.empty", [res.status]) + " (" + host + ")"
+            else if useCache and body = cachedBody
+                ' The cached answer already shown is current.
+                return
             else
                 res.json = ParseJson(body)
                 res.ok = res.json <> invalid
                 if not res.ok then res.error = kitTrFormat("fetch.invalidJson", [res.status]) + " (" + host + ")"
+                if res.ok and useCache then kitCacheWrite(req.url, body)
             end if
         else if res.status > 0
             reason = msg.GetFailureReason()
@@ -68,6 +89,44 @@ sub fetch()
             res.error = msg.GetFailureReason() + " (" + host + ")"
         end if
     end if
+    m.top.response = res
+end sub
+
+' The first req.bytes bytes as res.hex. The body goes to a tmp: file that is
+' watched and cut off at that size, since a server that ignores Range sends
+' the whole file (a whole film for a stream URL).
+sub fetchBytes(xfer as object, port as object, req as object, res as object, timeoutMs as integer)
+    path = "tmp:/kfetch-" + StrI(Rnd(1000000000)).Trim() + ".bin"
+    xfer.AddHeader("Range", "bytes=0-" + StrI(req.bytes - 1).Trim())
+    fs = CreateObject("roFileSystem")
+    if not xfer.AsyncGetToFile(path)
+        res.error = kitTr("fetch.notStarted") + " (" + fetchHost(req.url) + ")"
+        m.top.response = res
+        return
+    end if
+    clock = CreateObject("roTimespan")
+    done = false
+    while not done
+        msg = wait(100, port)
+        if type(msg) = "roUrlEvent"
+            res.status = msg.GetResponseCode()
+            done = true
+        else
+            ' Stat of a file not created yet is an empty AA on devices, not invalid.
+            size = 0
+            stat = fs.Stat(path)
+            if stat <> invalid and stat.size <> invalid then size = stat.size
+            if size >= req.bytes or clock.TotalMilliseconds() > timeoutMs
+                xfer.AsyncCancel()
+                done = true
+            end if
+        end if
+    end while
+    bytes = CreateObject("roByteArray")
+    if fs.Exists(path) then bytes.ReadFile(path, 0, req.bytes)
+    fs.Delete(path)
+    res.ok = bytes.count() > 0 and (res.status = 0 or (res.status >= 200 and res.status < 300))
+    if res.ok then res.hex = bytes.ToHexString() else res.error = kitTrFormat("fetch.http", [res.status]) + " (" + fetchHost(req.url) + ")"
     m.top.response = res
 end sub
 

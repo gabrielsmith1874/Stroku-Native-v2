@@ -61,6 +61,15 @@ function kitSpatialPick(origin as object, rects as object, direction as string) 
     return best
 end function
 
+' True when a move in `direction` may enter a container whose
+' `focusDirections` lists the moves that enter it (missing or "": any).
+' KRail takes "left", so Up and Down from the page never land on the rail.
+function kitSpatialEnters(directions as dynamic, direction as string) as boolean
+    if direction = "" or directions = invalid then return true
+    if directions = "" then return true
+    return Instr(1, directions, direction) > 0
+end function
+
 ' Index of the first rect in reading order (top row first, then leftmost), or
 ' -1 for an empty list. Rects whose tops are within `rowTolerance` px share a row.
 function kitSpatialFirst(rects as object) as integer

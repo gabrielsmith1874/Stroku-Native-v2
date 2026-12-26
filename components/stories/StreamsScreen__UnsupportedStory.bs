@@ -1,0 +1,10 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' A TV without 4K or 10-bit HEVC (D32): the fixture's 2160p HDR release is
+' marked with the reason and listed last.
+sub init()
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    caps = { hevc: true, hevc10: false, uhd: false, av1: false, dv: false, dts: false, truehd: false, eac3: true }
+    m.top.params = { item: { id: "fxmt00", type: "movie", title: "Golden Harbor", poster: "", background: "https://fixtures.stroku.test/art/backdrop/fxmt00.png" }, type: "movie", id: "fxmt00", caps: caps }
+end sub

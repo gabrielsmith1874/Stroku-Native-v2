@@ -52,3 +52,13 @@ function test_clock_format() as string
     if err <> "" then return err
     return assertEqual(appClock(-3), "0:00", "negative")
 end function
+
+function test_flat_video_lists_keep_add_on_order() as string
+    videos = [{ id: "c:3", title: "Newest" }, { id: "c:1", title: "Oldest" }, { id: "c:2", title: "Middle" }]
+    if not seriesIsFlat(videos) then return "no seasons should read as flat"
+    if seriesIsFlat([{ id: "s:1:1", season: 1, episode: 1 }]) then return "seasons are not flat"
+    list = seriesEpisodes(videos, 0)
+    err = assertEqual(list[0].video.id + list[1].video.id + list[2].video.id, "c:3c:1c:2", "order")
+    if err <> "" then return err
+    return assertEqual(seriesNextVideo(videos, "c:3").id, "c:1", "next follows the list")
+end function

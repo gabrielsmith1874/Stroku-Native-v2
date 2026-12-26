@@ -75,7 +75,7 @@
         "flaggedWatched": 0,
         "duration": 2880000,
         "video_id": "fxst00:1:3",
-        "watched": "fxst00:1:2:16:eJzjYQAAABoADQ==",
+        "watched": "fxst00:1:2:4:eJzjYQAAABoADQ==",
         "noNotif": false
       },
       "behaviorHints": {
@@ -160,6 +160,34 @@
         "duration": 0,
         "video_id": null,
         "watched": null,
+        "noNotif": false
+      },
+      "behaviorHints": {
+        "defaultVideoId": null,
+        "featuredVideoId": null,
+        "hasScheduledVideos": false
+      }
+    },
+    {
+      "_id": "fxmt99",
+      "name": "Removed Movie",
+      "type": "movie",
+      "poster": "",
+      "posterShape": "poster",
+      "removed": true,
+      "temp": false,
+      "_ctime": "2026-01-01T00:00:00.000Z",
+      "_mtime": "2026-01-02T00:00:00.000Z",
+      "state": {
+        "lastWatched": "2026-01-02T00:00:00.000Z",
+        "timeWatched": 0,
+        "timeOffset": 0,
+        "overallTimeWatched": 0,
+        "timesWatched": 1,
+        "flaggedWatched": 0,
+        "duration": 0,
+        "video_id": "fxmt99",
+        "watched": "fxmt99",
         "noNotif": false
       },
       "behaviorHints": {

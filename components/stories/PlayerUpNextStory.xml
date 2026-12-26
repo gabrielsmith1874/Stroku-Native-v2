@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:ready,sleep:500,shot:card,key:right,sleep:400,shot:cancel-focused -->
+<component name="PlayerUpNextStory" extends="Group">
+    <children>
+        <PlayerUpNext id="card" />
+    </children>
+</component>

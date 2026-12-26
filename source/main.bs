@@ -1,6 +1,9 @@
 ' The scene is KScene itself, configured here. Subclassing it would hide its
 ' onKeyEvent on devices (docs/pitfalls.md), so app setup lives in Main. Main
 ' also runs the phone setup server, which needs the main thread's event loop.
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/MediaProbe.bs"
+
 sub Main(args as object)
     print "[app] build " + ReadAsciiFile("pkg:/build.txt").Trim()
     screen = CreateObject("roSGScreen")
@@ -11,12 +14,28 @@ sub Main(args as object)
     scene.observeField("exitRequested", port)
     globalNode = screen.getGlobalNode()
     globalNode.addField("setupAddress", "string", false)
+    globalNode.addField("kitLite", "boolean", false)
+    ' Roku warns before it kills a channel for memory; lite mode lightens the
+    ' screens built after that. roAppMemoryMonitor is required for
+    ' certification (D33); the general-memory event covers devices without it.
+    deviceInfo = CreateObject("roDeviceInfo")
+    deviceInfo.SetMessagePort(port)
+    deviceInfo.EnableLowGeneralMemoryEvent(true)
+    monitor = CreateObject("roAppMemoryMonitor")
+    if monitor <> invalid
+        monitor.SetMessagePort(port)
+        enabled = monitor.EnableMemoryWarningEvent(true)
+        print "[app] memory: warnings=" + FormatJson(enabled) + " limit=" + FormatJson(monitor.GetChannelMemoryLimit()) + " available=" + FormatJson(monitor.GetChannelAvailableMemory()) + " used=" + FormatJson(monitor.GetMemoryLimitPercent()) + "%"
+    end if
     ' The server starts before the shell so it can announce the address.
     server = setupStart(port)
     if server <> invalid then globalNode.setupAddress = server.url
     scene.services = { settings: "SettingsService", addons: "AddonService", account: "AccountService" }
     scene.initialScreen = "ShellScreen"
     scene.launchArgs = args
+    ' probe=<public MKV URL> runs the stream probe at launch and logs what it
+    ' read, so it can be checked on a device over ECP (docs/pitfalls.md).
+    if args.probe <> invalid then probeSelfTest(args.probe, port)
     while true
         msg = wait(0, port)
         t = type(msg)
@@ -24,9 +43,57 @@ sub Main(args as object)
             setupHandle(msg, server, globalNode)
         else if t = "roSGScreenEvent" and msg.isScreenClosed()
             exit while
+        else if t = "roAppMemoryNotificationEvent"
+            info = msg.GetInfo()
+            percent = invalid
+            if type(info) = "roAssociativeArray" then percent = info.memoryUsagePercent
+            print "[app] memory warning: " + FormatJson(percent) + "% of the channel limit; lite mode on"
+            globalNode.kitLite = true
+        else if t = "roDeviceInfoEvent"
+            level = ""
+            info = msg.GetInfo()
+            if type(info) = "roAssociativeArray" then level = kitDefault(info.generalMemoryLevel, "")
+            if level = "low" or level = "critical"
+                print "[app] memory " + level + "; lite mode on"
+                globalNode.kitLite = true
+            end if
         else if t = "roSGNodeEvent" and msg.getField() = "exitRequested" and msg.getData() = true
             exit while
         end if
     end while
     setupClose(server)
+end sub
+
+sub probeSelfTest(url as string, port as object)
+    info = CreateObject("roDeviceInfo")
+    print "[app] probe test: videoMode=" + info.GetVideoMode() + " display=" + FormatJson(info.GetDisplayProperties())
+    for each q in [{ Codec: "hevc", Profile: "main 10", Level: "5.1" }, { Codec: "hevc", Profile: "main 10", Level: "6.0" }, { Codec: "mpeg4 avc", Profile: "high", Level: "5.1" }, { Codec: "mpeg4 avc", Profile: "baseline", Level: "5.1" }, { Codec: "av1" }]
+        print "[app] probe test: CanDecodeVideo " + FormatJson(q) + " -> " + FormatJson(info.CanDecodeVideo(q))
+    end for
+    task = CreateObject("roSGNode", "KFetch")
+    task.request = { url: url, bytes: 65536, timeoutMs: 10000 }
+    task.observeField("response", port)
+    task.control = "run"
+    msg = wait(15000, port)
+    while msg <> invalid and not (type(msg) = "roSGNodeEvent" and msg.getField() = "response")
+        msg = wait(15000, port)
+    end while
+    if msg = invalid
+        print "[app] probe test: no answer"
+        return
+    end if
+    res = msg.getData()
+    if not res.ok
+        print "[app] probe test: status=" + StrI(res.status).Trim() + " " + res.error
+        return
+    end if
+    bytes = CreateObject("roByteArray")
+    bytes.FromHexString(res.hex)
+    info = mediaProbeMkv(bytes)
+    if info = invalid
+        print "[app] probe test: unreadable bytes=" + StrI(bytes.count()).Trim() + " head=" + Left(res.hex, 48) + " walk=" + mediaProbeTrace(bytes)
+    else
+        answer = CreateObject("roDeviceInfo").CanDecodeVideo(mediaProbeDecodeQuery(info))
+        print "[app] probe test: " + mediaProbeLabel(info) + " canDecode=" + FormatJson(answer)
+    end if
 end sub

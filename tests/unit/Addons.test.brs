@@ -8,10 +8,12 @@ function torrentioManifest() as object
     }
 end function
 
-function test_valid_manifest_needs_stream_or_subtitles() as string
+function test_valid_manifest_needs_a_usable_resource() as string
     if not addonIsValidManifest(torrentioManifest()) then return "torrentio should be valid"
     if not addonIsValidManifest({ id: "a", name: "A", resources: [{ name: "subtitles" }] }) then return "object resource should count"
-    if addonIsValidManifest({ id: "a", name: "A", resources: ["catalog", "meta"] }) then return "catalog-only must be rejected"
+    if not addonIsValidManifest({ id: "a", name: "A", resources: ["catalog"] }) then return "catalog-only add-ons are browsable (D29)"
+    if not addonIsValidManifest({ id: "a", name: "A", resources: ["meta"] }) then return "meta-only add-ons describe titles"
+    if addonIsValidManifest({ id: "a", name: "A", resources: ["addon_catalog"] }) then return "add-on catalogs alone are not usable"
     if addonIsValidManifest({ name: "A", resources: ["stream"] }) then return "missing id must be rejected"
     if addonIsValidManifest("not a manifest") then return "non-AA must be rejected"
     return ""

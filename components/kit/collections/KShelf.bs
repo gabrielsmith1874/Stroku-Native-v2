@@ -35,9 +35,15 @@ sub build()
     overhang = 40
     m.top.clippingRect = [-overhang, -overhang, m.top.viewportWidth + 2000, m.top.height + overhang * 2]
     m.offset = 0
-    i = m.top.focusIndex
-    if i >= m.items.count() then m.top.focusIndex = 0
-    updateWindow()
+    ' An unchanged focusIndex fires no onFocusIndex, so a row that already
+    ' has focus (focused while empty, or rebuilt under the user) publishes
+    ' here, once.
+    if m.top.focusIndex >= m.items.count() and m.top.focusIndex <> 0
+        m.top.focusIndex = 0
+    else
+        updateWindow()
+        publishFocusedItem()
+    end if
 end sub
 
 sub ensureCards(count as integer)
@@ -49,6 +55,7 @@ sub ensureCards(count as integer)
         card.height = m.top.itemHeight
         card.item = m.items[i]
         card.translation = [i * stride, 0]
+        card.focused = m.hasFocus and i = m.top.focusIndex
         m.cards.push(card)
     end for
 end sub
@@ -124,9 +131,16 @@ sub updateWindow()
     first = Int(m.offset / stride) - 1
     last = Int((m.offset + m.top.viewportWidth) / stride) + 2
     ensureCards(last + 3)
-    if not m.top.inView then return
+    ' Posters far from view are released: every loaded card holds its texture,
+    ' and a long session filled Roku's texture memory (docs/pitfalls.md).
+    margin = 8
+    if kitLite() then margin = 2
     for i = 0 to m.cards.count() - 1
-        if i >= first and i <= last then m.cards[i].load = true
+        if m.top.inView and i >= first and i <= last
+            m.cards[i].load = true
+        else if not m.top.inView or i < first - margin or i > last + margin
+            m.cards[i].load = false
+        end if
     end for
 end sub
 

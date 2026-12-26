@@ -121,8 +121,48 @@ function test_stream_server_address_forms() as string
     return assertEqual(streamServerNormalize(""), "", "empty is off")
 end function
 
-function test_stats_url_sits_before_the_trackers() as string
-    err = assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/2?tr=udp%3A%2F%2Ft"), "http://10.0.0.80:11470/abc/2/stats.json?tr=udp%3A%2F%2Ft", "with trackers")
+function test_torrent_wait_in_seconds() as string
+    err = assertEqual(streamWaitSeconds("10"), 600, "ten minutes")
     if err <> "" then return err
-    return assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/-1"), "http://10.0.0.80:11470/abc/-1/stats.json", "without")
+    ' A missing or damaged value waits the old two minutes.
+    err = assertEqual(streamWaitSeconds(""), 120, "missing")
+    if err <> "" then return err
+    return assertEqual(streamWaitSeconds("x"), 120, "damaged")
+end function
+
+function test_stats_url_sits_before_the_trackers_and_asks_the_wait() as string
+    err = assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/2?tr=udp%3A%2F%2Ft", 300), "http://10.0.0.80:11470/abc/2/stats.json?tr=udp%3A%2F%2Ft&wait=300", "with trackers")
+    if err <> "" then return err
+    return assertEqual(streamStatsUrl("http://10.0.0.80:11470/abc/-1", 120), "http://10.0.0.80:11470/abc/-1/stats.json?wait=120", "without")
+end function
+
+function test_size_bytes() as string
+    if Abs(streamSizeBytes("1.5GB") - 1.5# * 1073741824#) > 1024 then return "attached GB"
+    if Abs(streamSizeBytes("700 MB") - 700# * 1048576#) > 1024 then return "separate MB"
+    if Abs(streamSizeBytes("3.2 GiB") - 3.2# * 1073741824#) > 1024 then return "GiB"
+    if streamSizeBytes("") <> 0 then return "unknown"
+    return ""
+end function
+
+function test_phone_download_too_slow_for_the_bitrate() as string
+    ' A 24 GB 4K release of a two-hour film needs about 3.6 MB/s.
+    size = 24# * 1073741824#
+    if not streamTooSlow(1000000, size, 7200) then return "1 MB/s for a 4K remux"
+    if streamTooSlow(5000000, size, 7200) then return "fast enough"
+    if streamTooSlow(1000000, 2.4# * 1073741824#, 7200) then return "a 1080p release at the same speed"
+    if streamTooSlow(0, size, 7200) then return "no rate reported: already on the phone"
+    if streamTooSlow(1000000, 0, 7200) then return "size unknown"
+    if streamTooSlow(1000000, size, 0) then return "runtime unknown"
+    return ""
+end function
+
+function test_mbps_label() as string
+    err = assertEqual(streamMbps(1000000), "8", "whole")
+    if err <> "" then return err
+    return assertEqual(streamMbps(3579139), "28.6", "one decimal")
+end function
+
+function test_torrentio_4k_label_reads_as_2160p() as string
+    s = { name: "[RD+] Torrentio" + Chr(10) + "4k", title: "Solo Leveling S2 Complete - Eng Dub - 2160p SDR 2.0 MKV -Mesc" }
+    return assertEqual(streamQualityHint(streamQuality(s), false), "2160p", "torrentio 4k")
 end function

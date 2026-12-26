@@ -122,7 +122,9 @@ sub onFocusIndex()
     detail.visible = entry <> invalid and entry.manifest <> invalid
     if not detail.visible then return
     row = addonRowItem(entry, installedSet())
+    fromAccount = isAccountAddon(entry.manifest.id)
     if row.installed then eyebrow = kitTr("addons.badge.installed") else eyebrow = kitTr("addons.filter.all")
+    if fromAccount then eyebrow = kitTr("addons.badge.account")
     m.top.findNode("detailEyebrow").text = UCase(eyebrow)
     m.top.findNode("detailName").text = row.name
     meta = "v." + row.version
@@ -131,8 +133,17 @@ sub onFocusIndex()
     m.top.findNode("detailDescription").text = row.description
     m.top.findNode("detailHost").text = addonHost(entry.url)
     if row.installed then hint = kitTr("addons.hint.installed") else hint = kitTr("addons.hint.install")
+    if fromAccount then hint = kitTr("addons.hint.account")
     m.top.findNode("detailHint").text = hint
 end sub
+
+' Installed through the Stremio account, not on this Roku: read-only here.
+function isAccountAddon(id as dynamic) as boolean
+    for each a in m.global.addons.addons
+        if a.manifest.id = id then return kitIsTrue(a.account)
+    end for
+    return false
+end function
 
 function installedSet() as object
     ids = {}
@@ -168,7 +179,9 @@ sub onSelected(event as object)
     if entry.action = "collection" then m.global.addons.callFunc("loadCollection", {})
     if entry.manifest = invalid then return
     m.selected = entry
-    if installedSet().DoesExist(entry.manifest.id)
+    if isAccountAddon(entry.manifest.id)
+        showDialog(entry, [{ id: "share", text: kitTr("common.share"), icon: "share" }, { id: "done", text: kitTr("common.done") }])
+    else if installedSet().DoesExist(entry.manifest.id)
         showDialog(entry, [{ id: "share", text: kitTr("common.share"), icon: "share" }, { id: "uninstall", text: kitTr("common.uninstall"), icon: "trash" }, { id: "done", text: kitTr("common.done") }])
     else if entry.url = ""
         showDialog(entry, [{ id: "done", text: kitTr("common.done") }])
@@ -187,6 +200,7 @@ sub showDialog(entry as object, actions as object)
     source = entry.url
     if installedSet().DoesExist(mf.id) then source = addonHost(entry.url)
     lines.push(kitTr("dialog.addon.manifest") + " " + source)
+    if isAccountAddon(mf.id) then lines.push(kitTr("dialog.addon.account"))
     d = CreateObject("roSGNode", "KDialog")
     d.title = kitDefault(mf.name, "")
     d.message = lines.join(Chr(10))

@@ -19,7 +19,7 @@ Extends `Group`. Story: `KShelfStory`.
 | `width` | float | `220` |  |
 | `height` | float | `330` | Poster height; the title adds below it. |
 | `focused` | boolean | `false` |  |
-| `load` | boolean | `false` | Set true by the container once the card is near the viewport; starts the image download. |
+| `load` | boolean | `false` | Set by the container: true near the viewport starts the image download, false far from it releases the texture. |
 
 ### KGrid
 
@@ -87,7 +87,7 @@ Extends `Group`. Story: `BoardPageStory`.
 | `offset` | float | `0` | Current scroll offset in px. Read-only. |
 | `scrollContainer` | boolean | `true` |  |
 
-Functions: `scrollIntoView()`, `updateVisibility()`
+Functions: `scrollIntoView()`, `scrollLag()`, `updateVisibility()`
 
 ### KShelf
 
@@ -106,10 +106,10 @@ Extends `Group`. Story: `KShelfStory`.
 | `gap` | float | `24` | Space between cards in px. |
 | `viewportWidth` | float | `1680` | Visible row width in px; cards beyond it are scrolled to. |
 | `focusIndex` | integer | `0` | Index of the current card; kept while the row is unfocused. |
-| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid; fires again when the row regains focus. |
+| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid; fires again when the row regains focus or `items` is set while it has focus. |
 | `selected` | integer |  | Fires with the index on OK. |
 | `height` | float | `0` | Total height including header and card titles. Read-only. |
-| `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards only download images while true. |
+| `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards download images while true and release them when false. |
 | `clipped` | boolean | `false` | True while scrolled above the page viewport (set by KScrollView): the row hides its content but stays a focus target. |
 | `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
 | `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
@@ -233,7 +233,7 @@ Extends `Group`. Story: `DiscoverPageStory`.
 
 ### KRail
 
-Vertical icon navigation rail pinned to the left edge. Entering it from the page lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
+Vertical icon navigation rail pinned to the left edge. Only Left enters it from the page (`focusDirections`) and lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
 
 Extends `Group`. Story: `ShellScreenStory`.
 
@@ -245,6 +245,7 @@ Extends `Group`. Story: `ShellScreenStory`.
 | `logoUri` | string | `` | App logo shown at the top of the rail. |
 | `avatarUri` | string | `` | Account picture shown under the logo; empty hides it. |
 | `focusEntry` | node |  | The active tab; KScene lands here when focus enters the rail. |
+| `focusDirections` | string | `left` | Moves that enter the rail from the page; KScene skips it for Up and Down so they stay in the page. |
 
 ### KRailItem
 
@@ -320,7 +321,7 @@ Extends `Group`. Story: `KListStory`.
 
 ### KTabs
 
-Horizontal tab bar with a sliding underline. One focus target (composite): left/right change the tab immediately and fire `changed`.
+Horizontal tab bar with a sliding underline. One focus target (composite): left/right change the tab immediately and fire `changed`. With `viewportWidth` set, a row wider than it is clipped and scrolls to keep the active tab in view.
 
 Extends `Group`. Story: `KChipStory`.
 
@@ -330,6 +331,7 @@ Extends `Group`. Story: `KChipStory`.
 | `tabs` | array |  | Array of {id, text}. |
 | `index` | integer | `0` | Index of the active tab. |
 | `changed` | string |  | Fires with the new tab id. |
+| `viewportWidth` | float | `0` | Visible width in px; 0 lets the row grow without clipping. |
 | `composite` | boolean | `true` |  |
 
 Functions: `focusRect()`, `focusEnter()`
@@ -355,8 +357,8 @@ Extends `Task`. Story: _none_.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?, raw?} |
-| `response` | assocarray |  | {ok, status, json, text (raw only), error, url, tag} |
+| `request` | assocarray |  | {url, method?, body?, timeoutMs?, tag?, raw?, cached?, bytes?, headers?}. `bytes: n` returns the first n bytes of a GET as `hex` (a Range request, cut off at n even if the server ignores Range); `headers` adds request headers to any request. `cached: true` (GET JSON) first answers from the copy saved by the last success, flagged `cached: true`, then from the network unless the body is unchanged. |
+| `response` | assocarray |  | {ok, status, json, text (raw only), hex (bytes only), error, url, tag, cached?} |
 
 ### KScene
 
@@ -451,7 +453,7 @@ Extends `Poster`. Story: `KIconStory`.
 
 ### KImage
 
-Remote or package image with a placeholder, a fade-in on load, and rounded corners painted by a corner mask in `maskColor` (the color behind the image, D5). Decodes at display size to save texture memory.
+Remote or package image with a placeholder, a fade-in on load, and rounded corners painted by a corner mask in `maskColor` (the color behind the image, D5). Decodes at display size (or `decodeScale` of it) to save texture memory.
 
 Extends `Group`. Story: `KImageStory`.
 
@@ -465,6 +467,7 @@ Extends `Group`. Story: `KImageStory`.
 | `maskColor` | string | `bg` | Color token or 0xRRGGBBAA of whatever is behind the image; paints the corners. |
 | `placeholder` | string | `surfaceRaised` | Placeholder fill while loading or on failure; empty for none. |
 | `displayMode` | string | `scaleToZoom` | scaleToZoom (crop to fill) | scaleToFit | noScale |
+| `decodeScale` | float | `1` | Decode size as a fraction of the display size. Full-screen art from a smaller source (metahub backdrops are 1280x720) uses 2/3: it looks the same stretched and takes 2.25x less texture memory. |
 | `loadStatus` | string | `none` | Poster loadStatus: none | loading | ready | failed. Read-only. |
 
 ### KText

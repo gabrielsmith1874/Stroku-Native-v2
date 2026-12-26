@@ -1,0 +1,39 @@
+' Real-Debrid streaming transcode (D27): a file this TV cannot decode (HEVC
+' level 6.0 4K) plays as Real-Debrid's 1080p H.264 HLS of the same file.
+' Pure; tested in tests/unit/RealDebrid.test.brs. Keys are never logged.
+
+' The API key Torrentio puts in its Real-Debrid links
+' (/resolve/realdebrid/{key}/{hash}/...), or "".
+function rdKeyFromStreamUrl(url as string) as string
+    marker = "/resolve/realdebrid/"
+    i = Instr(1, url, marker)
+    if i = 0 then return ""
+    rest = Mid(url, i + Len(marker))
+    slash = Instr(1, rest, "/")
+    if slash = 0 then return ""
+    return Left(rest, slash - 1)
+end function
+
+' The /downloads entry (newest first) for the stream's file, or "".
+function rdDownloadId(downloads as dynamic, filename as string) as string
+    if type(downloads) <> "roArray" or filename = "" then return ""
+    for each d in downloads
+        if d <> invalid and kitDefault(d.filename, "") = filename and kitDefault(d.streamable, 0) = 1 then return kitDefault(d.id, "")
+    end for
+    return ""
+end function
+
+' The HLS URL from /streaming/transcode/{id}. "original" keeps the source size
+' (measured: 3840x2160 H.264 Baseline, about 15 Mbps, labelled level 3.1);
+' "high" is 1080p at 8 Mbps. Either falls back to the other.
+function rdTranscodeUrl(json as dynamic, full = false as boolean) as string
+    if type(json) <> "roAssociativeArray" or type(json.apple) <> "roAssociativeArray" then return ""
+    if full then return kitDefault(json.apple.original, kitDefault(json.apple.high, ""))
+    return kitDefault(json.apple.high, kitDefault(json.apple.original, ""))
+end function
+
+' Arguments for roDeviceInfo.CanDecodeVideo: 4K H.264, what the full-size
+' transcode needs.
+function rdFullDecodeQuery() as object
+    return { Codec: "mpeg4 avc", Profile: "high", Level: "5.1", Container: "hls" }
+end function

@@ -51,7 +51,9 @@ sub setAudio(index as integer)
     m.audioIndex = index
     m.audioChosen = true
     t = tracks[index]
-    m.video.audioTrack = kitDefault(t.Track, kitDefault(t.TrackName, kitDefault(t.Name, kitDefault(t.Language, StrI(index).Trim()))))
+    name = kitDefault(t.Track, kitDefault(t.TrackName, kitDefault(t.Name, kitDefault(t.Language, StrI(index).Trim()))))
+    ' Re-selecting the playing track still makes Roku switch audio.
+    if m.video.audioTrack <> name then m.video.audioTrack = name
 end sub
 
 sub updateAudioButton()

@@ -4,4 +4,11 @@ sub init()
         { id: "interface", text: "Interface" },
         { id: "player", text: "Player" }
     ]
+    seasons = []
+    for n = 1 to 14
+        seasons.push({ id: n.ToStr(), text: "Season " + n.ToStr() })
+    end for
+    overflow = m.top.findNode("overflow")
+    overflow.tabs = seasons
+    overflow.index = 12
 end sub

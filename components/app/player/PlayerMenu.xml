@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Side panel menu for the player (speed, audio, subtitles). Shows a list with the current choice checked. Optional rows above the options: Delay (Left/Right ±0.25 s within ±30 s, Replay resets) and settings that Left/Right or OK cycle. Back closes it. -->
+<!-- @doc Side panel menu for the player (speed, audio, subtitles). Shows a list with the current choice checked. Optional rows above the options: Delay (Left/Right ±0.25 s, Rewind/Fast-forward ±5 s, within ±600 s; Replay resets) and settings that Left/Right or OK cycle. Back closes it; seek keys never reach the player while it is open. -->
 <component name="PlayerMenu" extends="Group">
     <interface>
         <!-- {kind: "speed" | "audio" | "subtitles", title, options: [label], current: index, sync?: seconds (adds the Delay row), rows?: [{id, title, values: [label], index}]} -->
