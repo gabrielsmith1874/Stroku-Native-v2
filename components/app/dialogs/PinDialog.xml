@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc Four-digit PIN pad for a Stremio profile (D45). Digits show as dots; the fourth one sets `entered`. The owner then sets `busy`, and `error` to ask again. Closes itself on Cancel or Back. -->
+<component name="PinDialog" extends="Group">
+    <interface>
+        <!-- Profile name. -->
+        <field id="title" type="string" value="" onChange="render" />
+        <!-- The four digits, each time they are complete. -->
+        <field id="entered" type="string" alwaysNotify="true" />
+        <!-- True while the PIN is being checked; keys then do nothing. -->
+        <field id="busy" type="boolean" value="false" onChange="render" />
+        <!-- Why the PIN was refused; setting it clears the digits and `busy`. -->
+        <field id="error" type="string" value="" alwaysNotify="true" onChange="onError" />
+        <!-- KScene focuses the 5 first, the middle of the pad. -->
+        <field id="initialFocus" type="string" value="digit5" />
+    </interface>
+    <children>
+        <KBox width="1920" height="1080" radius="0" color="scrim" />
+        <KBox width="640" height="740" radius="24" color="surfaceRaised" borderColor="border" shadow="true" translation="[640, 140]" />
+        <KText id="name" variant="h2" translation="[680, 184]" width="560" horizAlign="center" maxLines="1" />
+        <KText id="message" variant="caption" tone="textMuted" translation="[680, 240]" width="560" height="60" horizAlign="center" wrap="true" maxLines="2" />
+        <Group id="slots" translation="[806, 316]" />
+        <Group id="pad" translation="[792, 420]" />
+        <KButton id="cancel" translation="[0, 856]" />
+    </children>
+</component>

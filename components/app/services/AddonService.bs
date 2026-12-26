@@ -1,6 +1,7 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Prefs.bs"
+import "pkg:/components/app/lib/Profiles.bs"
 
 sub init()
     m.urls = []
@@ -38,9 +39,16 @@ end sub
 
 ' The signed-in Stremio account's add-ons, merged after the local ones (D29).
 ' Their manifests come with the collection, so nothing else is fetched. Called
-' again by the account service on link and disconnect.
-sub loadAccount(_args = {} as object)
+' again by the account service on link, disconnect and profile switches;
+' args.reset then drops the previous profile's list right away.
+sub loadAccount(args = {} as object)
     m.accountGen = kitDefault(m.accountGen, 0) + 1
+    m.restricted = profileIsRestricted(prefGetJson("stremioProfile", {}))
+    if kitIsTrue(args.reset)
+        m.account = []
+        m.accountKnown = false
+        publish()
+    end if
     authKey = prefGet("stremioAuthKey")
     if authKey = ""
         m.account = []
@@ -100,16 +108,20 @@ sub setHiddenRows(keys as object)
     m.top.hiddenRows = keys
 end sub
 
-' Keeps registry order regardless of response order.
+' Keeps registry order regardless of response order. A profile that may not
+' manage add-ons sees its own Stremio ones, not what others put on this Roku
+' (D45); the subtitle add-on Stroku ships with stays.
 sub publish()
     list = []
     for each url in m.urls
-        if m.loaded.DoesExist(url) then list.push(m.loaded[url])
+        allowed = m.restricted <> true or url = addonSubtitleSeedUrl()
+        if allowed and m.loaded.DoesExist(url) then list.push(m.loaded[url])
     end for
     m.top.addons = addonMerge(list, m.account)
 end sub
 
 sub onInstallRequest()
+    if refuseRestricted() then return
     url = m.top.installRequest
     if not addonIsManifestUrl(url)
         notice(kitTr("status.addon.invalidUrlFromPhone"), "danger")
@@ -120,6 +132,7 @@ sub onInstallRequest()
 end sub
 
 sub install(args as object)
+    if refuseRestricted() then return
     url = args.url.Trim()
     if not addonIsManifestUrl(url)
         notice(kitTr("dialog.manifest.invalidUrl"), "danger")
@@ -155,7 +168,15 @@ sub onInstallManifest(event as object)
     notice(kitTrFormat("status.addonAdded", [res.json.name]), "success")
 end sub
 
+' Whether the current profile may not change add-ons; says so if not.
+function refuseRestricted() as boolean
+    if m.restricted <> true then return false
+    notice(kitTr("status.addon.restrictedProfile"), "danger")
+    return true
+end function
+
 sub uninstall(args as object)
+    if refuseRestricted() then return
     urls = []
     name = ""
     for each url in m.urls

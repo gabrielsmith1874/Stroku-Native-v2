@@ -50,5 +50,6 @@
   "trash": "lucide:trash-2",
   "keyboard": "lucide:keyboard",
   "phone": "lucide:smartphone",
-  "heart": "lucide:heart"
+  "heart": "lucide:heart",
+  "lock": "lucide:lock"
 }

@@ -1,0 +1,101 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.digits = ""
+    m.slots = []
+    for i = 0 to 3
+        frame = m.top.findNode("slots").createChild("KBox")
+        frame.width = 62
+        frame.height = 62
+        frame.radius = 16
+        frame.translation = [i * 82, 0]
+        dot = m.top.findNode("slots").createChild("KBox")
+        dot.width = 20
+        dot.height = 20
+        dot.radius = 8
+        dot.color = "text"
+        dot.translation = [i * 82 + 21, 21]
+        m.slots.push({ frame: frame, dot: dot })
+    end for
+    keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "delete"]
+    for i = 0 to keys.count() - 1
+        if keys[i] <> ""
+            key = m.top.findNode("pad").createChild("KButton")
+            key.id = "digit" + keys[i]
+            key.size = "lg"
+            key.fixedWidth = 96
+            if keys[i] = "delete" then key.icon = "delete" else key.text = keys[i]
+            key.translation = [(i mod 3) * 120, Int(i / 3) * 84]
+            key.observeFieldScoped("pressed", "onKeyButton")
+        end if
+    end for
+    cancel = m.top.findNode("cancel")
+    cancel.text = kitTr("common.cancel")
+    cancel.translation = [Int((1920 - cancel.width) / 2), 786]
+    cancel.observeField("pressed", "onCancel")
+    render()
+end sub
+
+sub render()
+    m.top.findNode("name").text = m.top.title
+    message = m.top.findNode("message")
+    message.tone = "textMuted"
+    message.text = kitTr("dialog.pin.message")
+    if m.top.busy
+        message.text = kitTr("dialog.pin.checking")
+    else if m.top.error <> "" and m.digits = ""
+        message.tone = "danger"
+        message.text = m.top.error
+    end if
+    for i = 0 to 3
+        m.slots[i].dot.visible = i < Len(m.digits)
+        m.slots[i].frame.color = "surface"
+        if i = Len(m.digits) then m.slots[i].frame.borderColor = "accent" else m.slots[i].frame.borderColor = "borderStrong"
+    end for
+end sub
+
+sub onError()
+    if m.top.error = "" then return
+    m.digits = ""
+    m.top.busy = false
+    render()
+    kitReady("pinrefused")
+end sub
+
+sub onKeyButton(event as object)
+    press(Mid(event.getRoSGNode().id, 6))
+end sub
+
+sub press(key as string)
+    if m.top.busy then return
+    if key = "delete"
+        if Len(m.digits) > 0 then m.digits = Left(m.digits, Len(m.digits) - 1)
+    else if Len(m.digits) < 4
+        m.digits += key
+    end if
+    render()
+    if Len(m.digits) = 4 then m.top.entered = m.digits
+end sub
+
+sub onCancel()
+    ' The answer to a PIN already sent still counts.
+    if not m.top.busy then kitCloseModal(m.top)
+end sub
+
+function onKeyEvent(key as string, press_ as boolean) as boolean
+    if not press_ then return false
+    if key = "back"
+        onCancel()
+        return true
+    end if
+    if key = "replay"
+        press("delete")
+        return true
+    end if
+    ' Digits typed in the Roku mobile app arrive as Lit_<char>.
+    if Left(key, 4) = "Lit_" and Len(key) = 5 and Instr(1, "0123456789", Right(key, 1)) > 0
+        press(Right(key, 1))
+        return true
+    end if
+    return false
+end function

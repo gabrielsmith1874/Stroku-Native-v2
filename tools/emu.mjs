@@ -140,7 +140,7 @@ async function routeExternal(context, fixtures, errors, overlay) {
             if (res) return route.fulfill({ status: res.status, contentType: res.contentType, headers: corsHeaders(), body: res.body });
         }
         if (fixtures) {
-            const res = fixtureResponse(url.href);
+            const res = fixtureResponse(url.href, route.request().postData() ?? '');
             if (!res) {
                 errors.push(`no fixture for ${url.href}`);
                 return route.fulfill({ status: 404, headers: corsHeaders(), body: 'no fixture' });

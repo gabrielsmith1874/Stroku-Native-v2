@@ -8,9 +8,11 @@ const FONT = path.resolve('fonts', 'InterDisplay-Bold.ttf');
 const artCache = new Map();
 
 // Returns {status, contentType, body} for a fixture URL, or null when the URL
-// has no fixture (the harness then fails the run).
-export function fixtureResponse(rawUrl) {
+// has no fixture (the harness then fails the run). `body` is the POST body.
+export function fixtureResponse(rawUrl, body = '') {
     const url = new URL(rawUrl);
+    const profiles = profilesFixture(url, body);
+    if (profiles) return profiles;
     // Recorded responses: tests/fixtures/http/<host>/<decoded path>.
     const file = path.join('tests', 'fixtures', 'http', url.host, ...decodeURIComponent(url.pathname).split('/').filter(Boolean));
     if (fs.existsSync(file) && fs.statSync(file).isFile()) {
@@ -28,6 +30,31 @@ export function fixtureResponse(rawUrl) {
     }
     const generated = dynamicFixture(url);
     if (generated) return generated;
+    return null;
+}
+
+// An account with Stremio profiles (D45), signed in with the key
+// "fixture-family-key": Alex (main), Sam (PIN 1234) and Kids (own library, may
+// not manage add-ons). Other keys fall through to the recorded responses.
+function profilesFixture(url, body) {
+    if (url.host !== 'api.strem.io' || !body) return null;
+    const json = (value) => ({ status: 200, contentType: 'application/json', body: Buffer.from(JSON.stringify(value)) });
+    const req = JSON.parse(body);
+    const kids = req.authKey === 'fixture-kids-key';
+    if (req.authKey !== 'fixture-family-key' && !kids) return null;
+    if (url.pathname === '/api/getUser') {
+        return json({ result: { _id: 'fam0', email: 'fixture@stroku.test', avatar: '', premiumPrefs: { userProfiles: {
+            fam2: { name: 'Sam', hasPin: true, canManageAddons: true },
+            fam0: { name: 'Alex', hasPin: false, canManageAddons: true },
+            fam3: { name: 'Kids', hasPin: false, canManageAddons: false },
+        } } } });
+    }
+    if (url.pathname === '/api/premiumPrefs/authenticateProfile') {
+        if (req.profileId === 'fam3') return json({ result: { authKey: 'fixture-kids-key', user: { _id: 'fam3', parent_id: 'fam0' } } });
+        if (req.profileId === 'fam2' && req.pin === '1234') return json({ result: { authKey: 'fixture-sam-key', user: { _id: 'fam2', parent_id: 'fam0' } } });
+        return json({ error: { code: 54, message: 'Incorrect PIN.' } });
+    }
+    if (url.pathname === '/api/datastoreGet' && kids) return json({ result: [] });
     return null;
 }
 

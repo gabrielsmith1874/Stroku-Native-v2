@@ -1,0 +1,13 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Launch with a PIN profile in use: the picker covers the app and * does not
+' open the quick actions over it. Kids then opens without a PIN, and the
+' add-on installed on this Roku is gone for it (the count in quick actions).
+sub init()
+    prefSetJson("addonManifestUrls", ["https://addon.stroku.test/manifest.json"])
+    m.global.addons.callFunc("load", {})
+    prefSet("stremioAccountKey", "fixture-family-key")
+    prefSet("stremioAuthKey", "fixture-sam-key")
+    prefSetJson("stremioProfile", { "id": "fam2", "name": "Sam", "hasPin": true, "locked": false, "manageAddons": true, "isMain": false, "avatar": "" })
+    m.global.account.callFunc("reload", {})
+end sub

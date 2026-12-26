@@ -1,0 +1,140 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/App.bs"
+
+sub init()
+    m.account = m.global.account
+    m.grid = m.top.findNode("profiles")
+    m.signOut = m.top.findNode("signOut")
+    m.top.findNode("heading").text = kitTr("profiles.title")
+    m.top.findNode("hint").text = kitTr("profiles.hint")
+    m.signOut.text = kitTr("settings.general.disconnect")
+    m.signOut.translation = [Int((1920 - m.signOut.width) / 2), 910]
+    m.signOut.observeField("pressed", "onSignOut")
+    m.grid.observeField("selected", "onSelected")
+    m.top.initialFocus = "profiles"
+    m.list = []
+    m.top.observeField("active", "onActive")
+    m.opened = CreateObject("roTimespan")
+end sub
+
+sub onActive()
+    if not m.top.active or m.started = true then return
+    m.started = true
+    m.account.observeFieldScoped("profiles", "render")
+    m.account.observeFieldScoped("profileSwitch", "onSwitch")
+    render()
+end sub
+
+sub render()
+    if kitDetached() then return
+    list = m.account.profiles
+    if list = invalid then list = []
+    if list.count() = 0 and m.account.profilePrompt = ""
+        ' The account turned out to have no profiles left to choose from.
+        restartShell()
+        return
+    end if
+    ' The account's getUser answer may only confirm the stored list.
+    if m.list.count() > 0 and FormatJson(list) = FormatJson(m.list) then return
+    m.list = list
+    currentId = profileText(m.account.profile.id)
+    items = []
+    focus = 0
+    for i = 0 to list.count() - 1
+        p = list[i]
+        note = ""
+        if p.isMain then note = kitTr("profiles.main")
+        if p.locked then note = kitTr("profiles.locked")
+        items.push({ name: p.name, note: note, avatar: p.avatar, hasPin: p.hasPin, locked: p.locked, current: p.id = currentId })
+        if p.id = currentId then focus = i
+    end for
+    columns = kitClamp(items.count(), 1, 6)
+    m.grid.columns = columns
+    width = columns * 240 - 40
+    m.grid.translation = [Int((1920 - width) / 2), 360]
+    m.grid.items = items
+    m.grid.focusIndex = focus
+    if items.count() > 0 then kitReady("profiles")
+end sub
+
+' ---------------------------------------------------------------- choosing
+
+sub onSelected(event as object)
+    ' A held OK repeats into the new screen (parity section 9).
+    if m.opened.TotalMilliseconds() < 400 then return
+    p = m.list[event.getData()]
+    if p.locked
+        kitToast(kitTr("status.profile.locked"), { tone: "danger", icon: "lock" })
+        return
+    end if
+    if m.account.profilePrompt <> "required" and p.id = profileText(m.account.profile.id)
+        leave()
+        return
+    end if
+    m.chosen = p
+    if p.hasPin
+        m.pin = CreateObject("roSGNode", "PinDialog")
+        m.pin.title = p.name
+        m.pin.observeFieldScoped("entered", "onPin")
+        kitShowModal(m.pin)
+    else
+        m.pin = invalid
+        m.account.callFunc("switchProfile", { id: p.id, pin: "" })
+    end if
+end sub
+
+sub onPin(event as object)
+    m.pin.busy = true
+    m.account.callFunc("switchProfile", { id: m.chosen.id, pin: event.getData() })
+end sub
+
+sub onSwitch()
+    if kitDetached() then return
+    s = m.account.profileSwitch
+    if s.state = "failed"
+        if m.pin <> invalid and m.pin.getParent() <> invalid
+            m.pin.error = s.text
+        else
+            kitToast(s.text, { tone: "danger", icon: "alert" })
+        end if
+    else if s.state = "done"
+        if m.pin <> invalid then kitCloseModal(m.pin)
+        kitReady("switched")
+        restartShell()
+    end if
+end sub
+
+' Every page holds the previous profile's titles, so the shell starts over.
+sub restartShell()
+    contentId = ""
+    if m.top.params <> invalid then contentId = kitDefault(m.top.params.contentId, "")
+    if kitScene().callFunc("popTo", { screen: "ShellScreen" }) = invalid then return
+    kitNavigate("ShellScreen", { openTab: "board", contentId: contentId }, true)
+end sub
+
+' ---------------------------------------------------------------- leaving
+
+sub leave()
+    m.account.callFunc("dismissProfiles", {})
+    m.top.handlesBack = false
+    kitBack()
+end sub
+
+sub onSignOut()
+    if m.opened.TotalMilliseconds() < 400 then return
+    m.account.callFunc("disconnect", {})
+    restartShell()
+end sub
+
+function handleBack(_args as object) as boolean
+    if m.account.profilePrompt = "required"
+        kitExitApp()
+    else
+        leave()
+    end if
+    return true
+end function
+
+function handleOptions(_args as object) as boolean
+    return true
+end function

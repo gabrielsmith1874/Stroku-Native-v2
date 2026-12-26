@@ -792,3 +792,31 @@ Movies in Stremio lose those rows; installing the add-on, there or on the
 Roku, brings them back. Stremio changes arrive at launch or with Reload on
 the Add-ons tab. Row order stays Stroku's. Discover keeps its built-in anime
 type. On lite devices the freed rows go to add-on catalogs.
+
+## D45. Stremio profiles
+
+Status: Accepted (amends D29)
+Date: 2026-12-26
+Context: A user asked for the profiles of Stremio's Supporter plan (up to six
+per account, optional 4-digit PIN). Stroku kept one auth key, the account's.
+Stremio does not document the calls; they are read from stremio-core
+(`types/api/request.rs`, `models/ctx/update_profile.rs`): `getUser` lists the
+profiles in `premiumPrefs.userProfiles`, and `premiumPrefs/authenticateProfile`
+with the account key, a profile id and its PIN ("" for none) answers with a
+key for that profile (error 54: wrong PIN).
+Decision: `stremioAuthKey` stays the key in use, so library, progress and
+add-ons follow the profile unchanged; `stremioAccountKey` keeps the linked
+key, which opens the others. ProfilesScreen ("Who's watching?") opens once
+for an account with several profiles, and later from Settings > General and
+the quick actions. The last profile is kept between launches, but one with a
+PIN asks for it at every launch: until then the picker cannot be dismissed,
+`*` does nothing, and a deep link waits. PINs are never stored. A switch
+clears the library, drops late answers of the previous profile, and rebuilds
+the shell. A profile that may not manage add-ons gets its own Stremio add-ons
+and the built-in subtitle add-on, not others installed on this Roku, and
+cannot add or remove any.
+Consequences: Built on an undocumented API that may change. An account without
+profiles sees no difference. Board, Discover and search still show Stroku's
+built-in catalogs to a kids profile; only its add-ons limit what plays.
+Settings such as subtitles are shared by all profiles. Creating and editing
+profiles stays in Stremio.

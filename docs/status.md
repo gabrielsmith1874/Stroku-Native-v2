@@ -310,6 +310,14 @@ keys or playback):
 
 ## Last session
 
+2026-12-26: Stremio profiles (D45, user email): picker, PIN pad, Switch
+profile in Settings and quick actions, on `feat/stremio-profiles` from
+`chore/release-2.0.11`. Unit tests and the two ShellScreen__Profile stories
+pass on fixtures; their goldens still need `npm run shots -- --update` on the
+owner's PC. Not run on a TV or against a real Supporter account: check the
+profile list, a wrong and a right PIN, a kids profile, and which profile
+link.stremio.com signs in.
+
 2026-12-25: Built-in Board rows follow the signed-in account's add-ons (D44,
 branch `fix/board-follows-account-addons`, from `chore/release-2.0.9`). In
 brs-engine 2.7.3 on Linux, BoardPage, BoardPage__Addons and ShellScreen shots

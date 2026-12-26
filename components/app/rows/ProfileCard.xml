@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc One Stremio profile (KGrid renderer): picture, or its initial without one, with the name under it, a check on the profile in use and a lock on one with a PIN. -->
+<component name="ProfileCard" extends="Group">
+    <interface>
+        <!-- {name, note, avatar, hasPin, locked, current} -->
+        <field id="item" type="assocarray" onChange="render" />
+        <field id="width" type="float" value="200" onChange="render" />
+        <!-- Picture height; the name adds below it. -->
+        <field id="height" type="float" value="200" onChange="render" />
+        <field id="focused" type="boolean" value="false" onChange="onFocused" />
+        <!-- Set by the grid when the card is near the viewport. -->
+        <field id="load" type="boolean" value="false" onChange="render" />
+    </interface>
+    <children>
+        <Group id="art">
+            <KBox id="tile" radius="32" color="surfaceRaised" borderColor="border" />
+            <KText id="initial" variant="display" tone="textMuted" horizAlign="center" vertAlign="center" />
+            <KImage id="picture" radius="32" placeholder="" />
+            <KBox id="pinBg" width="44" height="44" radius="12" color="scrim" visible="false" />
+            <KIcon id="pin" icon="lock" size="24" visible="false" />
+            <KBox id="currentBg" width="44" height="44" radius="12" color="accent" translation="[12, 12]" visible="false" />
+            <KIcon id="current" icon="check" size="24" tone="onAccent" translation="[22, 22]" visible="false" />
+            <KFocusRing id="ring" radius="32" visible="false" />
+        </Group>
+        <KText id="name" variant="bodyStrong" tone="textMuted" horizAlign="center" maxLines="1" />
+        <KText id="note" variant="caption" tone="textSubtle" horizAlign="center" maxLines="1" />
+    </children>
+</component>

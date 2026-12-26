@@ -58,7 +58,7 @@ function settingsTabs() as object
     ]
 end function
 
-' ctx: {prefs, signedIn, version, build, development, display}
+' ctx: {prefs, signedIn, profile? (name, when the account has several), version, build, development, display}
 ' -> KListItem AAs plus {id, hint, choice?}.
 function settingsRows(section as string, ctx as object) as object
     p = ctx.prefs
@@ -67,6 +67,7 @@ function settingsRows(section as string, ctx as object) as object
         rows.push(settingsHeader("settings.general.header.account"))
         if ctx.signedIn
             rows.push(settingsRow("account", "settings.general.stremioAccount", "value", kitTr("settings.general.connected"), "settings.general.stremioAccount.hintConnected"))
+            if kitDefault(ctx.profile, "") <> "" then rows.push(settingsRow("profile", "settings.general.profile", "nav", ctx.profile, "settings.general.profile.hint"))
             rows.push(settingsRow("refreshLibrary", "settings.general.refreshLibrary", "nav", "", "settings.general.refreshLibrary.hint"))
             rows.push(settingsRow("disconnect", "settings.general.disconnect", "nav", "", "settings.general.disconnect.hint"))
         else
