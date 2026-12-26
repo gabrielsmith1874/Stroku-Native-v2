@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @doc "Who's watching?": the Stremio account's profiles (D45). Opened by the shell when AccountService sets `profilePrompt`, and from Settings and the quick actions. A switch rebuilds the shell on Board. While the prompt is "required", Back leaves the app instead of closing the screen. -->
+<component name="ProfilesScreen" extends="KScreen">
+    <interface>
+        <!-- KScene asks the top screen first when Back is pressed. -->
+        <field id="handlesBack" type="boolean" value="true" />
+        <function name="handleBack" />
+        <!-- Claims the options (*) key, so the shell's quick actions cannot open over a locked profile. -->
+        <field id="handlesOptions" type="boolean" value="true" />
+        <function name="handleOptions" />
+    </interface>
+    <children>
+        <KBox width="1920" height="1080" radius="0" color="bg" />
+        <KText id="heading" variant="h1" translation="[0, 220]" width="1920" horizAlign="center" />
+        <KGrid id="profiles" itemComponent="ProfileCard" itemWidth="200" itemHeight="200" gap="40" rowStride="320" viewportHeight="640" translation="[0, 360]" />
+        <KText id="hint" variant="body" tone="textSubtle" translation="[0, 850]" width="1920" horizAlign="center" />
+        <KButton id="signOut" icon="logout" translation="[0, 910]" />
+    </children>
+</component>

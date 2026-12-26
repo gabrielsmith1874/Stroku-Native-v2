@@ -17,7 +17,7 @@
         <!-- Set by the phone setup server (Main thread) to install a manifest URL. -->
         <field id="installRequest" type="string" alwaysNotify="true" onChange="onInstallRequest" />
         <function name="load" />
-        <!-- Refetches the signed-in account's add-ons (after link or disconnect). -->
+        <!-- Refetches the signed-in account's add-ons (after link, disconnect or a profile switch). loadAccount({reset: true}) drops the current ones first. -->
         <function name="loadAccount" />
         <!-- install({url}) verifies the manifest, then saves it. -->
         <function name="install" />

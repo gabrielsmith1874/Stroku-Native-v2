@@ -28,6 +28,7 @@ sub onActive()
         m.top.findNode("heading").text = kitTr("settings.title")
         m.tabs.tabs = settingsTabs()
         m.global.account.observeFieldScoped("signedIn", "render")
+        m.global.account.observeFieldScoped("profile", "render")
         m.global.settings.observeFieldScoped("prefs", "render")
     end if
     render()
@@ -52,9 +53,13 @@ end sub
 sub render()
     info = CreateObject("roAppInfo")
     size = CreateObject("roDeviceInfo").GetDisplaySize()
+    account = m.global.account
+    profile = ""
+    if account.profiles <> invalid and account.profiles.count() > 1 then profile = kitDefault(account.profile.name, "")
     ctx = {
         prefs: m.global.settings.prefs,
-        signedIn: m.global.account.signedIn,
+        signedIn: account.signedIn,
+        profile: profile,
         version: info.GetVersion(),
         build: info.GetID(),
         development: info.IsDev(),
@@ -112,6 +117,8 @@ sub onSelected(event as object)
     else if row.id = "refreshLibrary"
         kitToast(kitTr("status.refreshingLibrary"), { icon: "refresh" })
         account.callFunc("refreshLibrary", {})
+    else if row.id = "profile"
+        kitNavigate("ProfilesScreen")
     else if row.id = "disconnect"
         account.callFunc("disconnect", {})
     else if row.id = "phoneStreaming"

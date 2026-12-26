@@ -1,0 +1,20 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/Prefs.bs"
+
+' The profile list arrives while another screen covers the shell: the picker
+' waits for Back, takes the keys itself, and Back keeps the account's profile.
+sub init()
+    m.top.observeField("active", "onCovered")
+end sub
+
+sub onCovered()
+    if m.top.active or m.signedInLate = true then return
+    m.signedInLate = true
+    prefSet("stremioAuthKey", "fixture-family-key")
+    m.global.account.observeFieldScoped("profilePrompt", "onPrompt")
+    m.global.account.callFunc("reload", {})
+end sub
+
+sub onPrompt()
+    if m.global.account.profilePrompt <> "" then kitReady("lateprompt")
+end sub

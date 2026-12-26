@@ -102,4 +102,4 @@ Generated shape radii: 0, 4, 8, 12, 16, 20, 24, 26, 32. `KBox` snaps any other r
 
 ## Icons (`KIcon.icon`)
 
-`home`, `discover`, `library`, `calendar`, `addons`, `settings`, `search`, `play`, `pause`, `plus`, `check`, `close`, `chevronRight`, `chevronLeft`, `chevronDown`, `star`, `bookmark`, `info`, `user`, `clock`, `film`, `tv`, `back`, `list`, `filter`, `more`, `alert`, `offline`, `trailer`, `subtitles`, `delete`, `space`, `seeds`, `size`, `tracker`, `eye`, `rewind`, `forward`, `speed`, `audio`, `next`, `link`, `qr`, `refresh`, `logout`, `globe`, `share`, `trash`, `keyboard`, `phone`, `heart`
+`home`, `discover`, `library`, `calendar`, `addons`, `settings`, `search`, `play`, `pause`, `plus`, `check`, `close`, `chevronRight`, `chevronLeft`, `chevronDown`, `star`, `bookmark`, `info`, `user`, `clock`, `film`, `tv`, `back`, `list`, `filter`, `more`, `alert`, `offline`, `trailer`, `subtitles`, `delete`, `space`, `seeds`, `size`, `tracker`, `eye`, `rewind`, `forward`, `speed`, `audio`, `next`, `link`, `qr`, `refresh`, `logout`, `globe`, `share`, `trash`, `keyboard`, `phone`, `heart`, `lock`

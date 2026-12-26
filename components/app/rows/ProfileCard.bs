@@ -1,0 +1,59 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+sub init()
+    m.art = m.top.findNode("art")
+    m.picture = m.top.findNode("picture")
+    m.initial = m.top.findNode("initial")
+    m.name = m.top.findNode("name")
+    m.picture.observeField("loadStatus", "onPicture")
+end sub
+
+sub render()
+    item = m.top.item
+    if item = invalid then return
+    w = m.top.width
+    h = m.top.height
+    for each id in ["tile", "initial", "picture"]
+        node = m.top.findNode(id)
+        node.width = w
+        node.height = h
+    end for
+    ring = m.top.findNode("ring")
+    ring.boxWidth = w
+    ring.boxHeight = h
+    m.art.scaleRotateCenter = [w / 2, h / 2]
+    m.initial.text = UCase(Left(item.name, 1))
+    if m.top.load then m.picture.uri = item.avatar else m.picture.uri = ""
+    pin = m.top.findNode("pin")
+    pinBg = m.top.findNode("pinBg")
+    pin.visible = item.hasPin or item.locked
+    pinBg.visible = pin.visible
+    pinBg.translation = [w - 56, h - 56]
+    pin.translation = [w - 46, h - 46]
+    m.top.findNode("current").visible = item.current
+    m.top.findNode("currentBg").visible = item.current
+    m.name.text = item.name
+    m.name.width = w
+    m.name.translation = [0, h + 20]
+    note = m.top.findNode("note")
+    note.text = item.note
+    note.width = w
+    note.translation = [0, h + 60]
+    if item.locked then m.top.opacity = 0.5 else m.top.opacity = 1
+    onPicture()
+end sub
+
+' Without a picture, or when it cannot be loaded, the initial shows.
+sub onPicture()
+    m.picture.visible = m.picture.uri <> "" and m.picture.loadStatus <> "failed"
+    m.initial.visible = m.picture.loadStatus <> "ready" or not m.picture.visible
+end sub
+
+sub onFocused()
+    f = m.top.focused
+    m.top.findNode("ring").visible = f
+    if f then m.name.tone = "text" else m.name.tone = "textMuted"
+    s = 1.0
+    if f then s = kitTheme().focus.scale
+    kitAnimate(m.art, "scale", [s, s])
+end sub

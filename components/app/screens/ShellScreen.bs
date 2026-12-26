@@ -41,6 +41,7 @@ sub onActive()
         if m.global.account <> invalid
             m.global.account.observeFieldScoped("avatar", "onAvatar")
             m.global.account.observeFieldScoped("link", "onLink")
+            m.global.account.observeFieldScoped("profilePrompt", "askProfile")
             onAvatar()
         end if
         ' Start in Board's content, not on the rail's first icon.
@@ -48,17 +49,31 @@ sub onActive()
         showTab("board")
         kitScene().uiScale = Val(m.global.settings.prefs.uiScalePercent) / 100
         ' Launch announces the phone setup address (parity section 0); a rebuild
-        ' after a language change does not.
+        ' after a language change does not, nor a launch that stops at a PIN.
         p = m.top.params
-        if m.global.hasField("setupAddress") and (p = invalid or p.openTab = invalid)
+        locked = m.global.account <> invalid and m.global.account.profilePrompt = "required"
+        if not locked and m.global.hasField("setupAddress") and (p = invalid or p.openTab = invalid)
             address = m.global.setupAddress
             if address <> "" then kitToast(kitTrFormat("setup.address", [address]), { icon: "phone" }) else kitToast(kitTr("setup.unavailable"), { icon: "phone" })
         end if
         ' A language change rebuilds the shell and returns to Settings.
         if p <> invalid and p.openTab <> invalid then openTab({ id: p.openTab, params: p })
         ' Deep link (parity section 0): only an http(s) contentId, at launch.
-        if p <> invalid and LCase(Left(kitDefault(p.contentId, ""), 4)) = "http" then appPlayExternal(p.contentId)
+        ' A locked profile comes first; its screen hands the link on.
+        if p <> invalid and LCase(Left(kitDefault(p.contentId, ""), 4)) = "http"
+            if locked then m.contentId = p.contentId else appPlayExternal(p.contentId)
+        end if
     end if
+    askProfile()
+end sub
+
+' Shows the profile picker when the account service wants an answer, or as
+' soon as the user is back here from the player or another screen (D45).
+sub askProfile()
+    account = m.global.account
+    if account = invalid or not m.top.active or account.profilePrompt = "" then return
+    kitNavigate("ProfilesScreen", { contentId: kitDefault(m.contentId, "") })
+    m.contentId = ""
 end sub
 
 ' Any screen can start pairing (Log in buttons, * while signed out); the
@@ -187,6 +202,10 @@ function handleOptions(_args as object) as boolean
         m.quick = ["connect", "addon", "subtitles"]
         labels = [kitTr("dialog.quickActions.connect"), addLabel, kitTr("dialog.subtitle.title")]
     end if
+    if account.signedIn and account.profiles <> invalid and account.profiles.count() > 1
+        m.quick.unshift("profile")
+        labels.unshift(kitTr("dialog.quickActions.switchProfile"))
+    end if
     menu = CreateObject("roSGNode", "KMenuDialog")
     menu.title = kitTr("dialog.quickActions.title")
     menu.options = labels
@@ -201,7 +220,9 @@ sub onQuickAction(event as object)
     if i < 0 then return
     id = m.quick[i]
     account = m.global.account
-    if id = "refresh"
+    if id = "profile"
+        kitNavigate("ProfilesScreen")
+    else if id = "refresh"
         kitToast(kitTr("status.refreshingLibrary"), { icon: "refresh" })
         account.callFunc("refreshLibrary", {})
     else if id = "disconnect"

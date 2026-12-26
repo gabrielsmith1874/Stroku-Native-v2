@@ -1,0 +1,119 @@
+' Stremio user profiles (D45). Pure; tested in tests/unit/Profiles.test.brs.
+' An account's getUser answer lists them; each one has its own auth key, got
+' with the account key, the profile id and its PIN.
+
+' Profiles of a getUser result, the main one first, then by id as in Stremio:
+' [{id, name, hasPin, locked, manageAddons, isMain, avatar}]. `locked` is a
+' profile over the plan's limit; the main one always opens. [] for an account
+' without profiles.
+function profilesFromUser(user as dynamic) as object
+    out = []
+    if type(user) <> "roAssociativeArray" or type(user.premiumPrefs) <> "roAssociativeArray" then return out
+    entries = user.premiumPrefs.userProfiles
+    if type(entries) <> "roAssociativeArray" then return out
+    mainId = profileText(user["parent_id"])
+    if mainId = "" then mainId = profileText(user["_id"])
+    ids = []
+    for each id in entries
+        if id <> mainId then ids.push(id)
+    end for
+    ids.sort()
+    if ids.count() = 0 and not entries.DoesExist(mainId) then return out
+    ids.unshift(mainId)
+    for each id in ids
+        entry = entries[id]
+        ' The user must always be able to go back to the account itself.
+        if id = mainId and type(entry) <> "roAssociativeArray" then entry = {}
+        if type(entry) = "roAssociativeArray"
+            name = profileText(entry.name)
+            if name = "" then name = "Profile"
+            out.push({
+                id: id,
+                name: name,
+                hasPin: kitIsTrue(entry.hasPin),
+                locked: kitIsTrue(entry.locked) and id <> mainId,
+                manageAddons: entry.canManageAddons = invalid or kitIsTrue(entry.canManageAddons),
+                isMain: id = mainId,
+                avatar: profileAvatar(entry)
+            })
+        end if
+    end for
+    return out
+end function
+
+function profileText(value as dynamic) as string
+    if type(value) = "String" or type(value) = "roString" then return value
+    return ""
+end function
+
+' Picture URL as Stremio Web builds it, or "" for none.
+function profileAvatar(entry as object) as string
+    hash = profileText(entry.gravatar)
+    if CreateObject("roRegex", "^[0-9a-f]{64}$", "").IsMatch(hash) then return "https://gravatar.com/avatar/" + hash + "?s=256&r=g&d=404"
+    kind = LCase(type(entry.avatar))
+    if kind <> "integer" and kind <> "roint" and kind <> "rointeger" and kind <> "longinteger" and kind <> "rolonginteger" and kind <> "float" and kind <> "rofloat" and kind <> "double" and kind <> "rodouble" then return ""
+    index = Int(entry.avatar)
+    if index < 0 or index > 11 then return ""
+    return "https://www.stremio.com/images/avatars/avatar-" + StrI(index).Trim() + ".png"
+end function
+
+function profileFind(profiles as object, id as string) as dynamic
+    for each p in profiles
+        if p.id = id then return p
+    end for
+    return invalid
+end function
+
+' What a fresh list means for the stored `current` profile ({} for none yet)
+' of an account signed in as user `linkedId`. -> {profile, prompt}:
+' "" nothing to ask, "choose" offer the picker, "required" the picker must be
+' answered (a new PIN, or a profile that was deleted or locked).
+function profileReconcile(profiles as object, current as object, linkedId as string) as object
+    if profiles.count() = 0 then return { profile: current, prompt: "" }
+    currentId = profileText(current.id)
+    if currentId = ""
+        others = 0
+        for each p in profiles
+            if p.id <> linkedId and not p.locked then others += 1
+        end for
+        found = profileFind(profiles, linkedId)
+        if found = invalid then found = {}
+        ' Profiles that no longer open (an ended plan) are not worth asking.
+        if others > 0 then return { profile: found, prompt: "choose" }
+        return { profile: found, prompt: "" }
+    end if
+    found = profileFind(profiles, currentId)
+    if found = invalid then return { profile: current, prompt: "required" }
+    found.opened = kitIsTrue(current.opened)
+    prompt = ""
+    if found.locked or (profileAsksPin(found) and not kitIsTrue(current.hasPin)) then prompt = "required"
+    return { profile: found, prompt: prompt }
+end function
+
+' Whether the profile in use asks for its PIN before anything else. Only one
+' that Stremio opened for Stroku before (`opened`) does: otherwise a fault in
+' that undocumented call would shut an account out of the app for good.
+function profileAsksPin(profile as object) as boolean
+    return kitIsTrue(profile.hasPin) and kitIsTrue(profile.opened)
+end function
+
+' Reads an authenticateProfile answer: {key, wrongPin, message}. `key` is ""
+' when Stremio refused; 54 is its code for a wrong PIN.
+function profileAuthResult(json as dynamic) as object
+    out = { key: "", wrongPin: false, message: "" }
+    if type(json) <> "roAssociativeArray" then return out
+    if type(json.result) = "roAssociativeArray" then out.key = profileText(json.result.authKey)
+    if type(json.error) = "roAssociativeArray"
+        out.key = ""
+        out.message = profileText(json.error.message)
+        out.wrongPin = json.error.code <> invalid and profileText(json.error.code) = "" and json.error.code = 54
+    end if
+    return out
+end function
+
+' Whether the profile may not manage add-ons (a kids profile): it then gets
+' only its Stremio add-ons, not those installed on this Roku.
+function profileIsRestricted(profile as dynamic) as boolean
+    if type(profile) <> "roAssociativeArray" or profileText(profile.id) = "" then return false
+    return not kitIsTrue(profile.manageAddons)
+end function

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:profiles,sleep:900,shot:locked,key:options,sleep:500,key:right,key:ok,wait:switched,waitnew:board,sleep:5000,key:options,sleep:700,shot:kids -->
+<component name="ShellScreen__ProfileLockedStory" extends="ShellScreen">
+</component>

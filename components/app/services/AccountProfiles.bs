@@ -1,0 +1,142 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/Prefs.bs"
+import "pkg:/components/app/lib/Profiles.bs"
+
+' Stremio profiles of the signed-in account (D45); part of AccountService.
+' `stremioAuthKey` is the key in use, so everything that reads it follows the
+' profile; `stremioAccountKey` keeps the key the user linked, which is the one
+' that can open the other profiles.
+
+sub profilesLoad()
+    m.accountKey = prefGet("stremioAccountKey")
+    if m.accountKey = "" then m.accountKey = m.authKey
+    m.top.profiles = prefGetJson("stremioProfiles", [])
+    m.top.profile = prefGetJson("stremioProfile", {})
+    ' A PIN is asked again at every launch.
+    if profileAsksPin(m.top.profile) then setProfilePrompt("required")
+end sub
+
+' Forgets the profiles: after linking (`key` is the new account key) and on
+' disconnect ("").
+sub profilesReset(key as string)
+    m.accountKey = key
+    m.accountUserId = ""
+    m.accountAvatar = ""
+    m.profileGen = kitDefault(m.profileGen, 0) + 1
+    if key = "" then prefDelete("stremioAccountKey") else prefSet("stremioAccountKey", key)
+    prefDelete("stremioProfiles")
+    prefDelete("stremioProfile")
+    m.top.profiles = []
+    m.top.profile = {}
+    m.top.profileSwitch = { state: "idle" }
+    setProfilePrompt("")
+end sub
+
+sub setProfilePrompt(prompt as string)
+    if m.top.profilePrompt <> prompt then m.top.profilePrompt = prompt
+end sub
+
+' The user was offered the profiles and stayed with the current one.
+sub dismissProfiles(_args = {} as object)
+    if m.top.profilePrompt = "choose" then setProfilePrompt("")
+end sub
+
+' Takes the profile list from the account's getUser answer.
+sub profilesUpdate(user as dynamic)
+    if type(user) <> "roAssociativeArray" then return
+    m.accountUserId = profileText(user["_id"])
+    m.accountAvatar = profileText(user.avatar)
+    list = profilesFromUser(user)
+    if list.count() = 0
+        ' The account has no profiles (any more). Never moves another profile
+        ' back to the main one.
+        if profileText(m.top.profile.id) = "" or m.top.profile.isMain = true
+            ' The usual answer: nothing to forget, so nothing to write.
+            if m.top.profiles.count() > 0 or profileText(m.top.profile.id) <> ""
+                prefDelete("stremioProfiles")
+                prefDelete("stremioProfile")
+                m.top.profile = {}
+                setProfilePrompt("")
+                m.top.profiles = []
+            end if
+        end if
+    else
+        current = m.top.profile
+        r = profileReconcile(list, current, m.accountUserId)
+        if FormatJson(list) <> FormatJson(m.top.profiles) then prefSetJson("stremioProfiles", list)
+        m.top.profiles = list
+        storeProfile(r.profile)
+        if r.prompt <> "" and m.top.profilePrompt <> "required" then setProfilePrompt(r.prompt)
+        if profileIsRestricted(current) <> profileIsRestricted(r.profile) then reloadAccountAddons()
+    end if
+    updateAvatar()
+end sub
+
+sub storeProfile(profile as object)
+    m.top.profile = profile
+    if profileText(profile.id) <> "" then prefSetJson("stremioProfile", profile)
+end sub
+
+sub updateAvatar()
+    avatar = profileText(m.top.profile.avatar)
+    if avatar = "" and (profileText(m.top.profile.id) = "" or m.top.profile.isMain = true) then avatar = kitDefault(m.accountAvatar, "")
+    m.top.avatar = avatar
+end sub
+
+' switchProfile({id, pin}): `profileSwitch` reports how it went.
+sub switchProfile(args as object)
+    if m.top.profileSwitch.state = "switching" then return
+    target = profileFind(m.top.profiles, args.id)
+    if target = invalid then return
+    if target.locked
+        failSwitch(kitTr("status.profile.locked"), false)
+        return
+    end if
+    m.top.profileSwitch = { state: "switching" }
+    m.profileGen = kitDefault(m.profileGen, 0) + 1
+    ' The linked key already opens its own profile.
+    if target.id = kitDefault(m.accountUserId, "") and not target.hasPin
+        finishSwitch(target, m.accountKey, false)
+        return
+    end if
+    m.profileTarget = target
+    ' Quoted keys keep their case in JSON on every Roku OS.
+    body = { "type": "AuthenticateProfile", "authKey": m.accountKey, "profileId": target.id, "pin": args.pin }
+    kitFetch(m.api + "premiumPrefs/authenticateProfile", "onProfileAuth", { method: "POST", body: body, tag: m.profileGen })
+end sub
+
+sub onProfileAuth(event as object)
+    res = event.getData()
+    if res.tag <> m.profileGen then return
+    answer = profileAuthResult(res.json)
+    if answer.key <> ""
+        finishSwitch(m.profileTarget, answer.key, true)
+    else if answer.wrongPin
+        failSwitch(kitTr("status.profile.wrongPin"), true)
+    else
+        reason = answer.message
+        if reason = "" then reason = res.error
+        failSwitch(kitTrFormat("status.profile.failed", [reason]), false)
+    end if
+end sub
+
+sub failSwitch(text as string, wrongPin as boolean)
+    m.top.profileSwitch = { state: "failed", text: text, wrongPin: wrongPin }
+end sub
+
+' `opened`: Stremio gave the key for this profile (profileAsksPin).
+sub finishSwitch(profile as object, key as string, opened as boolean)
+    profile.opened = opened
+    m.authKey = key
+    prefSet("stremioAccountKey", m.accountKey)
+    prefSet("stremioAuthKey", key)
+    storeProfile(profile)
+    updateAvatar()
+    ' Nothing of the previous profile may stay on screen.
+    m.top.library = {}
+    refreshLibrary()
+    if m.global.addons <> invalid then m.global.addons.callFunc("loadAccount", { reset: true })
+    setProfilePrompt("")
+    notice(kitTrFormat("status.profile.switched", [profile.name]), "success")
+    m.top.profileSwitch = { state: "done" }
+end sub

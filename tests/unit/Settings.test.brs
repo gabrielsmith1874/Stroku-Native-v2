@@ -18,6 +18,15 @@ function test_general_rows_depend_on_sign_in() as string
     return assertEqual(out, "account,refreshLibrary,disconnect,version,build,support,source,terms,privacy,coffee", "signed in")
 end function
 
+function test_profile_row_needs_several_profiles() as string
+    ctx = settingsCtx(true)
+    ctx.profile = "Sam"
+    rows = settingsRows("general", ctx)
+    err = assertEqual(Left(rowIds(rows), 31), "account,profile,refreshLibrary,", "profile row")
+    if err <> "" then return err
+    return assertEqual(rows[2].value, "Sam", "shows the profile in use")
+end function
+
 function test_rows_carry_values_and_hints() as string
     rows = settingsRows("interface", settingsCtx(false))
     byId = {}

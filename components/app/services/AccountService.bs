@@ -1,6 +1,7 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Prefs.bs"
+import "pkg:/components/app/services/AccountProfiles.bs"
 
 sub init()
     m.api = "https://api.strem.io/api/"
@@ -8,11 +9,13 @@ sub init()
     m.poll.observeField("fire", "onPoll")
     m.top.library = {}
     m.top.link = { state: "idle", code: "", url: "" }
+    m.top.profileSwitch = { state: "idle" }
     reload()
 end sub
 
 sub reload(_args = {} as object)
     m.authKey = prefGet("stremioAuthKey")
+    profilesLoad()
     if m.authKey <> ""
         ' Loading is published before signedIn so pages never see an empty, settled library.
         refreshLibrary()
@@ -82,6 +85,7 @@ sub onLinkRead(event as object)
     m.poll.control = "stop"
     m.authKey = key
     prefSet("stremioAuthKey", key)
+    profilesReset(key)
     m.top.link = { state: "idle", code: "", url: "" }
     refreshLibrary()
     m.top.signedIn = true
@@ -98,6 +102,9 @@ end sub
 sub disconnect(_args = {} as object)
     prefDelete("stremioAuthKey")
     m.authKey = ""
+    profilesReset("")
+    ' Answers still on their way belong to the account that left.
+    m.libraryGen = kitDefault(m.libraryGen, 0) + 1
     m.top.signedIn = false
     m.top.avatar = ""
     m.top.library = {}
@@ -112,24 +119,29 @@ end sub
 
 ' ---------------------------------------------------------------- profile and library
 
+' Asked with the account's own key: it lists every profile.
 sub fetchUser()
-    kitFetch(m.api + "getUser", "onUser", { method: "POST", body: { authKey: m.authKey } })
+    kitFetch(m.api + "getUser", "onUser", { method: "POST", body: { authKey: m.accountKey }, tag: m.accountKey })
 end sub
 
 sub onUser(event as object)
     res = event.getData()
-    if res.ok and res.json.result <> invalid then m.top.avatar = kitDefault(res.json.result.avatar, "")
+    if m.accountKey = "" or res.tag <> m.accountKey then return
+    if res.ok and res.json.result <> invalid then profilesUpdate(res.json.result)
 end sub
 
 sub refreshLibrary(_args = {} as object)
     if m.authKey = "" then return
     m.top.libraryState = "loading"
+    m.libraryGen = kitDefault(m.libraryGen, 0) + 1
     body = { authKey: m.authKey, collection: "libraryItem", ids: [], all: true }
-    kitFetch(m.api + "datastoreGet", "onLibrary", { method: "POST", body: body })
+    kitFetch(m.api + "datastoreGet", "onLibrary", { method: "POST", body: body, tag: m.libraryGen })
 end sub
 
 sub onLibrary(event as object)
     res = event.getData()
+    ' An older answer may hold another profile's library.
+    if res.tag <> m.libraryGen then return
     if not res.ok
         m.top.libraryState = "failed"
         notice(kitTrFormat("status.library.requestFailed", [res.error]), "danger")

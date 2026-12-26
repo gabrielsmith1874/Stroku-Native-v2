@@ -290,7 +290,8 @@ function back(_args = {} as object) as boolean
     prev.visible = true
     kitAnimate(prev, "opacity", 1.0)
     prev.active = true
-    ' Returning lands where the user left, e.g. the poster that opened a title.
+    ' That may open another screen (the shell's profile picker).
+    if not prev.isSameNode(topScreen()) then return true
     last = prev.lastFocused
     if kitIsTrue(prev.focusMemory) and last <> invalid and isShownWithin(last, prev) then focusNode(last) else focusFirst(prev)
     return true
@@ -314,7 +315,7 @@ function popTo(args as object) as object
     target.visible = true
     target.opacity = 1
     target.active = true
-    focusFirst(target)
+    if target.isSameNode(topScreen()) then focusFirst(target)
     return target
 end function
 

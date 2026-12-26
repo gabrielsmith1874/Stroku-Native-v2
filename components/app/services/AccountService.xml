@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Stremio account (m.global.account): link.stremio.com pairing, profile, library sync through datastoreGet/datastorePut, playback progress, and disconnect (parity section 6). The auth key lives only in the registry. -->
+<!-- @doc Stremio account (m.global.account): link.stremio.com pairing, profile, library sync through datastoreGet/datastorePut, playback progress, profiles (D45, AccountProfiles.bs), and disconnect (parity section 6). The auth keys live only in the registry. -->
 <component name="AccountService" extends="Node">
     <interface>
         <!-- True when an auth key is stored. -->
         <field id="signedIn" type="boolean" value="false" />
-        <!-- Avatar URL from getUser, or empty. -->
+        <!-- Picture URL of the current profile or account, or empty. -->
         <field id="avatar" type="string" value="" />
         <!-- Library documents keyed by _id. Replace the whole AA; never mutate a copy. -->
         <field id="library" type="assocarray" />
@@ -12,6 +12,14 @@
         <field id="libraryState" type="string" value="signedOut" />
         <!-- Pairing state {state: idle | creating | waiting | failed, code, url}. -->
         <field id="link" type="assocarray" />
+        <!-- Profiles of the account, main first (lib/Profiles.bs); empty when it has none. -->
+        <field id="profiles" type="array" />
+        <!-- The profile in use, an entry of `profiles`; {} when unknown. -->
+        <field id="profile" type="assocarray" />
+        <!-- Whether the shell should show ProfilesScreen: "" | choose | required (cannot be dismissed). -->
+        <field id="profilePrompt" type="string" value="" />
+        <!-- Progress of switchProfile {state: idle | switching | done | failed, text, wrongPin}. -->
+        <field id="profileSwitch" type="assocarray" />
         <!-- User-facing result {text, tone}. -->
         <field id="notice" type="assocarray" alwaysNotify="true" />
         <function name="startLink" />
@@ -21,6 +29,10 @@
         <function name="toggleLibrary" />
         <!-- saveProgress({item, contentId, type, seriesId, positionSec, durationSec, finished, videos}) -->
         <function name="saveProgress" />
+        <!-- switchProfile({id, pin}) opens a profile; pin is "" for one without. -->
+        <function name="switchProfile" />
+        <!-- Clears a "choose" prompt: the user keeps the current profile. -->
+        <function name="dismissProfiles" />
         <function name="disconnect" />
         <!-- reload() re-reads the stored auth key (e.g. after another writer set it) and refreshes. -->
         <function name="reload" />

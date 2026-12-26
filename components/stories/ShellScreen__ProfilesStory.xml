@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @covers ProfilesScreen,ProfileCard,PinDialog -->
+<!-- @steps wait:profiles,sleep:900,shot:picker,key:right,key:ok,sleep:700,shot:pin,key:ok,key:ok,key:ok,key:ok,wait:pinrefused,sleep:500,shot:wrong-pin,key:up,key:left,key:ok,key:right,key:ok,key:right,key:ok,key:left,key:left,key:down,key:ok,wait:switched,waitnew:board,sleep:1500,shot:switched,key:options,sleep:700,shot:quick-actions -->
+<component name="ShellScreen__ProfilesStory" extends="ShellScreen">
+</component>
