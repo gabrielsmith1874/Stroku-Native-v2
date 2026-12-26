@@ -4,6 +4,8 @@
     <interface>
         <!-- Loaded add-ons, local in registry order then account ones: [{url, baseUrl, manifest, account?}]. -->
         <field id="addons" type="array" />
+        <!-- titleKeys of built-in Board rows the signed-in account has no add-on for; [] when signed out (D44). -->
+        <field id="hiddenRows" type="array" />
         <!-- Manifest requests still in flight; stream lookups wait for 0. -->
         <field id="pending" type="integer" value="0" />
         <!-- Public collection [{url, manifest}] from api.strem.io. -->

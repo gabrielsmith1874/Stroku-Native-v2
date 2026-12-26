@@ -771,3 +771,24 @@ user picks from the Audio menu is kept and only warned about.
 Consequences: Releases with a compatibility AC3/EAC3 track play on a
 Streambar. TrueHD-only and DTS-only releases still cannot; the fix for those
 is picking another release (a stream-list hint would be a follow-up).
+
+## D44. Built-in Board rows follow the signed-in Stremio account
+
+Status: Accepted (amends D29)
+Date: 2026-12-25
+Context: A user removed the anime catalogs in the Stremio desktop app and
+still saw Trending and Popular anime on the Board. The seven built-in rows
+are fixed URLs; D29 added the account's catalogs after them but never took a
+built-in row away.
+Decision: Each built-in row names the add-on catalog it stands for (host,
+type, id). When signed in, a row shows only while an account add-on, or one
+installed on this Roku, lists that catalog; so removing Kitsu, or one catalog
+of a customized Cinemeta, removes the row. The hidden rows are stored
+(`boardHiddenRows`), so they do not flash at the next launch and stay hidden
+offline. An error answer or an empty collection changes nothing. Signed out,
+all seven rows show.
+Consequences: Signed-in users who never installed Kitsu or Public Domain
+Movies in Stremio lose those rows; installing the add-on, there or on the
+Roku, brings them back. Stremio changes arrive at launch or with Reload on
+the Add-ons tab. Row order stays Stroku's. Discover keeps its built-in anime
+type. On lite devices the freed rows go to add-on catalogs.

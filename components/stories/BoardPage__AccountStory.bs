@@ -1,0 +1,10 @@
+import "pkg:/components/app/lib/Prefs.bs"
+
+' Signed in to an account whose Stremio add-ons (api fixture
+' addonCollectionGet) hold only Cinemeta's Popular movies and the live
+' add-on: the other built-in rows leave the Board (D44).
+sub init()
+    prefSet("stremioAuthKey", "fixture-auth-key")
+    prefSetJson("addonManifestUrls", [])
+    m.global.addons.callFunc("load", {})
+end sub

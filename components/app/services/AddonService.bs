@@ -6,8 +6,12 @@ sub init()
     m.urls = []
     m.loaded = {}
     m.account = []
+    ' Whether m.account is a list this session really got from Stremio.
+    m.accountKnown = false
     m.top.addons = []
     m.top.collection = []
+    ' The last known answer, so removed rows do not flash at launch (D44).
+    m.top.hiddenRows = prefGetJson("boardHiddenRows", [])
     load()
 end sub
 
@@ -40,8 +44,10 @@ sub loadAccount(_args = {} as object)
     authKey = prefGet("stremioAuthKey")
     if authKey = ""
         m.account = []
+        m.accountKnown = false
         publish()
         accountSettled()
+        setHiddenRows([])
         return
     end if
     ' One pending count covers the newest request; older answers are dropped.
@@ -59,8 +65,10 @@ sub onAccountAddons(event as object)
     ' A failed request keeps the last list: stream lookups still work offline
     ' from the local add-ons.
     if res.ok then m.account = addonAccountEntries(res.json)
+    if res.ok then m.accountKnown = addonIsCollection(res.json)
     publish()
     accountSettled()
+    updateHiddenRows()
 end sub
 
 sub accountSettled()
@@ -77,6 +85,19 @@ sub onManifest(event as object)
     ' `addons` immediately.
     publish()
     m.top.pending = m.top.pending - 1
+    updateHiddenRows()
+end sub
+
+' Built-in Board rows follow the add-ons of a signed-in account (D44). Waits
+' for every manifest, so a row served by a local add-on does not blink.
+sub updateHiddenRows()
+    if m.accountKnown and m.top.pending = 0 then setHiddenRows(catalogHiddenRows(m.top.addons))
+end sub
+
+sub setHiddenRows(keys as object)
+    if FormatJson(keys) = FormatJson(m.top.hiddenRows) then return
+    prefSetJson("boardHiddenRows", keys)
+    m.top.hiddenRows = keys
 end sub
 
 ' Keeps registry order regardless of response order.
@@ -130,6 +151,7 @@ sub onInstallManifest(event as object)
     m.loaded[res.url] = addonBuild(res.url, res.json)
     prefSetJson("addonManifestUrls", m.urls)
     publish()
+    updateHiddenRows()
     notice(kitTrFormat("status.addonAdded", [res.json.name]), "success")
 end sub
 
@@ -148,6 +170,7 @@ sub uninstall(args as object)
     m.urls = urls
     prefSetJson("addonManifestUrls", m.urls)
     publish()
+    updateHiddenRows()
     notice(kitTrFormat("status.addonRemoved", [name]), "info")
 end sub
 

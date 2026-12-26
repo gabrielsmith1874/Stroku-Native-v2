@@ -14,16 +14,10 @@ sub init()
     m.settle.observeField("fire", "onSettled")
     m.top.initialFocus = "watch"
     m.rows = []
-    for each row in catalogBoardRows()
-        m.rows.push({ title: kitTr(row.titleKey), url: row.url, see: row.see })
-    end for
     ' Lite devices load five rows: each holds a shelf of posters.
     m.maxRows = 15
     if kitLite() then m.maxRows = 5
-    while m.rows.count() > m.maxRows
-        m.rows.pop()
-    end while
-    m.builtinCount = m.rows.count()
+    m.builtinCount = 0
     m.rawByUrl = {}
     m.shelfByUrl = {}
     m.top.observeField("active", "onActive")
@@ -51,19 +45,70 @@ sub onActive()
     ' Row -1: the Continue watching row, pinned above the catalogs and only
     ' in the tree while it has titles (see renderContinue).
     m.continue = createShelf(kitTr("board.row.continue"), -1)
-    for i = 0 to m.rows.count() - 1
-        addShelf(i)
-        ' Last launch's rows answer first; the network answer replaces them.
-        kitFetch(m.rows[i].url, "onCatalog", { cached: true })
-    end for
+    applyBuiltinRows()
     renderContinue()
     relayout()
     layoutActions()
     if m.global.addons <> invalid
+        m.global.addons.observeFieldScoped("hiddenRows", "onHiddenRows")
         m.global.addons.observeFieldScoped("addons", "onAddons")
         m.global.addons.observeFieldScoped("pending", "checkAddonRows")
         onAddons()
     end if
+end sub
+
+' Puts the built-in rows the account still has in front of the add-on rows
+' (D44). Rows that stay keep their shelf; new ones are fetched.
+sub applyBuiltinRows()
+    hidden = []
+    if m.global.addons <> invalid then hidden = kitDefault(m.global.addons.hiddenRows, [])
+    rows = []
+    keep = {}
+    for each row in catalogVisibleRows(hidden)
+        if rows.count() < m.maxRows
+            rows.push({ title: kitTr(row.titleKey), url: row.url, see: row.see })
+            keep[row.url] = true
+        end if
+    end for
+    for i = 0 to m.builtinCount - 1
+        if not keep.DoesExist(m.rows[i].url) then dropShelf(m.rows[i].url)
+    end for
+    count = rows.count()
+    for i = m.builtinCount to m.rows.count() - 1
+        rows.push(m.rows[i])
+    end for
+    m.rows = rows
+    m.builtinCount = count
+    for i = 0 to m.rows.count() - 1
+        url = m.rows[i].url
+        shelf = m.shelfByUrl[url]
+        if shelf <> invalid
+            shelf.row = i
+        else if i < count
+            addShelf(i)
+            ' Last launch's rows answer first; the network answer replaces them.
+            kitFetch(url, "onCatalog", { cached: true })
+        end if
+    end for
+end sub
+
+sub onHiddenRows()
+    applyBuiltinRows()
+    ' The room left for add-on rows and their indexes changed.
+    m.addonKeys = invalid
+    onAddons()
+    ' The new first row may have answered before it became the first.
+    if m.rows.count() > 0 and m.rawByUrl[m.rows[0].url] <> invalid then m.settle.control = "start"
+end sub
+
+sub dropShelf(url as string)
+    shelf = m.shelfByUrl[url]
+    if shelf <> invalid
+        if shelf.isInFocusChain() then kitFocus(m.watch)
+        m.shelves.removeChild(shelf)
+    end if
+    m.shelfByUrl.Delete(url)
+    m.rawByUrl.Delete(url)
 end sub
 
 function createShelf(title as string, row as integer) as object
@@ -149,14 +194,7 @@ sub onAddons()
     if joined = m.addonKeys then return
     m.addonKeys = joined
     for i = m.builtinCount to m.rows.count() - 1
-        url = m.rows[i].url
-        shelf = m.shelfByUrl[url]
-        if shelf <> invalid
-            if shelf.isInFocusChain() then kitFocus(m.watch)
-            m.shelves.removeChild(shelf)
-        end if
-        m.shelfByUrl.Delete(url)
-        m.rawByUrl.Delete(url)
+        dropShelf(m.rows[i].url)
     end for
     while m.rows.count() > m.builtinCount
         m.rows.pop()
@@ -177,6 +215,9 @@ end sub
 ' answered or failed, so stories can move into rows that appear late.
 sub checkAddonRows()
     if m.addonWaiting = invalid or m.addonWaiting.count() > 0 or m.global.addons.pending > 0 then return
+    ' With no built-in row to wait for, launch completes here even when no
+    ' add-on row answered.
+    if m.builtinCount = 0 then m.settle.control = "start"
     kitReady("addonrows")
 end sub
 

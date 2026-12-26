@@ -198,6 +198,24 @@ function addonAccountEntries(json as dynamic) as object
     return out
 end function
 
+' Whether an addonCollectionGet response really holds a collection. An expired
+' sign-in answers HTTP 200 with an error, which must not read as "no add-ons".
+function addonIsCollection(json as dynamic) as boolean
+    if type(json) <> "roAssociativeArray" or type(json.result) <> "roAssociativeArray" then return false
+    return type(json.result.addons) = "roArray" and json.result.addons.count() > 0
+end function
+
+' Whether the add-on is served from source.host and its manifest lists the
+' catalog source {host, type, id}.
+function addonListsCatalog(addon as object, source as object) as boolean
+    if LCase(addonHost(addon.baseUrl)) <> source.host then return false
+    if type(addon.manifest.catalogs) <> "roArray" then return false
+    for each c in addon.manifest.catalogs
+        if type(c) = "roAssociativeArray" and addonText(c, "type") = source.type and addonText(c, "id") = source.id then return true
+    end for
+    return false
+end function
+
 ' Local add-ons first, then account add-ons whose manifest id is new: the copy
 ' installed on this Roku is the one the user configured here.
 function addonMerge(localAddons as object, accountAddons as object) as object

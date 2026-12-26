@@ -139,3 +139,49 @@ function test_discover_builtin_types_keep_fixed_catalogs() as string
     if err <> "" then return err
     return assertEqual(catalogDiscover([], { type: "tv", catalog: "", genre: "" }).filters.type, "movie", "removed add-on type falls back")
 end function
+
+' ---------------------------------------------------------------- built-in rows follow the account (D44)
+
+function accountJson(entries as object) as object
+    addons = []
+    for each e in entries
+        catalogs = []
+        for each c in e.catalogs
+            parts = c.Split("/")
+            catalogs.push({ type: parts[0], id: parts[1], name: "X" })
+        end for
+        addons.push({ transportUrl: e.url, manifest: { id: e.url, name: "X", resources: ["catalog"], catalogs: catalogs } })
+    end for
+    return { result: { addons: addons } }
+end function
+
+function cinemetaEntry() as object
+    return { url: "https://v3-cinemeta.strem.io/manifest.json", catalogs: ["movie/top", "series/top", "movie/imdbRating", "series/imdbRating"] }
+end function
+
+function test_hidden_rows_without_kitsu() as string
+    addons = addonAccountEntries(accountJson([cinemetaEntry()]))
+    return assertEqual(FormatJson(catalogHiddenRows(addons)), FormatJson(["board.row.animeTrending", "board.row.animePopular", "board.row.publicDomain"]), "anime and public domain are not installed")
+end function
+
+function test_hidden_rows_follow_single_catalogs() as string
+    kitsu = { url: "https://anime-kitsu.strem.fun/cfg/manifest.json", catalogs: ["anime/kitsu-anime-popular"] }
+    cinemeta = { url: "https://v3-cinemeta.strem.io/manifest.json", catalogs: ["movie/top"] }
+    addons = addonAccountEntries(accountJson([cinemeta, kitsu]))
+    err = assertEqual(FormatJson(catalogHiddenRows(addons)), FormatJson(["board.row.popularSeries", "board.row.animeTrending", "board.row.featuredMovie", "board.row.featuredSeries", "board.row.publicDomain"]), "catalogs missing from a manifest")
+    if err <> "" then return err
+    rows = catalogVisibleRows(catalogHiddenRows(addons))
+    err = assertEqual(rows.count(), 2, "visible rows")
+    if err <> "" then return err
+    err = assertEqual(rows[1].titleKey, "board.row.animePopular", "display order kept")
+    if err <> "" then return err
+    return assertEqual(catalogVisibleRows([]).count(), 7, "signed out shows every row")
+end function
+
+function test_collection_needs_addons() as string
+    if addonIsCollection({ error: { code: 1, message: "Session does not exist" } }) then return "an expired sign-in read as a collection"
+    if addonIsCollection({ result: { addons: [] } }) then return "an empty answer read as a collection"
+    if addonIsCollection(invalid) then return "invalid read as a collection"
+    if not addonIsCollection(accountJson([cinemetaEntry()])) then return "a real collection was refused"
+    return ""
+end function

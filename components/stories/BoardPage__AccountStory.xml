@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- @steps wait:board,wait:addonrows,sleep:1500,key:down,sleep:1200,shot:popular-movies,key:down,sleep:1200,shot:news-next -->
+<component name="BoardPage__AccountStory" extends="BoardPage">
+</component>

@@ -310,6 +310,13 @@ keys or playback):
 
 ## Last session
 
+2026-12-25: Built-in Board rows follow the signed-in account's add-ons (D44,
+branch `fix/board-follows-account-addons`, from `chore/release-2.0.9`). In
+brs-engine 2.7.3 on Linux, BoardPage, BoardPage__Addons and ShellScreen shots
+are pixel-identical to the base branch. The new story BoardPage__Account has
+no goldens yet (this renderer differs from the recorded ones): review and run
+`npm run shots -- --update BoardPage__Account`. Not run on the TV.
+
 2026-12-07: Merged main (Continue watching row, DTS/TrueHD fallback) into
 `chore/release-2.0.9`; main's D25/D26 renumbered D42/D43. Packaged 2.0.10.
 Not run on the TV.

@@ -2,19 +2,43 @@
 ' Pure; tested in tests/unit/AddonCatalogs.test.brs. Catalogs and meta of
 ' installed add-ons come on top of these (D29, lib/Addons.bs).
 
-' Board rows in display order. titleKey is the i18n key for the row title.
+' Board rows in display order. titleKey is the i18n key for the row title;
+' source is the Stremio add-on catalog the row stands for (D44).
 function catalogBoardRows() as object
     cm = "https://cinemeta-catalogs.strem.io/top/catalog/"
     kitsu = "https://anime-kitsu.strem.fun/catalog/anime/"
     return [
-        { titleKey: "board.row.popularMovie", url: cm + "movie/top.json", see: { type: "movie", catalog: "Popular" } },
-        { titleKey: "board.row.popularSeries", url: cm + "series/top.json", see: { type: "series", catalog: "Popular" } },
-        { titleKey: "board.row.animeTrending", url: kitsu + "kitsu-anime-trending.json", see: { type: "anime", catalog: "Popular" } },
-        { titleKey: "board.row.animePopular", url: kitsu + "kitsu-anime-popular.json", see: { type: "anime", catalog: "Popular" } },
-        { titleKey: "board.row.featuredMovie", url: cm + "movie/imdbRating.json", see: { type: "movie", catalog: "Featured" } },
-        { titleKey: "board.row.featuredSeries", url: cm + "series/imdbRating.json", see: { type: "series", catalog: "Featured" } },
-        { titleKey: "board.row.publicDomain", url: "https://caching.stremio.net/publicdomainmovies.now.sh/catalog/movie/publicdomainmovies.json", see: { type: "movie", catalog: "Popular" } }
+        { titleKey: "board.row.popularMovie", url: cm + "movie/top.json", source: { host: "v3-cinemeta.strem.io", type: "movie", id: "top" }, see: { type: "movie", catalog: "Popular" } },
+        { titleKey: "board.row.popularSeries", url: cm + "series/top.json", source: { host: "v3-cinemeta.strem.io", type: "series", id: "top" }, see: { type: "series", catalog: "Popular" } },
+        { titleKey: "board.row.animeTrending", url: kitsu + "kitsu-anime-trending.json", source: { host: "anime-kitsu.strem.fun", type: "anime", id: "kitsu-anime-trending" }, see: { type: "anime", catalog: "Popular" } },
+        { titleKey: "board.row.animePopular", url: kitsu + "kitsu-anime-popular.json", source: { host: "anime-kitsu.strem.fun", type: "anime", id: "kitsu-anime-popular" }, see: { type: "anime", catalog: "Popular" } },
+        { titleKey: "board.row.featuredMovie", url: cm + "movie/imdbRating.json", source: { host: "v3-cinemeta.strem.io", type: "movie", id: "imdbRating" }, see: { type: "movie", catalog: "Featured" } },
+        { titleKey: "board.row.featuredSeries", url: cm + "series/imdbRating.json", source: { host: "v3-cinemeta.strem.io", type: "series", id: "imdbRating" }, see: { type: "series", catalog: "Featured" } },
+        { titleKey: "board.row.publicDomain", url: "https://caching.stremio.net/publicdomainmovies.now.sh/catalog/movie/publicdomainmovies.json", source: { host: "caching.stremio.net", type: "movie", id: "publicdomainmovies" }, see: { type: "movie", catalog: "Popular" } }
     ]
+end function
+
+' titleKeys of the built-in rows that none of `addons` lists: what a signed-in
+' user removed from Stremio, or never installed there (D44).
+function catalogHiddenRows(addons as object) as object
+    out = []
+    for each row in catalogBoardRows()
+        listed = false
+        for each a in addons
+            if addonListsCatalog(a, row.source) then listed = true
+        end for
+        if not listed then out.push(row.titleKey)
+    end for
+    return out
+end function
+
+' The built-in rows minus the `hidden` titleKeys.
+function catalogVisibleRows(hidden as object) as object
+    out = []
+    for each row in catalogBoardRows()
+        if not addonListHas(hidden, row.titleKey) then out.push(row)
+    end for
+    return out
 end function
 
 function catalogTypes() as object
