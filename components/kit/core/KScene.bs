@@ -84,7 +84,7 @@ sub focusNode(node as object)
 end sub
 
 ' Moves focus one step in `direction`. Returns true when focus moved.
-function moveFocus(direction as string) as boolean
+function moveFocus(direction as string, preferred = invalid as dynamic) as boolean
     scope = activeScope()
     if scope = invalid
         kitDebug("move " + direction + ": no scope")
@@ -107,7 +107,18 @@ function moveFocus(direction as string) as boolean
             rects.push(kitRestingRect(c, c.sceneBoundingRect()))
         end if
     end for
-    i = kitSpatialPick(origin, rects, direction)
+    i = -1
+    if preferred <> invalid
+        for index = 0 to others.count() - 1
+            if others[index].isSameNode(preferred)
+                i = index
+                exit for
+            end if
+        end for
+        if i < 0 then return false
+    else
+        i = kitSpatialPick(origin, rects, direction)
+    end if
     if m.debugFocus = true
         kitDebug("move " + direction + " scope=" + scope.subtype() + " from=" + cur.subtype() + " " + FormatJson(origin) + " candidates=" + StrI(others.count()).Trim() + " pick=" + StrI(i).Trim())
         for c = 0 to others.count() - 1

@@ -11,6 +11,19 @@ sub init()
 end sub
 
 sub paint()
+    if m.bg = invalid then return
+    if m.top.avatarOnly
+        m.bg.width = 64
+        m.bg.height = 64
+        m.bg.translation = [4, 4]
+        m.bg.radius = 32
+        m.bg.color = ""
+        m.bg.borderColor = ""
+        if m.isFocused then m.bg.borderColor = "focus"
+        m.glyph.visible = false
+        m.dot.visible = false
+        return
+    end if
     m.glyph.icon = m.top.icon
     m.dot.visible = m.top.active
     if m.isFocused

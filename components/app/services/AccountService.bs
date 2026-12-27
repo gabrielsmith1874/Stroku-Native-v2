@@ -1,24 +1,42 @@
 import "pkg:/components/kit/lib/Kit.bs"
 import "pkg:/components/app/lib/App.bs"
 import "pkg:/components/app/lib/Prefs.bs"
+import "pkg:/components/app/lib/ProfileScope.bs"
 
 sub init()
     m.api = "https://api.strem.io/api/"
     m.poll = m.top.findNode("poll")
     m.poll.observeField("fire", "onPoll")
+    m.rootKey = ""
+    m.authKey = ""
+    m.rootId = ""
+    m.profileRows = []
+    m.profileEpoch = 0
+    m.profileRequest = 0
+    m.profilePending = ""
+    m.selectedId = ""
+    publishProfileUi()
+    m.top.profilePicker = {
+        state: "idle",
+        rows: []
+    }
+    m.top.profileBoard = {
+        state: "guest",
+        generation: 0,
+        rows: []
+    }
     m.top.library = {}
-    m.top.link = { state: "idle", code: "", url: "" }
+    m.top.link = {
+        state: "idle",
+        code: "",
+        url: ""
+    }
     reload()
 end sub
 
 sub reload(_args = {} as object)
-    m.authKey = prefGet("stremioAuthKey")
-    if m.authKey <> ""
-        ' Loading is published before signedIn so pages never see an empty, settled library.
-        refreshLibrary()
-        m.top.signedIn = true
-        fetchUser()
-    end if
+    m.rootKey = prefGet("stremioAuthKey")
+    if m.rootKey <> "" then openProfiles()
 end sub
 
 function nowIso() as string
@@ -80,14 +98,10 @@ sub onLinkRead(event as object)
     key = kitDefault(res.json.result.authKey, "")
     if key = "" then return
     m.poll.control = "stop"
-    m.authKey = key
+    m.rootKey = key
     prefSet("stremioAuthKey", key)
     m.top.link = { state: "idle", code: "", url: "" }
-    refreshLibrary()
-    m.top.signedIn = true
-    notice(kitTr("status.link.connected"), "success")
-    fetchUser()
-    reloadAccountAddons()
+    openProfiles()
 end sub
 
 sub cancelLink(_args = {} as object)
@@ -97,6 +111,23 @@ end sub
 
 sub disconnect(_args = {} as object)
     prefDelete("stremioAuthKey")
+    m.rootKey = ""
+    m.rootId = ""
+    m.profileRows = []
+    m.selectedId = ""
+    publishProfileUi()
+    m.profilePending = ""
+    m.profileRequest += 1
+    m.profileEpoch += 1
+    m.top.profilePicker = {
+        state: "idle",
+        rows: []
+    }
+    m.top.profileBoard = {
+        state: "guest",
+        generation: m.profileEpoch,
+        rows: []
+    }
     m.authKey = ""
     m.top.signedIn = false
     m.top.avatar = ""
@@ -112,24 +143,239 @@ end sub
 
 ' ---------------------------------------------------------------- profile and library
 
-sub fetchUser()
-    kitFetch(m.api + "getUser", "onUser", { method: "POST", body: { authKey: m.authKey } })
+sub publishProfilePicker(state as string)
+    m.top.profilePicker = { state: state, rows: m.profileRows }
 end sub
 
-sub onUser(event as object)
+sub openProfiles(_args = {} as object)
+    if m.rootKey = "" or m.profilePending <> "" then return
+    if m.authKey = "" then m.top.profileBoard = { state: "loading", generation: m.profileEpoch, rows: [] }
+    m.profileRequest += 1
+    m.profilePending = "list"
+    publishProfilePicker("loading")
+    body = profileAuthBody(m.rootKey)
+    kitFetch(m.api + "getUser", "onRootProfiles", { method: "POST", body: body, tag: m.profileRequest, privateBody: true })
+end sub
+
+sub onRootProfiles(event as object)
     res = event.getData()
-    if res.ok and res.json.result <> invalid then m.top.avatar = kitDefault(res.json.result.avatar, "")
+    if res.tag <> m.profileRequest or m.profilePending <> "list"
+        return
+    end if
+    m.profilePending = ""
+    rows = invalid
+    if res.ok and type(res.json) = "roAssociativeArray"
+        rows = profileRowsFromUser(res.json.result)
+    end if
+    if rows = invalid
+        m.profileRows = []
+        publishProfileUi()
+        publishProfilePicker("error")
+        return
+    end if
+    m.rootId = profileTextValue(res.json.result, "_id")
+    m.rootUser = res.json.result
+    m.profileRows = rows
+    publishProfileUi()
+    main = profileSingleRoot(rows, m.rootId)
+    if main <> invalid
+        if m.authKey <> m.rootKey or m.selectedId <> m.rootId
+            applyProfile(m.rootKey, main, m.rootUser)
+        else
+            publishProfilePicker("idle")
+        end if
+        return
+    end if
+    publishProfilePicker("choose")
+end sub
+
+function profileAuthBody(key as string) as object
+    body = CreateObject("roAssociativeArray")
+    body.SetModeCaseSensitive()
+    body["authKey"] = key
+    return body
+end function
+
+sub chooseProfile(args as object)
+    if m.rootKey = "" or m.profilePending <> ""
+        return
+    end if
+    row = invalid
+    for each item in m.profileRows
+        if item.id = args.id
+            row = item
+        end if
+    end for
+    if row = invalid
+        return
+    end if
+    if row.locked
+        notice("That profile is locked in Stremio.", "danger")
+        publishProfilePicker("choose")
+        return
+    end if
+    if row.single
+        applyProfile(m.rootKey, row, m.rootUser)
+        return
+    end if
+    pin = profileTextValue(args, "pin")
+    if row.pin and not CreateObject("roRegex", "^[0-9]{4}$", "").IsMatch(pin)
+        publishProfilePicker("choose")
+        return
+    end if
+    m.profilePending = "auth"
+    m.profileSelection = row
+    m.profileRequest += 1
+    publishProfilePicker("verifying")
+    body = profileAuthBody(m.rootKey)
+    body["profileId"] = row.id
+    body["pin"] = pin
+    kitFetch(m.api + "premiumPrefs/authenticateProfile", "onProfileAuth", {
+        method: "POST",
+        body: body,
+        tag: m.profileRequest,
+        privateBody: true
+    })
+end sub
+
+sub onProfileAuth(event as object)
+    res = event.getData()
+    if res.tag <> m.profileRequest or m.profilePending <> "auth"
+        return
+    end if
+    m.profilePending = ""
+    row = m.profileSelection
+    m.profileSelection = invalid
+    if res.ok and type(res.json) = "roAssociativeArray" and profileReplyIdentity(res.json.result, row.id)
+        applyProfile(res.json.result.authKey, row, res.json.result.user)
+    else
+        if res.status = 0
+            publishProfilePicker("networkError")
+        else
+            publishProfilePicker("pinError")
+        end if
+    end if
+end sub
+
+sub applyProfile(key as string, row as object, user as object)
+    m.profileEpoch += 1
+    m.top.profileBoard = {
+        state: "loading",
+        generation: m.profileEpoch,
+        rows: []
+    }
+    m.top.library = {}
+    m.top.libraryState = "loading"
+    m.authKey = key
+    m.selectedId = row.id
+    m.top.signedIn = true
+    publishProfileUi()
+    avatar = profileImage(user)
+    if avatar = ""
+        avatar = profileTextValue(row, "avatar")
+    end if
+    m.top.avatar = avatar
+    publishProfilePicker("idle")
+    if m.global.addons <> invalid
+        m.global.addons.callFunc("projectProfile", {
+            state: "loading",
+            addons: []
+        })
+    end if
+    refreshLibrary()
+    if row.single = true and m.selectedId = m.rootId
+        requestRootCatalogs(user)
+    else if m.selectedId = m.rootId
+        body = profileAuthBody(key)
+        kitFetch(m.api + "getUser", "onSelectedProfileUser", {
+            method: "POST",
+            body: body,
+            tag: m.profileEpoch,
+            privateBody: true
+        })
+    else
+        body = profileAuthBody(m.rootKey)
+        kitFetch(m.api + "premiumPrefs/getProfilesAddons", "onProfileBoardSnapshot", {
+            method: "POST",
+            body: body,
+            tag: m.profileEpoch,
+            privateBody: true
+        })
+    end if
+end sub
+
+sub onSelectedProfileUser(event as object)
+    res = event.getData()
+    if res.tag <> m.profileEpoch or m.authKey = ""
+        return
+    end if
+    if not res.ok or type(res.json) <> "roAssociativeArray" or type(res.json.result) <> "roAssociativeArray"
+        profileBoardFailed()
+        return
+    end if
+    user = res.json.result
+    if profileTextValue(user, "_id") <> m.selectedId or m.selectedId <> m.rootId
+        profileBoardFailed()
+        return
+    end if
+    requestRootCatalogs(user)
+end sub
+
+sub onSelectedProfileAddons(event as object)
+    res = event.getData()
+    if res.tag <> m.profileEpoch or m.authKey = "" then return
+    if not res.ok or type(res.json) <> "roAssociativeArray" or type(res.json.result) <> "roAssociativeArray"
+        profileBoardFailed()
+        return
+    end if
+    publishProfileBoard(res.json.result.addons, m.currentWeights)
+end sub
+
+sub onProfileBoardSnapshot(event as object)
+    res = event.getData()
+    if res.tag <> m.profileEpoch or m.authKey = "" then return
+    scope = invalid
+    if res.ok and type(res.json) = "roAssociativeArray" then scope = profileSnapshotFor(res.json.result, m.selectedId)
+    if scope = invalid
+        profileBoardFailed()
+    else
+        publishProfileBoard(scope.addons, scope.weights)
+    end if
+end sub
+
+sub profileBoardFailed()
+    m.top.profileBoard = { state: "error", generation: m.profileEpoch, rows: [] }
+    notice("Couldn't read this profile's Home categories.", "danger")
+end sub
+
+sub publishProfileBoard(addons as dynamic, weights as dynamic)
+    if not profileItemsArray(addons) or not profileItemsArray(weights)
+        profileBoardFailed()
+        return
+    end if
+    if m.global.addons <> invalid
+        m.global.addons.callFunc("projectProfile", {
+            state: "ready",
+            addons: addons
+        })
+    end if
+    m.top.profileBoard = {
+        state: "ready",
+        generation: m.profileEpoch,
+        rows: profileShelves(addons, weights)
+    }
 end sub
 
 sub refreshLibrary(_args = {} as object)
     if m.authKey = "" then return
     m.top.libraryState = "loading"
     body = { authKey: m.authKey, collection: "libraryItem", ids: [], all: true }
-    kitFetch(m.api + "datastoreGet", "onLibrary", { method: "POST", body: body })
+    kitFetch(m.api + "datastoreGet", "onLibrary", { method: "POST", body: body, tag: m.profileEpoch, privateBody: true })
 end sub
 
 sub onLibrary(event as object)
     res = event.getData()
+    if res.tag <> m.profileEpoch or m.authKey = "" then return
     if not res.ok
         m.top.libraryState = "failed"
         notice(kitTrFormat("status.library.requestFailed", [res.error]), "danger")
@@ -163,11 +409,12 @@ end sub
 sub repair(docs as object)
     print "[app] repairing " + StrI(docs.count()).Trim() + " library item(s)"
     body = { authKey: m.authKey, collection: "libraryItem", changes: docs }
-    kitFetch(m.api + "datastorePut", "onRepairPut", { method: "POST", body: body })
+    kitFetch(m.api + "datastorePut", "onRepairPut", { method: "POST", body: body, tag: m.profileEpoch, privateBody: true })
 end sub
 
 sub onRepairPut(event as object)
     res = event.getData()
+    if res.tag <> m.profileEpoch or m.authKey = "" then return
     if not res.ok then print "[app] library repair failed: " + res.error
 end sub
 
@@ -189,6 +436,7 @@ end sub
 
 sub onLibraryPut(event as object)
     res = event.getData()
+    if res.tag <> m.profileEpoch or m.authKey = "" then return
     if not res.ok or res.json.result = invalid
         notice(kitTr("status.library.updateFailed"), "danger")
         return
@@ -219,10 +467,82 @@ end sub
 
 sub onProgressPut(event as object)
     res = event.getData()
+    if res.tag <> m.profileEpoch or m.authKey = "" then return
     if not res.ok then print "[app] progress sync failed: " + res.error
 end sub
 
 sub put(doc as object, handler as string)
     body = { authKey: m.authKey, collection: "libraryItem", changes: [doc] }
-    kitFetch(m.api + "datastorePut", handler, { method: "POST", body: body })
+    kitFetch(m.api + "datastorePut", handler, { method: "POST", body: body, tag: m.profileEpoch, privateBody: true })
 end sub
+
+function profileSingleRoot(rows as object, root as string) as dynamic
+    if root = "" or not profileItemsArray(rows) then return invalid
+    if rows.count() <> 1 then return invalid
+    row = rows[0]
+    if type(row) <> "roAssociativeArray" then return invalid
+    if row.single = true and row.id = root and row.locked = false and row.pin = false then return row
+    return invalid
+end function
+
+sub requestRootCatalogs(user as object)
+    m.currentWeights = profileBoardWeights(user.premiumPrefs)
+    if m.currentWeights = invalid
+        profileBoardFailed()
+        return
+    end if
+    body = profileAuthBody(m.authKey)
+    body["update"] = false
+    body["addFromURL"] = []
+    kitFetch(m.api + "addonCollectionGet", "onSelectedProfileAddons", {
+        method: "POST",
+        body: body,
+        tag: m.profileEpoch,
+        privateBody: true
+    })
+end sub
+
+function profileKidsKey(id as string) as string
+    return "profileUi.kidsMode." + m.rootId + "." + id
+end function
+
+sub publishProfileUi()
+    isOwner = m.rootId <> "" and m.selectedId = m.rootId
+    rows = []
+    parent = parentPinProfile()
+    if isOwner
+        for each row in m.profileRows
+            rows.push({id: row.id, name: row.name, kidsMode: prefGet(profileKidsKey(row.id)) = "true"})
+        end for
+    end if
+    hidden = false
+    if m.rootId <> "" and m.selectedId <> ""
+        hidden = prefGet(profileKidsKey(m.selectedId)) = "true"
+    end if
+    m.top.profileUi = {owner: isOwner, ownerId: m.rootId, rows: rows, kidsMode: hidden, hasParentPin: parent <> invalid}
+end sub
+
+sub setProfileKids(args as object)
+    if m.rootId = "" or m.selectedId <> m.rootId or args.id = m.rootId then return
+    if parentPinProfile() = invalid then return
+    for each row in m.profileRows
+        if row.id = args.id
+            key = profileKidsKey(row.id)
+            if prefGet(key) = "true"
+                prefDelete(key)
+            else
+                prefSet(key, "true")
+            end if
+            publishProfileUi()
+            return
+        end if
+    end for
+end sub
+
+function parentPinProfile() as dynamic
+    if m.rootId = "" then return invalid
+    for each row in m.profileRows
+        if row.id = m.rootId and row.pin = true and row.locked <> true then return row
+    end for
+    return invalid
+end function

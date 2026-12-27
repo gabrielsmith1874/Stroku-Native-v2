@@ -9,33 +9,51 @@ sub init()
     bg.width = w
     bg.height = h
     edge = m.top.findNode("edge")
-    edge.translation = [w, 0]
+    edge.translation = [
+        w
+        0
+    ]
     edge.width = 48
     edge.height = h
     m.logo = m.top.findNode("logo")
-    m.logo.translation = [(w - 64) / 2, theme.layout.safeY]
+    m.logo.translation = [
+        (w - 64) / 2
+        theme.layout.safeY
+    ]
     m.avatar = m.top.findNode("avatar")
-    m.avatar.translation = [(w - 48) / 2, theme.layout.safeY + 88]
+    m.avatarVisual = m.top.findNode("avatarVisual")
+    m.top.findNode("avatarCorners").blendColor = kitColorOpaque(kitColor("bg"))
+    m.profileButton = m.top.findNode("profileButton")
+    m.profileButton.translation = [
+        (w - 72) / 2
+        theme.layout.safeY + 76
+    ]
+    m.profileButton.label = "Switch profile"
+    m.profileButton.addField("tabId", "string", false)
+    m.profileButton.tabId = "profile"
+    m.profileButton.observeFieldScoped("pressed", "onItemPressed")
     m.stockAvatar = m.top.findNode("stockAvatar")
-    m.stockAvatar.translation = m.avatar.translation
     m.avatar.observeField("loadStatus", "onAvatarStatus")
-    m.list.translation = [(w - 72) / 2, 240]
+    m.list.translation = [
+        (w - 72) / 2
+        240
+    ]
     m.itemNodes = []
 end sub
 
 sub onAvatar()
     m.avatar.uri = m.top.avatarUri
-    m.avatar.visible = m.top.avatarUri <> ""
-    ' Signed out, or an account without a picture, shows a stock icon.
-    m.stockAvatar.visible = not m.avatar.visible
+    m.avatarVisual.visible = false
+    m.stockAvatar.visible = true
+    if m.top.avatarUri <> "" and m.avatar.loadStatus = "ready" then onAvatarStatus()
 end sub
 
 ' A picture that fails to load (Stremio's old default avatar on linvo.com does)
 ' falls back to the stock icon instead of an empty circle.
 sub onAvatarStatus()
-    if m.avatar.loadStatus <> "failed" then return
-    m.avatar.visible = false
-    m.stockAvatar.visible = true
+    ready = m.top.avatarUri <> "" and m.avatar.loadStatus = "ready"
+    m.avatarVisual.visible = ready
+    m.stockAvatar.visible = not ready
 end sub
 
 sub onLogo()

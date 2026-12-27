@@ -199,9 +199,10 @@ end function
 function test_continue_items_in_progress_newest_first() as string
     library = {
         done: { _id: "done", type: "movie", name: "Done", removed: false, temp: false, state: { lastWatched: "2026-05-03", timeOffset: 0, duration: 100000 } },
-        old: { _id: "old", type: "movie", name: "Old", removed: false, temp: true, state: { lastWatched: "2026-05-01", timeOffset: 30000, duration: 100000 } },
+        old: { _id: "old", type: "movie", name: "Old", removed: true, temp: true, state: { lastWatched: "2026-05-01", timeOffset: 30000, duration: 100000 } },
         recent: { _id: "recent", type: "series", name: "Recent", removed: false, temp: false, state: { lastWatched: "2026-05-02", timeOffset: 50000, duration: 100000 } },
-        gone: { _id: "gone", type: "movie", name: "Gone", removed: true, temp: false, state: { lastWatched: "2026-05-04", timeOffset: 50000, duration: 100000 } }
+        gone: { _id: "gone", type: "movie", name: "Gone", removed: true, temp: false, state: { lastWatched: "2026-05-04", timeOffset: 50000, duration: 100000 } },
+        other: { _id: "other", type: "other", name: "Other", removed: false, temp: true, state: { lastWatched: "2026-05-05", timeOffset: 50000, duration: 100000 } }
     }
     items = libraryContinueItems(library, 20)
     err = assertEqual(items.count(), 2, "count")

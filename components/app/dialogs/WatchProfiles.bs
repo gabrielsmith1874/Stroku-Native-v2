@@ -1,0 +1,321 @@
+import "pkg:/components/kit/lib/Kit.bs"
+import "pkg:/components/app/lib/ProfileScope.bs"
+
+sub init()
+    m.heading = m.top.findNode("heading")
+    m.hint = m.top.findNode("hint")
+    m.avatars = m.top.findNode("avatars")
+    m.pad = m.top.findNode("pad")
+    m.dots = m.top.findNode("dots")
+    m.pick = 0
+    m.digit = 0
+    m.secret = ""
+    m.entering = false
+    m.mode = "loading"
+    m.activeRow = invalid
+    m.rows = []
+    m.keycaps = [
+        "1"
+        "2"
+        "3"
+        "4"
+        "5"
+        "6"
+        "7"
+        "8"
+        "9"
+        "Back"
+        "0"
+        "Delete"
+    ]
+    for i = 0 to 11
+        m.top.findNode("pinText" + StrI(i).Trim()).text = m.keycaps[i]
+    end for
+end sub
+
+sub renderState()
+    p = m.top.state
+    if p = invalid
+        return
+    end if
+    m.mode = p.state
+    if p.rows <> invalid
+        m.rows = p.rows
+    end if
+    if m.mode = "pinError" or m.mode = "networkError"
+        m.secret = ""
+        m.entering = m.activeRow <> invalid and m.activeRow.pin
+    end if
+    paintProfiles()
+end sub
+
+sub paintProfiles()
+    m.pad.visible = m.entering and m.mode <> "verifying"
+    m.avatars.visible = not m.entering and (m.mode = "choose" or m.mode = "pinError" or m.mode = "networkError")
+    m.heading.text = "Who's watching?"
+    m.hint.text = "Left / Right: choose a profile     OK: open     Back: close"
+    if m.mode = "loading"
+        m.heading.text = "Loading profiles..."
+        m.hint.text = ""
+    else if m.mode = "verifying"
+        m.heading.text = "Opening profile..."
+        m.hint.text = "Checking with Stremio"
+    else if m.mode = "error"
+        m.heading.text = "Couldn’t load profiles"
+        m.hint.text = "OK: retry     Options: disconnect     Back: close"
+    else if m.entering
+        m.heading.text = "Enter PIN for " + m.activeRow.name
+        m.hint.text = "Enter four digits to continue     Back: profiles"
+        if m.mode = "pinError"
+            m.hint.text = "Profile didn’t unlock. Check your PIN and try again."
+        end if
+        if m.mode = "networkError"
+            m.hint.text = "Couldn’t reach Stremio. Enter your PIN to retry."
+        end if
+        dots = ""
+        for i = 0 to 3
+            if i < Len(m.secret)
+                dots += "●    "
+            else
+                dots += "○    "
+            end if
+        end for
+        m.dots.text = dots.Trim()
+        for i = 0 to 11
+            color = "0x262139FF"
+            if m.digit = i
+                color = "0x7657FFFF"
+            end if
+            m.top.findNode("pinBg" + StrI(i).Trim()).color = color
+        end for
+    else if m.avatars.visible
+        refreshAvatarRows()
+        if m.mode = "pinError"
+            m.hint.text = "Profile didn’t open. Choose a profile to try again."
+        end if
+        if m.mode = "networkError"
+            m.hint.text = "Couldn’t reach Stremio. Choose a profile to retry."
+        end if
+    end if
+end sub
+
+sub refreshAvatarRows()
+    m.avatars.removeChildrenIndex(m.avatars.getChildCount(), 0)
+    if m.rows.count() = 0
+        return
+    end if
+    if m.pick >= m.rows.count()
+        m.pick = 0
+    end if
+    page = Int(m.pick / 6)
+    first = page * 6
+    count = m.rows.count() - first
+    if count > 6
+        count = 6
+    end if
+    for j = 0 to count - 1
+        i = j + first
+        row = m.rows[i]
+        chip = m.avatars.createChild("Group")
+        chip.translation = [
+            960 - (count * 210 - 26) / 2 + j * 210
+            390
+        ]
+        face = chip.createChild("Rectangle")
+        face.width = 128
+        face.height = 128
+        face.translation = [
+            28
+            5
+        ]
+        face.color = "0x30214EFF"
+        initial = chip.createChild("KText")
+        initial.translation = [
+            28
+            5
+        ]
+        initial.width = 128
+        initial.height = 128
+        initial.variant = "h1"
+        initial.horizAlign = "center"
+        initial.vertAlign = "center"
+        initial.text = UCase(Left(row.name, 1))
+        avatar = profileTextValue(row, "avatar")
+        if avatar <> ""
+            image = chip.createChild("KImage")
+            image.translation = [
+                28
+                5
+            ]
+            image.width = 128
+            image.height = 128
+            image.placeholder = ""
+            image.uri = avatar
+        end if
+        ' Use one fixed-size overlay with an opaque margin over the image edges.
+        ' Roku's stretched nine-patch mask can expose the right and bottom edges.
+        frame = chip.createChild("Poster")
+        frame.translation = [
+            20
+            -3
+        ]
+        frame.width = 144
+        frame.height = 144
+        frame.uri = "pkg:/components/app/dialogs/avatar-idle.png"
+        if i = m.pick
+            frame.uri = "pkg:/components/app/dialogs/avatar-selected.png"
+        end if
+        caption = chip.createChild("KText")
+        caption.translation = [
+            0
+            155
+        ]
+        caption.width = 184
+        caption.height = 56
+        caption.variant = "bodyStrong"
+        caption.horizAlign = "center"
+        caption.vertAlign = "center"
+        caption.maxLines = 1
+        caption.text = row.name
+        if i <> m.pick
+            caption.tone = "textMuted"
+        end if
+        if row.pin or row.locked
+            lockLabel = chip.createChild("KText")
+            lockLabel.translation = [
+                0
+                210
+            ]
+            lockLabel.width = 184
+            lockLabel.height = 34
+            lockLabel.horizAlign = "center"
+            lockLabel.variant = "label"
+            lockLabel.tone = "textMuted"
+            if row.locked
+                lockLabel.text = "Locked"
+            else
+                lockLabel.text = "PIN protected"
+            end if
+        end if
+    end for
+end sub
+
+sub profileDigit(digit as string)
+    stepResult = profilePinStep(m.secret, digit)
+    m.secret = stepResult.value
+    if stepResult.submit
+        pin = m.secret
+        m.secret = ""
+        m.mode = "verifying"
+        paintProfiles()
+        m.top.result = {
+            action: "choose",
+            id: m.activeRow.id,
+            pin: pin
+        }
+    else
+        paintProfiles()
+    end if
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press
+        return false
+    end if
+    if m.mode = "verifying" or m.mode = "loading"
+        return true
+    end if
+    if key = "back"
+        if m.entering
+            m.entering = false
+            m.secret = ""
+            m.mode = "choose"
+            paintProfiles()
+        else
+            m.top.result = {
+                action: "close"
+            }
+        end if
+        return true
+    end if
+    if m.mode = "error"
+        if key = "OK"
+            m.top.result = {
+                action: "retry"
+            }
+        end if
+        if key = "options"
+            m.top.result = {
+                action: "disconnect"
+            }
+        end if
+        return true
+    end if
+    if m.entering
+        if key = "up" and m.digit >= 3
+            m.digit -= 3
+        end if
+        if key = "down" and m.digit < 9
+            m.digit += 3
+        end if
+        if key = "left" and m.digit mod 3 > 0
+            m.digit -= 1
+        end if
+        if key = "right" and m.digit mod 3 < 2
+            m.digit += 1
+        end if
+        if key = "replay" and m.secret <> ""
+            m.secret = Left(m.secret, Len(m.secret) - 1)
+        end if
+        if key = "OK"
+            if m.digit = 9
+                m.entering = false
+                m.mode = "choose"
+                m.secret = ""
+            else if m.digit = 11
+                if m.secret <> ""
+                    m.secret = Left(m.secret, Len(m.secret) - 1)
+                end if
+            else
+                profileDigit(m.keycaps[m.digit])
+                return true
+            end if
+        else if Left(key, 4) = "Lit_" or CreateObject("roRegex", "^[0-9]$", "").IsMatch(key)
+            if Left(key, 4) = "Lit_"
+                key = Mid(key, 5)
+            end if
+            profileDigit(key)
+            return true
+        end if
+        paintProfiles()
+        return true
+    end if
+    if key = "left" and m.pick > 0
+        m.pick -= 1
+    end if
+    if key = "right" and m.pick < m.rows.count() - 1
+        m.pick += 1
+    end if
+    if key = "OK" and m.rows.count() > 0
+        m.activeRow = m.rows[m.pick]
+        if m.activeRow.locked
+            m.hint.text = "This profile is locked in Stremio."
+            return true
+        else if m.activeRow.pin
+            m.entering = true
+            m.digit = 0
+            m.secret = ""
+        else
+            m.mode = "verifying"
+            paintProfiles()
+            m.top.result = {
+                action: "choose",
+                id: m.activeRow.id,
+                pin: ""
+            }
+            return true
+        end if
+    end if
+    paintProfiles()
+    return true
+end function

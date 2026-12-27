@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WatchProfiles" extends="Group">
+    <interface>
+        <field id="state" type="assocarray" onChange="renderState" />
+        <field id="result" type="assocarray" alwaysNotify="true" />
+        <field id="navigable" type="boolean" value="true" />
+    </interface>
+    <children>
+        <Rectangle width="1920" height="1080" color="0x10101DFF" />
+        <KText id="heading" variant="h1" width="1440" height="92" horizAlign="center" vertAlign="center" translation="[240, 190]" />
+        <KText id="hint" variant="body" tone="textMuted" width="1440" height="60" horizAlign="center" vertAlign="center" translation="[240, 792]" />
+        <Group id="avatars" />
+        <Group id="pad" visible="false">
+            <KText id="dots" variant="h2" width="500" height="85" horizAlign="center" vertAlign="center" translation="[710, 278]" />
+            <Rectangle id="pinBg0" translation="[786,394]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText0" translation="[786,394]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg1" translation="[906,394]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText1" translation="[906,394]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg2" translation="[1026,394]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText2" translation="[1026,394]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg3" translation="[786,474]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText3" translation="[786,474]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg4" translation="[906,474]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText4" translation="[906,474]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg5" translation="[1026,474]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText5" translation="[1026,474]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg6" translation="[786,554]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText6" translation="[786,554]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg7" translation="[906,554]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText7" translation="[906,554]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg8" translation="[1026,554]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText8" translation="[1026,554]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg9" translation="[786,634]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText9" translation="[786,634]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg10" translation="[906,634]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText10" translation="[906,634]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+            <Rectangle id="pinBg11" translation="[1026,634]" width="108" height="66" color="0x262139FF" />
+            <KText id="pinText11" translation="[1026,634]" width="108" height="66" variant="bodyStrong" horizAlign="center" vertAlign="center" />
+        </Group>
+    </children>
+</component>

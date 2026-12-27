@@ -12,11 +12,15 @@ sub init()
     m.preview = m.top.findNode("preview")
     m.settle = m.top.findNode("settle")
     m.settle.observeField("fire", "onSettled")
+    m.paintHome = m.top.findNode("paintHome")
+    m.paintHome.observeField("fire", "paintInitialHome")
     m.top.initialFocus = "watch"
     m.rows = []
     ' Lite devices load five rows: each holds a shelf of posters.
     m.maxRows = 15
-    if kitLite() then m.maxRows = 5
+    if kitLite()
+        m.maxRows = 5
+    end if
     m.builtinCount = 0
     m.rawByUrl = {}
     m.shelfByUrl = {}
@@ -24,7 +28,11 @@ sub init()
     m.top.observeField("covered", "onShown")
     m.top.observeField("focusedChild", "onFocusChain")
     m.inRows = false
+    m.didPaintHome = false
+    m.homePaintPasses = 0
+    m.didEnterHomeRows = false
     m.continueIds = ""
+    m.historyFocusRetries = 0
 end sub
 
 sub onFocusChain()
@@ -35,17 +43,32 @@ sub onFocusChain()
 end sub
 
 sub onActive()
+    if not m.top.active
+        m.didEnterHomeRows = false
+        m.homePaintPasses = 0
+        m.paintHome.control = "stop"
+        return
+    end if
     onShown()
-    if not m.top.active or m.started = true then return
+    if m.started = true
+        return
+    end if
     m.started = true
     m.watch.text = kitTr("board.watch")
     account = m.global.account
-    if account <> invalid then account.observeFieldScoped("library", "onLibrary")
-    if m.global.settings <> invalid then m.global.settings.observeFieldScoped("prefs", "onLibrary")
-    ' Row -1: the Continue watching row, pinned above the catalogs and only
-    ' in the tree while it has titles (see renderContinue).
-    m.continue = createShelf(kitTr("board.row.continue"), -1)
-    applyBuiltinRows()
+    if account <> invalid
+        account.observeFieldScoped("library", "onLibrary")
+        account.observeFieldScoped("libraryState", "onLibrary")
+        account.observeFieldScoped("profileBoard", "onProfileBoard")
+    end if
+    if m.global.settings <> invalid
+        m.global.settings.observeFieldScoped("prefs", "onLibrary")
+    end if
+    ' Keep the history shelf attached while profiles and catalogs load.
+    m.continue = m.top.findNode("continueShelf")
+    configureShelf(m.continue, kitTr("board.row.continue"), -1)
+    m.profileState = ""
+    onProfileBoard()
     renderContinue()
     relayout()
     layoutActions()
@@ -93,6 +116,7 @@ sub applyBuiltinRows()
 end sub
 
 sub onHiddenRows()
+    if m.profileState <> "guest" then return
     applyBuiltinRows()
     ' The room left for add-on rows and their indexes changed.
     m.addonKeys = invalid
@@ -113,6 +137,11 @@ end sub
 
 function createShelf(title as string, row as integer) as object
     shelf = CreateObject("roSGNode", "KShelf")
+    configureShelf(shelf, title, row)
+    return shelf
+end function
+
+sub configureShelf(shelf as object, title as string, row as integer)
     shelf.title = title
     shelf.viewportWidth = 1920 - 176
     shelf.addField("row", "integer", false)
@@ -121,8 +150,7 @@ function createShelf(title as string, row as integer) as object
     shelf.observeFieldScoped("focusedItem", "onFocusedItem")
     shelf.observeFieldScoped("contextAction", "onContextAction")
     shelf.handlesContext = true
-    return shelf
-end function
+end sub
 
 sub addShelf(i as integer)
     shelf = createShelf(m.rows[i].title, i)
@@ -134,7 +162,7 @@ end sub
 ' order; add-on rows exist only once they answered.
 sub relayout()
     y = 0
-    if m.continue.getParent() <> invalid
+    if m.continue.visible
         m.continue.translation = [0, y]
         y += 470
     end if
@@ -148,23 +176,32 @@ sub relayout()
     m.page.callFunc("updateVisibility", {})
 end sub
 
-' Shows, refreshes, or removes the Continue watching row from the library
-' and the boardContinueWatching setting. The row leaves the tree when empty
-' rather than hiding, so the page height and Up/Down skip it cleanly.
+function continueWatchingEnabled() as boolean
+    if m.global.settings = invalid or m.global.settings.prefs = invalid then return true
+    return m.global.settings.prefs.boardContinueWatching <> "false"
+end function
+
 sub renderContinue()
+    if m.continue = invalid then return
     items = []
     library = {}
-    if m.global.account <> invalid then library = m.global.account.library
-    enabled = true
-    if m.global.settings <> invalid and m.global.settings.prefs <> invalid then enabled = m.global.settings.prefs.boardContinueWatching <> "false"
-    if enabled and library <> invalid then items = libraryContinueItems(library, 20)
-    shown = m.continue.getParent() <> invalid
+    account = m.global.account
+    loadingHistory = false
+    if account <> invalid and account.signedIn
+        library = account.library
+        loadingHistory = account.libraryState = "loading"
+        if continueWatchingEnabled() and not loadingHistory and library <> invalid then items = libraryContinueItems(library, 20)
+    end if
+    shown = m.continue.visible
     if items.count() = 0
-        if not shown then return
-        if m.continue.isInFocusChain() then kitFocus(m.watch)
-        m.shelves.removeChild(m.continue)
-        m.continueIds = ""
-        relayout()
+        if shown
+            if m.continue.isInFocusChain() then kitFocus(m.watch)
+            m.continue.visible = false
+            m.continue.items = []
+            m.continueIds = ""
+            relayout()
+        end if
+        if not loadingHistory and m.didEnterHomeRows <> true and m.watch.hasFocus() then scheduleHomePaint()
         return
     end if
     ids = ""
@@ -172,19 +209,28 @@ sub renderContinue()
         ids += it.id + "|"
     end for
     annotated = libraryAnnotate(items, library)
-    if ids = m.continueIds then m.continue.callFunc("refreshItems", annotated) else m.continue.items = annotated
+    if ids = m.continueIds
+        m.continue.callFunc("refreshItems", annotated)
+    else
+        m.continue.items = annotated
+    end if
     m.continueIds = ids
     if not shown
-        m.shelves.insertChild(m.continue, 0)
+        m.continue.visible = true
         relayout()
+        m.continue.callFunc("refreshViewport", {})
     end if
-    if m.hero = invalid then showHero(items[0])
+    if m.hero = invalid
+        showHero(items[0])
+    end if
+    scheduleHomePaint()
 end sub
 
 ' Add-on catalog rows follow the installed add-ons (D29). Their shelves are
 ' made when a catalog answers with titles, so a failing add-on leaves no
 ' empty row.
 sub onAddons()
+    if m.profileState <> "guest" then return
     rows = catalogAddonRows(addonCatalogList(m.global.addons.addons), m.maxRows - m.builtinCount)
     keys = []
     for each row in rows
@@ -223,12 +269,39 @@ end sub
 
 sub onCatalog(event as object)
     res = event.getData()
+    if m.profileState <> "guest"
+        if res.tag <> m.profileFetchTag
+            return
+        end if
+    else if res.tag <> invalid
+        return
+    end if
     showCatalog(res)
     ' A cached answer counts: the network one may never come when unchanged.
     if m.addonWaiting <> invalid and m.addonWaiting.DoesExist(res.url)
         m.addonWaiting.Delete(res.url)
-        checkAddonRows()
+        if m.profileState = "ready"
+            queueProfileCatalogs()
+            if m.addonWaiting.count() = 0
+                checkAddonRows()
+            end if
+        else
+            checkAddonRows()
+        end if
     end if
+end sub
+
+sub queueProfileCatalogs()
+    ' No row cap for a selected profile. Limit simultaneous requests instead.
+    while m.profileNextRow < m.rows.count() and m.addonWaiting.count() < 4
+        row = m.rows[m.profileNextRow]
+        m.profileNextRow += 1
+        m.addonWaiting[row.url] = true
+        kitFetch(row.url, "onCatalog", {
+            cached: false,
+            tag: m.profileFetchTag
+        })
+    end while
 end sub
 
 sub showCatalog(res as object)
@@ -238,24 +311,42 @@ sub showCatalog(res as object)
         shelf = m.shelfByUrl[res.url]
         relayout()
     end if
-    if shelf = invalid then return
+    if shelf = invalid
+        return
+    end if
     if not res.ok
         ' Cached rows stay quietly when offline.
-        if m.rawByUrl[res.url] = invalid then kitToast(res.error, { tone: "danger", icon: "offline" })
+        if m.rawByUrl[res.url] = invalid
+            kitToast(res.error, {
+                tone: "danger",
+                icon: "offline"
+            })
+        end if
         return
     end if
     items = catalogItems(res.json)
     ' The last card opens this catalog in Discover.
-    items.push({ id: "seeall:" + StrI(shelf.row).Trim(), type: "action", title: kitTr("board.seeAll"), icon: "chevronRight", poster: "" })
+    if m.rows[shelf.row].see <> invalid
+        items.push({
+            id: "seeall:" + StrI(shelf.row).Trim(),
+            type: "action",
+            title: kitTr("board.seeAll"),
+            icon: "chevronRight",
+            poster: ""
+        })
+    end if
     m.rawByUrl[res.url] = items
     ' In place when the count matches, so a fresh answer after the cached one
     ' does not rebuild the row under the user.
     shelf.callFunc("refreshItems", annotate(items))
     m.page.callFunc("updateVisibility", {})
+    if items.count() > 0 then scheduleHomePaint()
     ' The Continue watching row may already fill the preview; launch still
     ' completes once the first catalog is in.
-    if shelf.row = 0 and items.count() > 1
-        if m.hero = invalid then showHero(items[0])
+    if shelf.row = 0 and items.count() > 0
+        if m.hero = invalid
+            showHero(items[0])
+        end if
         m.settle.control = "start"
     end if
 end sub
@@ -286,7 +377,10 @@ sub onLibrary()
 end sub
 
 sub onShown()
-    if m.libraryStale = true then onLibrary()
+    if m.libraryStale = true
+        onLibrary()
+    end if
+    if m.top.active and not m.top.covered then scheduleHomePaint()
 end sub
 
 ' ---------------------------------------------------------------- preview
@@ -312,6 +406,7 @@ end function
 sub showHero(item as object)
     m.hero = item
     m.preview.item = item
+    m.preview.visible = true
     updateSaveLabel()
 end sub
 
@@ -351,6 +446,49 @@ sub onContextAction(event as object)
     if item <> invalid and item.type <> "action" then m.global.account.callFunc("toggleLibrary", { item: item })
 end sub
 
+sub paintInitialHome()
+    if not m.top.active or m.top.covered then return
+    ' Recompute poster visibility after children, profile and modal settle.
+    ' This never changes focus or scroll position.
+    relayout()
+    firstItem = invalid
+    if m.continue <> invalid
+        if m.continue.visible and m.continue.inView
+            m.continue.callFunc("refreshViewport", {})
+        end if
+    end if
+    for each row in m.rows
+        shelf = m.shelfByUrl[row.url]
+        items = m.rawByUrl[row.url]
+        if shelf <> invalid and type(items) = "roArray"
+            if shelf.inView then shelf.callFunc("refreshViewport", {})
+            if firstItem = invalid and items.count() > 0
+                if items[0].type <> "action" then firstItem = items[0]
+            end if
+        end if
+    end for
+    ' A blocked/empty first provider must not leave the Home hero blank.
+    if firstItem <> invalid and m.hero = invalid then showHero(firstItem)
+    if m.homePaintPasses = 1
+        if firstItem <> invalid or (m.continue <> invalid and m.continue.visible)
+            enterInitialHomeRows()
+        end if
+        print "[home-view] layout ready: shelves=" + StrI(m.shelves.getChildCount()).Trim() + " firstItem=" + (firstItem <> invalid).ToStr()
+    end if
+    if m.homePaintPasses = 1 and m.continue.visible and not m.didEnterHomeRows and m.watch.hasFocus()
+        if m.historyFocusRetries < 5
+            m.historyFocusRetries += 1
+            m.homePaintPasses = 2
+        end if
+    end if
+    if m.homePaintPasses > 1
+        m.homePaintPasses -= 1
+        m.paintHome.control = "start"
+    else
+        m.homePaintPasses = 0
+    end if
+end sub
+
 sub onSettled()
     kitLaunchComplete()
     kitReady("board")
@@ -363,3 +501,88 @@ function handleBack(_args as object) as boolean
     kitFocus(m.watch)
     return true
 end function
+
+sub onProfileBoard()
+    state = invalid
+    if m.global.account <> invalid
+        state = m.global.account.profileBoard
+    end if
+    if state = invalid
+        state = {
+            state: "guest",
+            generation: 0,
+            rows: []
+        }
+    end if
+    if state.state = m.profileState and state.generation = m.profileGeneration
+        return
+    end if
+    m.profileState = state.state
+    m.profileGeneration = state.generation
+    m.profileFetchTag = "profile-board-" + state.generation.ToStr()
+    for each row in m.rows
+        dropShelf(row.url)
+    end for
+    m.rows = []
+    m.builtinCount = 0
+    m.addonKeys = invalid
+    m.rowByUrl = {}
+    m.addonWaiting = {}
+    m.hero = invalid
+    m.preview.visible = false
+    m.preview.prefetch = []
+    m.didPaintHome = false
+    m.homePaintPasses = 0
+    m.didEnterHomeRows = false
+    m.historyFocusRetries = 0
+    m.paintHome.control = "stop"
+    m.page.callFunc("resetViewport", {})
+    if state.state = "guest"
+        applyBuiltinRows()
+        onAddons()
+    else if state.state = "ready"
+        if type(state.rows) = "roArray"
+            for each row in state.rows
+                m.rowByUrl[row.url] = m.rows.count()
+                m.rows.push(row)
+            end for
+        end if
+        m.profileNextRow = 0
+        queueProfileCatalogs()
+        if m.addonWaiting.count() = 0
+            checkAddonRows()
+        end if
+        renderContinue()
+    end if
+    relayout()
+end sub
+
+sub scheduleHomePaint()
+    if not m.top.active or m.top.covered then return
+    m.homePaintPasses = 3
+    m.paintHome.control = "start"
+end sub
+
+sub enterInitialHomeRows()
+    if m.didEnterHomeRows = true or not m.top.active or m.top.covered then return
+    if not m.watch.hasFocus() then return
+    account = m.global.account
+    if account <> invalid and account.signedIn and continueWatchingEnabled()
+        if account.libraryState = "loading" then return
+    end if
+    scene = kitScene()
+    if scene = invalid then return
+    if m.continue <> invalid and m.continue.visible
+        moved = scene.callFunc("moveFocus", "down", m.continue)
+    else
+        moved = scene.callFunc("moveFocus", "down")
+    end if
+    m.didEnterHomeRows = moved = true
+end sub
+
+sub focusAfterProfile(_args as object)
+    if not m.top.active or m.top.covered then return
+    m.didEnterHomeRows = false
+    kitFocus(m.watch)
+    scheduleHomePaint()
+end sub

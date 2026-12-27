@@ -1,31 +1,28 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Vertical icon navigation rail pinned to the left edge. Only Left enters it from the page (`focusDirections`) and lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored. -->
+<?xml version="1.0" encoding="utf-8" ?>
 <component name="KRail" extends="Group">
     <interface>
-        <!-- Array of {id, icon, label}. -->
         <field id="items" type="array" onChange="build" />
-        <!-- id of the active tab. -->
         <field id="activeId" type="string" value="" onChange="onActive" />
-        <!-- Fires with a tab id on OK. -->
         <field id="activated" type="string" alwaysNotify="true" />
-        <!-- App logo shown at the top of the rail. -->
         <field id="logoUri" type="string" value="" onChange="onLogo" />
-        <!-- Account picture shown under the logo; empty hides it. -->
         <field id="avatarUri" type="string" value="" onChange="onAvatar" />
-        <!-- The active tab; KScene lands here when focus enters the rail. -->
         <field id="focusEntry" type="node" />
-        <!-- Moves that enter the rail from the page; KScene skips it for Up and Down so they stay in the page. -->
         <field id="focusDirections" type="string" value="left" />
     </interface>
     <children>
         <KBox id="bg" color="bg" radius="0" />
         <KGradient id="edge" direction="toLeft" color="bg" />
         <Poster id="logo" width="64" height="64" />
-        <KImage id="avatar" width="48" height="48" radius="24" maskColor="bg" visible="false" />
-        <Group id="stockAvatar">
-            <KBox width="48" height="48" radius="24" color="surfaceRaised" />
-            <KIcon icon="user" size="28" tone="textMuted" translation="[10, 10]" />
-        </Group>
+        <KRailItem id="profileButton" avatarOnly="true">
+            <Group id="avatarVisual" visible="false" translation="[12, 12]">
+                <Poster id="avatar" width="48" height="48" loadWidth="96" loadHeight="96" loadDisplayMode="scaleToZoom" />
+                <Poster id="avatarCorners" uri="pkg:/components/app/assets/profile-avatar-corners.png" width="50" height="50" translation="[-1, -1]" />
+            </Group>
+            <Group id="stockAvatar" translation="[12, 12]">
+                <KBox width="48" height="48" radius="24" color="surfaceRaised" />
+                <KIcon icon="user" size="28" tone="textMuted" translation="[10, 10]" />
+            </Group>
+        </KRailItem>
         <Group id="list" />
     </children>
 </component>

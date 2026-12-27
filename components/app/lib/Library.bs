@@ -202,7 +202,8 @@ end function
 ' Has a saved position to resume from. Finishing a title resets timeOffset to
 ' 0 (libraryApplyProgress), so finished titles drop out on their own.
 function libraryIsInProgress(item as dynamic) as boolean
-    if item = invalid or kitIsTrue(item.removed) or item.state = invalid then return false
+    if item = invalid or item.state = invalid or item.type = "other" then return false
+    if kitIsTrue(item.removed) and not kitIsTrue(item.temp) then return false
     return kitDefault(item.state.timeOffset, 0) > 0
 end function
 

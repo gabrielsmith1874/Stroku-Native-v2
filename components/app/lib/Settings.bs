@@ -67,6 +67,8 @@ function settingsRows(section as string, ctx as object) as object
         rows.push(settingsHeader("settings.general.header.account"))
         if ctx.signedIn
             rows.push(settingsRow("account", "settings.general.stremioAccount", "value", kitTr("settings.general.connected"), "settings.general.stremioAccount.hintConnected"))
+            rows.push({id:"refreshProfiles", kind:"nav", title:"Refresh Profiles", hint:"Scan to add or remove profiles in Stremio Web: Settings > Manage Profiles."})
+            rows.push({id:"kidsMode", kind:"nav", title:"Kids Mode", hint:"Keeps Profiles, Search, and Home. This does not filter content. Set kid-friendly catalogs and sources in the child's Stremio profile."})
             rows.push(settingsRow("refreshLibrary", "settings.general.refreshLibrary", "nav", "", "settings.general.refreshLibrary.hint"))
             rows.push(settingsRow("disconnect", "settings.general.disconnect", "nav", "", "settings.general.disconnect.hint"))
         else
@@ -75,10 +77,18 @@ function settingsRows(section as string, ctx as object) as object
         rows.push(settingsHeader("settings.general.header.about"))
         rows.push(settingsRow("version", "settings.general.appVersion", "value", ctx.version, "settings.general.appVersion.hint"))
         build = ctx.build
-        if ctx.development then build += "  (" + kitTr("settings.general.development") + ")"
+        if ctx.development
+            build += "  (" + kitTr("settings.general.development") + ")"
+        end if
         rows.push(settingsRow("build", "settings.general.channelBuild", "value", build, "settings.general.channelBuild.hint"))
         rows.push(settingsHeader("settings.general.header.help"))
-        for each id in ["support", "source", "terms", "privacy", "coffee"]
+        for each id in [
+            "support"
+            "source"
+            "terms"
+            "privacy"
+            "coffee"
+        ]
             rows.push(settingsRow(id, "settings.general." + id, "nav", "", "settings.general." + id + ".hint"))
         end for
     else if section = "interface"
@@ -102,14 +112,22 @@ function settingsRows(section as string, ctx as object) as object
         rows.push(settingsChoiceRow("unsupported", "settings.player.unsupported", p))
         rows.push(settingsHeader("settings.player.header.subtitles"))
         rows.push(settingsChoiceRow("defaultLanguage", "settings.player.defaultLanguage", p))
-        for each id in ["style", "textSize", "textColor", "background", "outlineColor"]
+        for each id in [
+            "style"
+            "textSize"
+            "textColor"
+            "background"
+            "outlineColor"
+        ]
             rows.push(settingsChoiceRow(id, "settings.player." + id, p))
         end for
         rows.push(settingsHeader("settings.player.header.audio"))
         rows.push(settingsChoiceRow("defaultAudio", "settings.player.defaultAudio", p))
         rows.push(settingsHeader("settings.player.header.torrents"))
         phone = kitDefault(p.streamServer, "")
-        if phone = "" then phone = kitTr("phone.offShort")
+        if phone = ""
+            phone = kitTr("phone.offShort")
+        end if
         rows.push(settingsRow("phoneStreaming", "settings.player.phoneStreaming", "nav", phone, "settings.player.phoneStreaming.hint"))
         rows.push(settingsChoiceRow("torrentWait", "settings.player.torrentWait", p))
     end if

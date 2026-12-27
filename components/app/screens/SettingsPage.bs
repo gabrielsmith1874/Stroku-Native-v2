@@ -75,20 +75,44 @@ end sub
 
 sub onFocusIndex()
     i = m.list.focusIndex
-    if i < 0 or i >= m.rows.count() then return
+    if i < 0 or i >= m.rows.count()
+        return
+    end if
     row = m.rows[i]
+    showQr = row.id = "refreshProfiles"
+    m.top.findNode("profileQr").visible = showQr
+    if showQr
+        m.top.findNode("detailCard").height = 620
+        m.top.findNode("detailHint").translation = [32, 112]
+        m.top.findNode("detailAction").translation = [32, 568]
+        m.top.findNode("footer").translation = [1236, 875]
+    else
+        m.top.findNode("detailCard").height = 420
+        m.top.findNode("detailHint").translation = [32, 172]
+        m.top.findNode("detailAction").translation = [32, 372]
+        m.top.findNode("footer").translation = [1236, 680]
+    end if
     m.top.findNode("detailTitle").text = row.title
     value = kitDefault(row.value, "")
     if row.kind = "toggle"
         value = kitTr("common.off")
-        if row.on = true then value = kitTr("common.on")
+        if row.on = true
+            value = kitTr("common.on")
+        end if
     end if
     m.top.findNode("detailValue").text = value
     m.top.findNode("detailHint").text = kitDefault(row.hint, "")
     action = ""
-    if row.choice = true or row.id = "uiScale" then action = kitTr("settings.action.change")
-    if row.kind = "toggle" then action = kitTr("settings.action.toggle")
-    if row.kind = "nav" then action = kitTr("settings.action.open")
+    if row.choice = true or row.id = "uiScale"
+        action = kitTr("settings.action.change")
+    end if
+    if row.kind = "toggle"
+        action = kitTr("settings.action.toggle")
+    end if
+    if row.kind = "nav"
+        action = kitTr("settings.action.open")
+    end if
+    if row.id = "refreshProfiles" then action = "OK: Refresh"
     m.top.findNode("detailAction").text = action
 end sub
 
@@ -109,8 +133,14 @@ sub onSelected(event as object)
         setPref("boardContinueWatching", (not row.on).ToStr())
     else if row.id = "account" and not account.signedIn
         account.callFunc("startLink", {})
+    else if row.id = "refreshProfiles" and account.signedIn
+        account.callFunc("openProfiles", {})
+    else if row.id = "kidsMode" and account.signedIn
+        kitNavigate("ProfileSettingsScreen", {kidsManager:true})
     else if row.id = "refreshLibrary"
-        kitToast(kitTr("status.refreshingLibrary"), { icon: "refresh" })
+        kitToast(kitTr("status.refreshingLibrary"), {
+            icon: "refresh"
+        })
         account.callFunc("refreshLibrary", {})
     else if row.id = "disconnect"
         account.callFunc("disconnect", {})

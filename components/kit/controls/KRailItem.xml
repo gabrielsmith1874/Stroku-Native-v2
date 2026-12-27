@@ -1,14 +1,11 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Icon tab in a KRail. Active tabs are tinted with the accent; focus inverts to white like KButton. -->
+<?xml version="1.0" encoding="utf-8" ?>
 <component name="KRailItem" extends="Group">
     <interface>
-        <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
+        <field id="avatarOnly" type="boolean" value="false" onChange="paint" />
         <field id="navigable" type="boolean" value="true" />
         <field id="icon" type="string" value="" onChange="paint" />
         <field id="label" type="string" value="" />
-        <!-- True for the tab whose page is showing. -->
         <field id="active" type="boolean" value="false" onChange="paint" />
-        <!-- Fires on OK. -->
         <field id="pressed" type="boolean" alwaysNotify="true" />
     </interface>
     <children>

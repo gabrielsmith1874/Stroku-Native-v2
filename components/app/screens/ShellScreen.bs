@@ -16,48 +16,112 @@ sub init()
         settings: "SettingsPage"
     }
     m.rail.logoUri = "pkg:/images/brand/logo.png"
-    m.rail.items = [
-        { id: "search", icon: "search", label: kitTr("nav.search") },
-        { id: "board", icon: "home", label: kitTr("nav.board") },
-        { id: "discover", icon: "discover", label: kitTr("nav.discover") },
-        { id: "library", icon: "library", label: kitTr("nav.library") },
-        { id: "calendar", icon: "calendar", label: kitTr("nav.calendar") },
-        { id: "addons", icon: "addons", label: kitTr("nav.addons") },
-        { id: "support", icon: "star", label: kitTr("nav.support") },
-        { id: "settings", icon: "settings", label: kitTr("nav.settings") }
+    m.defaultRailItems = [
+        {
+            id: "search",
+            icon: "search",
+            label: kitTr("nav.search")
+        }
+        {
+            id: "board",
+            icon: "home",
+            label: kitTr("nav.board")
+        }
+        {
+            id: "discover",
+            icon: "discover",
+            label: kitTr("nav.discover")
+        }
+        {
+            id: "library",
+            icon: "library",
+            label: kitTr("nav.library")
+        }
+        {
+            id: "calendar",
+            icon: "calendar",
+            label: kitTr("nav.calendar")
+        }
+        {
+            id: "addons",
+            icon: "addons",
+            label: kitTr("nav.addons")
+        }
+        {
+            id: "support",
+            icon: "star",
+            label: kitTr("nav.support")
+        }
+        {
+            id: "settings",
+            icon: "settings",
+            label: kitTr("nav.settings")
+        }
     ]
+    m.rail.items = m.defaultRailItems
     m.rail.observeField("activated", "onRail")
     m.top.observeField("active", "onActive")
 end sub
 
 sub onActive()
-    if m.top.tab <> "" then m.byId[m.top.tab].covered = not m.top.active
-    if not m.top.active then return
+    if m.top.tab <> ""
+        m.byId[m.top.tab].covered = not m.top.active
+    end if
+    if not m.top.active
+        return
+    end if
     if m.top.tab = ""
-        for each name in ["addons", "account", "settings"]
+        for each name in [
+            "addons"
+            "account"
+            "settings"
+        ]
             service = m.global[name]
-            if service <> invalid then service.observeFieldScoped("notice", "onNotice")
+            if service <> invalid
+                service.observeFieldScoped("notice", "onNotice")
+            end if
         end for
         if m.global.account <> invalid
             m.global.account.observeFieldScoped("avatar", "onAvatar")
+            m.global.account.observeFieldScoped("profileUi", "applyProfileUi")
+            applyProfileUi()
             m.global.account.observeFieldScoped("link", "onLink")
+            m.global.account.observeFieldScoped("profilePicker", "onProfilePicker")
             onAvatar()
         end if
         ' Start in Board's content, not on the rail's first icon.
         m.top.initialFocus = "watch"
         showTab("board")
+        onProfilePicker()
         kitScene().uiScale = Val(m.global.settings.prefs.uiScalePercent) / 100
         ' Launch announces the phone setup address (parity section 0); a rebuild
         ' after a language change does not.
         p = m.top.params
         if m.global.hasField("setupAddress") and (p = invalid or p.openTab = invalid)
             address = m.global.setupAddress
-            if address <> "" then kitToast(kitTrFormat("setup.address", [address]), { icon: "phone" }) else kitToast(kitTr("setup.unavailable"), { icon: "phone" })
+            if address <> ""
+                kitToast(kitTrFormat("setup.address", [
+                    address
+                ]), {
+                    icon: "phone"
+                })
+            else
+                kitToast(kitTr("setup.unavailable"), {
+                    icon: "phone"
+                })
+            end if
         end if
         ' A language change rebuilds the shell and returns to Settings.
-        if p <> invalid and p.openTab <> invalid then openTab({ id: p.openTab, params: p })
+        if p <> invalid and p.openTab <> invalid
+            openTab({
+                id: p.openTab,
+                params: p
+            })
+        end if
         ' Deep link (parity section 0): only an http(s) contentId, at launch.
-        if p <> invalid and LCase(Left(kitDefault(p.contentId, ""), 4)) = "http" then appPlayExternal(p.contentId)
+        if p <> invalid and LCase(Left(kitDefault(p.contentId, ""), 4)) = "http"
+            appPlayExternal(p.contentId)
+        end if
     end if
 end sub
 
@@ -89,15 +153,28 @@ end sub
 
 sub onRail(event as object)
     id = event.getData()
-    if id = "search"
+    if profileKidsMode() and not profileKidsAllowsRail(id) then return
+    if id = "profile"
+        account = m.global.account
+        if account = invalid
+            return
+        end if
+        if account.signedIn
+            account.callFunc("openProfiles", {})
+        else
+            account.callFunc("startLink", {})
+        end if
+    else if id = "search"
         openSearch()
     else if id = "support"
         kitNavigate("SupportScreen")
     else if id = m.top.tab
         kitFocusInto(m.byId[id])
     else
-        ' Switching keeps focus on the rail (parity section 1).
+        ' Only explicitly returning to Home enters its content. Other
+        ' sidebar tabs retain their existing focus behavior.
         showTab(id)
+        if id = "board" then kitFocusInto(m.byId[id])
     end if
 end sub
 
@@ -116,13 +193,17 @@ sub onSearchResult(event as object)
 end sub
 
 sub openTab(args as object)
+    if profileKidsMode() and args.id <> "board" then return
     showTab(args.id)
     page = m.byId[args.id]
-    if args.params <> invalid and page.hasField("params") then page.params = args.params
+    if args.params <> invalid and page.hasField("params")
+        page.params = args.params
+    end if
     kitFocusInto(page)
 end sub
 
 sub showTab(id as string)
+    if profileKidsMode() and id <> "board" then return
     if m.top.tab <> ""
         current = m.byId[m.top.tab]
         current.visible = false
@@ -132,8 +213,12 @@ sub showTab(id as string)
     if page = invalid
         page = m.pages.createChild(m.components[id])
         page.id = "page_" + id
-        if page.hasField("tabId") then page.tabId = id
-        if page.hasField("request") then page.observeFieldScoped("request", "onPageRequest")
+        if page.hasField("tabId")
+            page.tabId = id
+        end if
+        if page.hasField("request")
+            page.observeFieldScoped("request", "onPageRequest")
+        end if
         m.byId[id] = page
     end if
     page.visible = true
@@ -173,19 +258,46 @@ end sub
 
 ' * that no page used opens the quick actions (parity section 1).
 function handleOptions(_args as object) as boolean
+    if profileKidsMode() then return true
     page = m.byId[m.top.tab]
     ' Only the visible tab gets * first; under a pushed screen it is hidden.
-    if m.top.active and page <> invalid and kitIsTrue(page.handlesOptions) and page.callFunc("handleOptions", {}) = true then return true
+    if m.top.active and page <> invalid and kitIsTrue(page.handlesOptions) and page.callFunc("handleOptions", {}) = true
+        return true
+    end if
     account = m.global.account
     count = m.global.addons.addons.count()
     addLabel = kitTr("dialog.quickActions.addAddon")
-    if count > 0 then addLabel = kitTrFormat("dialog.quickActions.addAddonCount", [count])
+    if count > 0
+        addLabel = kitTrFormat("dialog.quickActions.addAddonCount", [
+            count
+        ])
+    end if
     if account.signedIn
-        m.quick = ["refresh", "disconnect", "addon", "subtitles"]
-        labels = [kitTr("dialog.quickActions.refreshLibrary"), kitTr("dialog.quickActions.disconnect"), addLabel, kitTr("dialog.subtitle.title")]
+        m.quick = [
+            "profile"
+            "refresh"
+            "disconnect"
+            "addon"
+            "subtitles"
+        ]
+        labels = [
+            "Switch profile"
+            kitTr("dialog.quickActions.refreshLibrary")
+            kitTr("dialog.quickActions.disconnect")
+            addLabel
+            kitTr("dialog.subtitle.title")
+        ]
     else
-        m.quick = ["connect", "addon", "subtitles"]
-        labels = [kitTr("dialog.quickActions.connect"), addLabel, kitTr("dialog.subtitle.title")]
+        m.quick = [
+            "connect"
+            "addon"
+            "subtitles"
+        ]
+        labels = [
+            kitTr("dialog.quickActions.connect")
+            addLabel
+            kitTr("dialog.subtitle.title")
+        ]
     end if
     menu = CreateObject("roSGNode", "KMenuDialog")
     menu.title = kitTr("dialog.quickActions.title")
@@ -201,7 +313,9 @@ sub onQuickAction(event as object)
     if i < 0 then return
     id = m.quick[i]
     account = m.global.account
-    if id = "refresh"
+    if id = "profile"
+        account.callFunc("openProfiles", {})
+    else if id = "refresh"
         kitToast(kitTr("status.refreshingLibrary"), { icon: "refresh" })
         account.callFunc("refreshLibrary", {})
     else if id = "disconnect"
@@ -214,4 +328,100 @@ sub onQuickAction(event as object)
         ' Quick actions also open over pushed screens, so return to the shell.
         appOpenTab("settings", { section: "player", subtitles: true })
     end if
+end sub
+
+sub onProfilePicker()
+    account = m.global.account
+    if account = invalid
+        return
+    end if
+    p = account.profilePicker
+    if p = invalid
+        return
+    end if
+    if p.state = "idle"
+        if m.profileMenu <> invalid and m.profileMenu.getParent() <> invalid
+            kitCloseModal(m.profileMenu)
+        end if
+        finishProfileHome()
+        m.profileMenu = invalid
+        return
+    end if
+    if m.profileMenu = invalid or m.profileMenu.getParent() = invalid
+        m.profileMenu = CreateObject("roSGNode", "WatchProfiles")
+        m.profileMenu.observeFieldScoped("result", "onProfileResult")
+        m.profileMenu.state = p
+        kitShowModal(m.profileMenu)
+    else
+        m.profileMenu.state = p
+    end if
+end sub
+
+sub onProfileResult(event as object)
+    r = event.GetData()
+    if r = invalid or r.action = ""
+        return
+    end if
+    if m.profileMenu <> invalid
+        m.profileMenu.result = {
+            action: ""
+        }
+    end if
+    account = m.global.account
+    if r.action = "choose"
+        m.profileChoicePending = true
+        account.callFunc("chooseProfile", {
+            id: r.id,
+            pin: r.pin
+        })
+    else if r.action = "retry"
+        account.callFunc("openProfiles", {})
+    else if r.action = "close"
+        m.profileChoicePending = false
+        if m.profileMenu <> invalid
+            kitCloseModal(m.profileMenu)
+        end if
+        m.profileMenu = invalid
+    else if r.action = "disconnect" and not profileKidsMode()
+        m.profileChoicePending = false
+        account.callFunc("disconnect", {})
+    end if
+end sub
+
+function profileKidsMode() as boolean
+    a = m.global.account
+    if a = invalid or a.profileUi = invalid then return false
+    return a.profileUi.kidsMode = true
+end function
+
+sub applyProfileUi()
+    hidden = profileKidsMode()
+    if m.kidsMode = hidden then return
+    m.kidsMode = hidden
+    rows = []
+    for each row in m.defaultRailItems
+        if not hidden or profileKidsAllowsRail(row.id) then rows.push(row)
+    end for
+    m.rail.items = rows
+    if m.top.tab <> "" and m.top.tab <> "board" and hidden
+        showTab("board")
+        if m.top.active then kitFocusInto(m.byId["board"])
+    else if m.top.tab <> ""
+        m.rail.activeId = m.top.tab
+    end if
+end sub
+
+function profileKidsAllowsRail(id as string) as boolean
+    return id = "profile" or id = "search" or id = "board"
+end function
+
+sub finishProfileHome()
+    chosen = m.profileChoicePending = true
+    m.profileChoicePending = false
+    if not chosen or not m.top.active then return
+    account = m.global.account
+    if account = invalid or not account.signedIn then return
+    if m.top.tab <> "board" then showTab("board")
+    board = m.byId["board"]
+    if board <> invalid then board.callFunc("focusAfterProfile", {})
 end sub

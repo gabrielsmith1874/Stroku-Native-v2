@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProfileSettingsScreen" extends="KScreen">
+    <children>
+        <KText id="header" text="Profiles" variant="h1" translation="[176, 64]" />
+        <KList id="profileActions" translation="[176, 235]" width="970" rowHeight="76" gap="8" viewportHeight="700" />
+        <Group id="kidsHelp" translation="[1216, 235]">
+            <KBox width="530" height="460" radius="22" color="surface" />
+            <KText text="What Kids Mode does" variant="h3" translation="[32, 28]" width="466" />
+            <KText text="Kids Mode only hides tabs. It does not filter what kids can watch." variant="body" translation="[32, 105]" width="466" wrap="true" maxLines="4" />
+            <KText text="Set kid-friendly catalogs and sources in the child’s Stremio profile settings." variant="body" translation="[32, 235]" width="466" wrap="true" maxLines="4" />
+        </Group>
+    </children>
+</component>

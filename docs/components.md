@@ -75,47 +75,47 @@ Functions: `focusRect()`, `focusEnter()`, `updateItem()`
 
 ### KScrollView
 
-Vertical page scroller. Descendants that declare an `inView` field are told whether they are within a screen of the viewport, so off-screen rows skip image loads; those starting above the viewport get `clipped` (content hidden, still focusable). Put page content inside it; when focus moves to a descendant, KScene asks it to scroll so the focused node sits `anchor` px below the viewport top, unless the node already fits on the first page. Scrolls by translating itself, so place it at the viewport's top-left.
+
 
 Extends `Group`. Story: `BoardPageStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `viewportHeight` | float | `1080` | Height of the visible area in px. |
-| `anchor` | float | `96` | Distance from the viewport top where a scrolled-to node lands. |
-| `bottomMargin` | float | `48` | Space kept below a node for it to count as fitting on the first page. |
-| `offset` | float | `0` | Current scroll offset in px. Read-only. |
+| `viewportHeight` | float | `1080` |  |
+| `anchor` | float | `96` |  |
+| `bottomMargin` | float | `48` |  |
+| `offset` | float | `0` |  |
 | `scrollContainer` | boolean | `true` |  |
 
-Functions: `scrollIntoView()`, `scrollLag()`, `updateVisibility()`
+Functions: `scrollIntoView()`, `scrollLag()`, `updateVisibility()`, `resetViewport()`
 
 ### KShelf
 
-Titled horizontal row of cards. One focus target for the engine (composite): left/right move within the row and scroll it smoothly, up/down leave it. Only cards near the viewport download their images.
+
 
 Extends `Group`. Story: `KShelfStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `navigable` | boolean | `true` | Kit focus contract (D11): KScene's spatial navigation can land here. |
+| `navigable` | boolean | `true` |  |
 | `title` | string | `` |  |
-| `items` | array |  | Array of item AAs handed to each card's `item` field. |
-| `itemComponent` | string | `KPosterCard` | Card component; it must expose item, width, height, focused, load. |
-| `itemWidth` | float | `220` | Card size in px, passed to each card's width/height. |
-| `itemHeight` | float | `330` | Card artwork height in px; cards may draw a title below it. |
-| `gap` | float | `24` | Space between cards in px. |
-| `viewportWidth` | float | `1680` | Visible row width in px; cards beyond it are scrolled to. |
-| `focusIndex` | integer | `0` | Index of the current card; kept while the row is unfocused. |
-| `focusedItem` | assocarray |  | Item under focus while the row has focus, else invalid; fires again when the row regains focus or `items` is set while it has focus. |
-| `selected` | integer |  | Fires with the index on OK. |
-| `height` | float | `0` | Total height including header and card titles. Read-only. |
-| `inView` | boolean | `true` | False while the row is far outside the page viewport; set by KScrollView. Cards download images while true and release them when false. |
-| `clipped` | boolean | `false` | True while scrolled above the page viewport (set by KScrollView): the row hides its content but stays a focus target. |
-| `handlesContext` | boolean | `false` | Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). |
-| `contextAction` | integer |  | Fires with the focused index when the options (*) key is pressed: the item's context action. |
+| `items` | array |  |  |
+| `itemComponent` | string | `KPosterCard` |  |
+| `itemWidth` | float | `220` |  |
+| `itemHeight` | float | `330` |  |
+| `gap` | float | `24` |  |
+| `viewportWidth` | float | `1680` |  |
+| `focusIndex` | integer | `0` |  |
+| `focusedItem` | assocarray |  |  |
+| `selected` | integer |  |  |
+| `height` | float | `0` |  |
+| `inView` | boolean | `true` |  |
+| `clipped` | boolean | `false` |  |
+| `handlesContext` | boolean | `false` |  |
+| `contextAction` | integer |  |  |
 | `composite` | boolean | `true` |  |
 
-Functions: `focusRect()`, `focusEnter()`, `refreshItems()`
+Functions: `focusRect()`, `focusEnter()`, `refreshItems()`, `refreshViewport()`
 
 ### KButton
 
@@ -233,33 +233,35 @@ Extends `Group`. Story: `DiscoverPageStory`.
 
 ### KRail
 
-Vertical icon navigation rail pinned to the left edge. Only Left enters it from the page (`focusDirections`) and lands on the active tab (`focusEntry`). The account avatar falls back to a stock icon when empty or unloadable. Observe `activated` for the chosen tab id; repeats within 250 ms are ignored.
+
 
 Extends `Group`. Story: `ShellScreenStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | array |  | Array of {id, icon, label}. |
-| `activeId` | string | `` | id of the active tab. |
-| `activated` | string |  | Fires with a tab id on OK. |
-| `logoUri` | string | `` | App logo shown at the top of the rail. |
-| `avatarUri` | string | `` | Account picture shown under the logo; empty hides it. |
-| `focusEntry` | node |  | The active tab; KScene lands here when focus enters the rail. |
-| `focusDirections` | string | `left` | Moves that enter the rail from the page; KScene skips it for Up and Down so they stay in the page. |
+| `hideProfileButton` | boolean | `false` |  |
+| `items` | array |  |  |
+| `activeId` | string | `` |  |
+| `activated` | string |  |  |
+| `logoUri` | string | `` |  |
+| `avatarUri` | string | `` |  |
+| `focusEntry` | node |  |  |
+| `focusDirections` | string | `left` |  |
 
 ### KRailItem
 
-Icon tab in a KRail. Active tabs are tinted with the accent; focus inverts to white like KButton.
+
 
 Extends `Group`. Story: `ShellScreenStory`.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `navigable` | boolean | `true` | Kit focus contract (D11): KScene's spatial navigation can land here. |
+| `avatarOnly` | boolean | `false` |  |
+| `navigable` | boolean | `true` |  |
 | `icon` | string | `` |  |
 | `label` | string | `` |  |
-| `active` | boolean | `false` | True for the tab whose page is showing. |
-| `pressed` | boolean |  | Fires on OK. |
+| `active` | boolean | `false` |  |
+| `pressed` | boolean |  |  |
 
 ### KSlider
 

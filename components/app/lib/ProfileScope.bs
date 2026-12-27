@@ -1,0 +1,373 @@
+function profilePlanBoard(addons as Dynamic, weights as Dynamic) as Object
+    rows = profileBoardInventory(addons,false)
+    if not profileItemsArray(weights) then return []
+    if weights.Count() = 0 then return rows
+    fromRows = rows
+    if not profileWeightPermutation(weights,rows.Count())
+        legacy = profileBoardInventory(addons,true)
+        if profileWeightPermutation(weights,legacy.Count()) and legacy.Count() <> rows.Count()
+            fromRows = legacy
+        end if
+    end if
+    allowed = CreateObject("roAssociativeArray")
+    allowed.SetModeCaseSensitive()
+    for each row in rows
+        allowed[row.key] = true
+    end for
+    result = []
+    used = CreateObject("roAssociativeArray")
+    used.SetModeCaseSensitive()
+    for each weight in weights
+        signedId = profileBoardWeightId(weight)
+        id = Abs(signedId)
+        'A mismatched saved index must not expose an unfiltered profile board.
+        if id < 1 or id > fromRows.Count() then return []
+        row = fromRows[id-1]
+        if used.DoesExist(row.key) then return []
+        used[row.key] = true
+        if signedId > 0 and allowed.DoesExist(row.key)
+            if profileItemsArray(weight)
+                if Type(weight[1]) = "roString" or Type(weight[1]) = "String" then row.customTitle = weight[1]
+            end if
+            result.Push(row)
+        end if
+    end for
+    for each row in rows
+        if not used.DoesExist(row.key) then result.Push(row)
+    end for
+    return result
+end function
+
+function profileBoardInventory(addons as Dynamic, legacy as Boolean) as Object
+    rows = []
+    seen = CreateObject("roAssociativeArray")
+    seen.SetModeCaseSensitive()
+    if not profileItemsArray(addons) then return rows
+    for each addon in addons
+        if Type(addon) = "roAssociativeArray"
+            manifest = addon.manifest
+            if Type(manifest) = "roAssociativeArray"
+                if profileAdvertisesBoardContent(manifest) and profileItemsArray(manifest.catalogs)
+                    for each cat in manifest.catalogs
+                        if Type(cat) = "roAssociativeArray"
+                            if profileBoardCandidate(cat,legacy)
+                                transport = profileTextValue(addon,"transportUrl")
+                                key = transport+"|"+profileTextValue(cat,"type")+"|"+profileTextValue(cat,"id")
+                                if not seen.DoesExist(key)
+                                    seen[key] = true
+                                    rows.Push({catalog:cat,transport:transport,manifest:manifest,key:key})
+                                end if
+                            end if
+                        end if
+                    end for
+                end if
+            end if
+        end if
+    end for
+    return rows
+end function
+
+function profileWeightPermutation(weights as Object, count as Integer) as Boolean
+    if weights.Count() <> count then return false
+    seen = {}
+    for each w in weights
+        id = Abs(profileBoardWeightId(w))
+        if id < 1 or id > count then return false
+        k = StrI(id)
+        if seen.DoesExist(k) then return false
+        seen[k] = true
+    end for
+    return true
+end function
+
+function profileBoardWeightId(row as Dynamic) as Integer
+    value = row
+    if profileItemsArray(row)
+        if row.Count() <> 2 then return 0
+        value = row[0]
+    end if
+    kind = Type(value)
+    if kind <> "Integer" and kind <> "roInt" and kind <> "roInteger" and kind <> "LongInteger" and kind <> "roLongInteger" then return 0
+    if value < -100000 or value > 100000 then return 0
+    return value
+end function
+
+function profileBoardCandidate(catalog as Object, legacy as Boolean) as Boolean
+    if profileItemsArray(catalog.extra)
+        for each arg in catalog.extra
+            if Type(arg) = "roAssociativeArray"
+                name = profileTextValue(arg,"name")
+                if name = "lastVideosIds" or name = "calendarVideosIds" then return false
+                if arg.isRequired = true and (not legacy or name = "search") then return false
+            end if
+        end for
+    end if
+    if profileItemsArray(catalog.extraSupported)
+        for each name in catalog.extraSupported
+            if name = "lastVideosIds" or name = "calendarVideosIds" then return false
+        end for
+    end if
+    if profileItemsArray(catalog.extraRequired)
+        for each name in catalog.extraRequired
+            if not legacy or name = "search" or name = "lastVideosIds" or name = "calendarVideosIds" then return false
+        end for
+    end if
+    return true
+end function
+
+function profileAdvertisesBoardContent(manifest as Object) as Boolean
+    if not profileItemsArray(manifest.resources) then return false
+    for each res in manifest.resources
+        name = ""
+        if Type(res) = "roAssociativeArray"
+            name = profileTextValue(res,"name")
+        else if Type(res) = "roString" or Type(res) = "String"
+            name = res
+        end if
+        if name = "catalog" or name = "meta" then return true
+    end for
+    return false
+end function
+
+function profileItemsArray(value as Dynamic) as Boolean
+    return Type(value) = "roArray" or Type(value) = "Array"
+end function
+
+function profileTextValue(item as Object, key as String) as String
+    if item = invalid
+        return ""
+    end if
+
+    value = item[key]
+    if value = invalid
+        return ""
+    end if
+
+    valueType = type(value)
+    if valueType = "roString" or valueType = "String"
+        return value
+    end if
+
+    return ""
+end function
+
+function profileMakeCatalogPath(transport as String, catalog as Object) as String
+    mediaType = profileTextValue(catalog, "type")
+    if mediaType <> "movie" and mediaType <> "series" and mediaType <> "anime"
+        return ""
+    end if
+    id = profileTextValue(catalog, "id")
+    if id = "" or Len(id) > 160 or Left(LCase(transport), 8) <> "https://"
+        return ""
+    end if
+    if Instr(1, transport, "#") > 0
+        return ""
+    end if
+    if profileItemsArray(catalog.extra)
+        for each arg in catalog.extra
+            if Type(arg) = "roAssociativeArray"
+                if arg.isRequired = true
+                    return ""
+                end if
+            end if
+        end for
+    end if
+    if profileItemsArray(catalog.extraRequired)
+        if catalog.extraRequired.Count() > 0
+            return ""
+        end if
+    end if
+    query = ""
+    path = transport
+    q = Instr(1, path, "?")
+    if q > 0
+        query = Mid(path, q)
+        path = Left(path, q - 1)
+    end if
+    if Right(path, 14) <> "/manifest.json"
+        return ""
+    end if
+    return Left(path, Len(path) - 13) + "catalog/" + mediaType + "/" + profileEncodePathSegment(id) + ".json" + query
+end function
+function profileEncodePathSegment(value as string) as string
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(value)
+    hex = "0123456789ABCDEF"
+    out = ""
+    for each b in bytes
+        if (b >= 65 and b <= 90) or (b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b = 45 or b = 46 or b = 95 or b = 126
+            out = out + Chr(b)
+        else
+            out = out + "%" + Mid(hex, Int(b / 16) + 1, 1) + Mid(hex, (b Mod 16) + 1, 1)
+        end if
+    end for
+    return out
+end function
+function profileRowsFromUser(user as dynamic) as dynamic
+    if type(user) <> "roAssociativeArray"
+        return invalid
+    end if
+    root = profileTextValue(user, "_id")
+    if root = "" or profileTextValue(user, "parentId") <> ""
+        return invalid
+    end if
+    entries = invalid
+    if type(user.premiumPrefs) = "roAssociativeArray"
+        entries = user.premiumPrefs.userProfiles
+    end if
+    if entries = invalid
+        return [
+            {
+                id: root,
+                name: "Main profile",
+                pin: false,
+                locked: false,
+                single: true
+            }
+        ]
+    end if
+    if type(entries) <> "roAssociativeArray"
+        return invalid
+    end if
+    if entries.count() = 0
+        return [
+            {
+                id: root,
+                name: "Main profile",
+                pin: false,
+                locked: false,
+                single: true
+            }
+        ]
+    end if
+    ids = entries.keys()
+    ids.sort()
+    rows = []
+    for each id in ids
+        entry = entries[id]
+        if type(entry) = "roAssociativeArray" and id <> ""
+            name = profileTextValue(entry, "name")
+            if name = ""
+                name = "Stremio profile"
+            end if
+            row = {
+                id: id,
+                name: name,
+                pin: entry.hasPin = true,
+                locked: entry.locked = true,
+                single: false,
+                avatar: profileImage(entry)
+            }
+            if id = root
+                rows.unshift(row)
+            else
+                rows.push(row)
+            end if
+        end if
+    end for
+    if rows.count() = 0
+        return invalid
+    end if
+    return rows
+end function
+
+function profileReplyIdentity(reply as dynamic, wanted as string) as boolean
+    if wanted = "" or type(reply) <> "roAssociativeArray" then return false
+    if type(reply.user) <> "roAssociativeArray" then return false
+    return profileTextValue(reply.user, "_id") = wanted and profileTextValue(reply, "authKey") <> ""
+end function
+
+function profileBoardWeights(prefs as dynamic) as dynamic
+    if prefs = invalid then return []
+    if type(prefs) <> "roAssociativeArray" then return invalid
+    if prefs.catalogWeights = invalid then return []
+    if type(prefs.catalogWeights) <> "roAssociativeArray" then return invalid
+    board = prefs.catalogWeights.board
+    if not profileItemsArray(board) then return invalid
+    return board
+end function
+
+function profileSnapshotFor(result as dynamic, wanted as string) as dynamic
+    if wanted = "" or type(result) <> "roAssociativeArray" then return invalid
+    if type(result.profiles) <> "roAssociativeArray" then return invalid
+    row = result.profiles[wanted]
+    if type(row) <> "roAssociativeArray" then return invalid
+    if not profileItemsArray(row.addons) then return invalid
+    weights = profileBoardWeights(row)
+    if weights = invalid then return invalid
+    return { addons: row.addons, weights: weights }
+end function
+
+function profileShelves(addons as dynamic, weights as dynamic) as object
+    out = []
+    used = {}
+    for each row in profilePlanBoard(addons, weights)
+        url = profileMakeCatalogPath(row.transport, row.catalog)
+        if url <> "" and not used.doesExist(url)
+            title = profileTextValue(row, "customTitle")
+            if title = ""
+                title = profileTextValue(row.catalog, "name")
+            end if
+            if title = ""
+                title = profileTextValue(row.manifest, "name")
+            end if
+            if title = ""
+                title = "Catalog"
+            end if
+            out.push({
+                title: Left(profileHomeTitle(title, row.catalog), 100),
+                url: url,
+                see: invalid
+            })
+            used[url] = true
+        end if
+    end for
+    return out
+end function
+
+function profileImage(entry as object) as string
+    gravatar = profileTextValue(entry, "gravatar")
+    matches = CreateObject("roRegex", "^https://([a-z0-9-]+[.])*gravatar[.]com/avatar/([0-9a-f]{64})([.][a-z]+)?([?][^#]*)?$", "i").Match(gravatar)
+    if matches.count() > 2
+        return "https://gravatar.com/avatar/" + LCase(matches[2]) + "?s=256&r=g&d=404"
+    end if
+    avatar = entry.avatar
+    kind = type(avatar)
+    if kind = "roInt" or kind = "Integer" or kind = "roInteger" or kind = "LongInteger" or kind = "roLongInteger"
+        if avatar >= 0 and avatar <= 11
+            return "https://www.stremio.com/images/avatars/avatar-" + StrI(avatar).Trim() + ".png"
+        end if
+    end if
+    return ""
+end function
+
+function profilePinStep(previous as string, digit as string) as object
+    if Len(previous) >= 4
+        return {
+            value: previous,
+            submit: false
+        }
+    end if
+    if not CreateObject("roRegex", "^[0-9]$", "").IsMatch(digit)
+        return {
+            value: previous,
+            submit: false
+        }
+    end if
+    combined = previous + digit
+    return {
+        value: combined,
+        submit: Len(combined) = 4
+    }
+end function
+
+function profileHomeTitle(title as string, catalog as object) as string
+    label = LCase(title.Trim())
+    if label <> "featured" and label <> "popular" then return title
+    prefix = "Featured"
+    if label = "popular" then prefix = "Popular"
+    mediaType = LCase(profileTextValue(catalog, "type"))
+    if mediaType = "movie" then return prefix + " Movies"
+    if mediaType = "series" or mediaType = "tv" then return prefix + " TV Shows"
+    return title
+end function

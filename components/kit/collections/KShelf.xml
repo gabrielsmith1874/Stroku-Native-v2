@@ -1,43 +1,27 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Titled horizontal row of cards. One focus target for the engine (composite): left/right move within the row and scroll it smoothly, up/down leave it. Only cards near the viewport download their images. -->
+<?xml version="1.0" encoding="utf-8" ?>
 <component name="KShelf" extends="Group">
     <interface>
-        <!-- Kit focus contract (D11): KScene's spatial navigation can land here. -->
         <field id="navigable" type="boolean" value="true" />
         <field id="title" type="string" value="" onChange="onTitle" />
-        <!-- Array of item AAs handed to each card's `item` field. -->
         <field id="items" type="array" onChange="build" />
-        <!-- Card component; it must expose item, width, height, focused, load. -->
         <field id="itemComponent" type="string" value="KPosterCard" />
-        <!-- Card size in px, passed to each card's width/height. -->
         <field id="itemWidth" type="float" value="220" />
-        <!-- Card artwork height in px; cards may draw a title below it. -->
         <field id="itemHeight" type="float" value="330" />
-        <!-- Space between cards in px. -->
         <field id="gap" type="float" value="24" />
-        <!-- Visible row width in px; cards beyond it are scrolled to. -->
         <field id="viewportWidth" type="float" value="1680" />
-        <!-- Index of the current card; kept while the row is unfocused. -->
         <field id="focusIndex" type="integer" value="0" onChange="onFocusIndex" />
-        <!-- Item under focus while the row has focus, else invalid; fires again when the row regains focus or `items` is set while it has focus. -->
         <field id="focusedItem" type="assocarray" alwaysNotify="true" />
-        <!-- Fires with the index on OK. -->
         <field id="selected" type="integer" alwaysNotify="true" />
-        <!-- Total height including header and card titles. Read-only. -->
         <field id="height" type="float" value="0" />
-        <!-- False while the row is far outside the page viewport; set by KScrollView. Cards download images while true and release them when false. -->
         <field id="inView" type="boolean" value="true" onChange="updateWindow" />
-        <!-- True while scrolled above the page viewport (set by KScrollView): the row hides its content but stays a focus target. -->
         <field id="clipped" type="boolean" value="false" onChange="onClipped" />
-        <!-- Set true when the owner uses contextAction; otherwise * passes up to the screen (quick actions). -->
         <field id="handlesContext" type="boolean" value="false" />
-        <!-- Fires with the focused index when the options (*) key is pressed: the item's context action. -->
         <field id="contextAction" type="integer" alwaysNotify="true" />
         <field id="composite" type="boolean" value="true" />
         <function name="focusRect" />
         <function name="focusEnter" />
-        <!-- refreshItems(items): same length, new data (badges, progress) without rebuilding cards. -->
         <function name="refreshItems" />
+        <function name="refreshViewport" />
     </interface>
     <children>
         <KText id="header" variant="h3" />

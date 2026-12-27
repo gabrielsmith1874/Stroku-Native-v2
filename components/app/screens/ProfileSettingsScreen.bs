@@ -1,0 +1,66 @@
+import "pkg:/components/kit/lib/Kit.bs"
+
+
+sub init()
+    m.list = m.top.findNode("profileActions")
+    m.list.observeField("selected", "selectAction")
+    m.top.initialFocus = "profileActions"
+    m.top.observeField("active", "onActive")
+end sub
+
+sub onActive()
+    if not m.top.active then return
+    if m.started <> true
+        m.started = true
+        m.global.account.observeFieldScoped("profileUi", "renderActions")
+    end if
+    renderActions()
+end sub
+
+sub renderActions()
+    if not m.top.active then return
+    keep = m.list.focusIndex
+    m.top.findNode("header").text = "Kids Mode"
+    if m.top.params <> invalid and m.top.params.kidsManager = true
+        ui = m.global.account.profileUi
+        m.actions = []
+        items = []
+        if ui = invalid or ui.owner <> true
+            items.push({title:"Switch to the main Stremio profile to change Kids Mode.", kind:"info"})
+            m.actions.push({id:"info"})
+        else if not ui.hasParentPin
+            items.push({title:"Set a PIN on the main profile in Stremio first.", kind:"info"})
+            m.actions.push({id:"info"})
+        else
+            for each row in ui.rows
+                if row.id <> ui.ownerId
+                    name = row.name
+                    if name = invalid or name = "" then name = "Profile"
+                    m.actions.push({id:"kids", profileId:row.id})
+                    items.push({title:"Kids Mode for " + name, kind:"toggle", on:row.kidsMode})
+                end if
+            end for
+            if items.count() = 0
+                items.push({title:"Add another Stremio profile to use Kids Mode.", kind:"info"})
+                m.actions.push({id:"info"})
+            end if
+        end if
+        m.actions.push({id:"done"})
+        items.push({title:"Done", kind:"nav"})
+    else
+        return
+    end if
+    m.list.items = items
+    if keep >= 0 and keep < items.count() and items[keep].kind <> "info" then m.list.focusIndex = keep
+end sub
+
+sub selectAction(e as object)
+    i = e.getData()
+    if i < 0 or i >= m.actions.count() then return
+    action = m.actions[i]
+    if action.id = "done"
+        kitBack()
+    else if action.id = "kids"
+        m.global.account.callFunc("setProfileKids", {id:action.profileId})
+    end if
+end sub

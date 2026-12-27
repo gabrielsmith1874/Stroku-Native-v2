@@ -4,6 +4,17 @@ sub init()
     m.base = invalid
 end sub
 
+sub resetViewport(_args = {} as object)
+    if m.base = invalid
+        m.base = m.top.translation
+    end if
+    m.top.offset = 0
+    kitAnimate(m.top, "translation", m.base, {
+        duration: 0
+    })
+    updateVisibility()
+end sub
+
 sub scrollIntoView(node as object)
     ' The resting translation is captured on first use; layout code sets it.
     if m.base = invalid then m.base = m.top.translation

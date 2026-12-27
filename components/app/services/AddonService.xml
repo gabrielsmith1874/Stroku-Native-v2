@@ -1,27 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Installed Stremio add-ons (m.global.addons): loads the manifests stored in the registry, verifies and installs new ones, uninstalls, and fetches the public add-on collection. When signed in, the Stremio account's add-ons are merged after the local ones, read-only (D29). -->
+<?xml version="1.0" encoding="utf-8" ?>
 <component name="AddonService" extends="Node">
     <interface>
-        <!-- Loaded add-ons, local in registry order then account ones: [{url, baseUrl, manifest, account?}]. -->
         <field id="addons" type="array" />
-        <!-- titleKeys of built-in Board rows the signed-in account has no add-on for; [] when signed out (D44). -->
         <field id="hiddenRows" type="array" />
-        <!-- Manifest requests still in flight; stream lookups wait for 0. -->
         <field id="pending" type="integer" value="0" />
-        <!-- Public collection [{url, manifest}] from api.strem.io. -->
         <field id="collection" type="array" />
-        <!-- idle | loading | ready | failed -->
         <field id="collectionState" type="string" value="idle" />
-        <!-- User-facing result {text, tone: info | success | danger}. -->
         <field id="notice" type="assocarray" alwaysNotify="true" />
-        <!-- Set by the phone setup server (Main thread) to install a manifest URL. -->
         <field id="installRequest" type="string" alwaysNotify="true" onChange="onInstallRequest" />
         <function name="load" />
-        <!-- Refetches the signed-in account's add-ons (after link or disconnect). -->
         <function name="loadAccount" />
-        <!-- install({url}) verifies the manifest, then saves it. -->
+        <function name="projectProfile" />
         <function name="install" />
-        <!-- uninstall({id}) by manifest id. -->
         <function name="uninstall" />
         <function name="loadCollection" />
     </interface>

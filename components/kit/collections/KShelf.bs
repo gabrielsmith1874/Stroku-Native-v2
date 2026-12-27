@@ -126,6 +126,10 @@ sub scrollToFocus()
     updateWindow()
 end sub
 
+sub refreshViewport(_args = {} as object)
+    updateWindow()
+end sub
+
 sub updateWindow()
     stride = m.top.itemWidth + m.top.gap
     first = Int(m.offset / stride) - 1

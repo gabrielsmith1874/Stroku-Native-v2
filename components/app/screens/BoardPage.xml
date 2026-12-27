@@ -1,12 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- @doc Board tab: a fixed preview of the focused title (backdrop, logo or title, rating, genres, description, cast) above up to seven built-in catalog rows (those the signed-in account still has, D44), then rows for installed add-on catalogs that answered with titles (D29), scrolling beneath it (parity section 2.1). A Continue watching row of in-progress titles leads them when that setting is on (D42). Back from a row moves to Watch, keeping the title in the preview. -->
+<?xml version="1.0" encoding="utf-8" ?>
 <component name="BoardPage" extends="KScreen">
     <interface>
-        <!-- Requests for the shell, e.g. {action: "discover", filters}. -->
         <field id="request" type="assocarray" alwaysNotify="true" />
-        <!-- The shell offers Back here first: from a poster row it moves to Watch. -->
         <field id="handlesBack" type="boolean" value="true" />
         <function name="handleBack" />
+        <function name="focusAfterProfile" />
     </interface>
     <children>
         <PreviewPanel id="preview" />
@@ -14,11 +12,14 @@
             <KButton id="watch" icon="play" variant="primary" />
             <KButton id="save" icon="plus" />
         </Group>
-        <Group id="rows" clippingRect="[0, 560, 1920, 520]">
-            <KScrollView id="page" translation="[0, 600]" viewportHeight="480" anchor="0">
-                <Group id="shelves" translation="[176, 0]" />
+        <Group id="rows" translation="[0, 560]" clippingRect="[0, 0, 1920, 520]">
+            <KScrollView id="page" translation="[0, 40]" viewportHeight="480" anchor="0">
+                <Group id="shelves" translation="[176, 0]">
+                    <KShelf id="continueShelf" visible="false" />
+                </Group>
             </KScrollView>
         </Group>
         <Timer id="settle" duration="2.5" repeat="false" />
+        <Timer id="paintHome" duration="0.05" repeat="false" />
     </children>
 </component>

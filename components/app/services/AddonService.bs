@@ -41,34 +41,19 @@ end sub
 ' again by the account service on link and disconnect.
 sub loadAccount(_args = {} as object)
     m.accountGen = kitDefault(m.accountGen, 0) + 1
-    authKey = prefGet("stremioAuthKey")
-    if authKey = ""
-        m.account = []
-        m.accountKnown = false
-        publish()
-        accountSettled()
-        setHiddenRows([])
-        return
-    end if
-    ' One pending count covers the newest request; older answers are dropped.
-    if m.accountCounted <> true
-        m.accountCounted = true
-        m.top.pending = m.top.pending + 1
-    end if
-    body = { type: "AddonCollectionGet", authKey: authKey, update: true }
-    kitFetch("https://api.strem.io/api/addonCollectionGet", "onAccountAddons", { method: "POST", body: body, tag: m.accountGen })
-end sub
-
-sub onAccountAddons(event as object)
-    res = event.getData()
-    if res.tag <> m.accountGen then return
-    ' A failed request keeps the last list: stream lookups still work offline
-    ' from the local add-ons.
-    if res.ok then m.account = addonAccountEntries(res.json)
-    if res.ok then m.accountKnown = addonIsCollection(res.json)
+    m.profileScoped = prefGet("stremioAuthKey") <> ""
+    m.account = []
+    m.accountKnown = false
     publish()
     accountSettled()
-    updateHiddenRows()
+    if not m.profileScoped then setHiddenRows([])
+end sub
+
+sub projectProfile(args as object)
+    m.profileScoped = true
+    m.account = []
+    if args.state = "ready" then m.account = addonAccountEntries({ result: { addons: args.addons } })
+    publish()
 end sub
 
 sub accountSettled()
@@ -102,6 +87,10 @@ end sub
 
 ' Keeps registry order regardless of response order.
 sub publish()
+    if m.profileScoped = true
+        m.top.addons = m.account
+        return
+    end if
     list = []
     for each url in m.urls
         if m.loaded.DoesExist(url) then list.push(m.loaded[url])

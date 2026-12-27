@@ -48,7 +48,12 @@ sub fetch()
         xfer.AddHeader("Content-Type", "application/json")
         body = "{}"
         if req.body <> invalid then body = FormatJson(req.body)
+        if req.privateBody = true
+            xfer.EnablePeerVerification(true)
+            xfer.EnableHostVerification(true)
+        end if
         started = xfer.AsyncPostFromString(body)
+        if req.privateBody = true then m.top.request = {}
     else
         started = xfer.AsyncGetToString()
     end if
